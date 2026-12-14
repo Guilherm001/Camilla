@@ -159,6 +159,26 @@ describe('produtos (admin)', () => {
     expect(noCategory.body.error.fields.categoryId).toBeDefined();
   });
 
+  it('guarda o peso do produto (50 g se não informado) e valida o valor', async () => {
+    const admin = await asAdmin();
+    const category = await createCategory(admin);
+    const weightOf = async (id: string) =>
+      (await admin.get(`/api/admin/products/${id}`)).body.product.weightGrams;
+
+    const standard = await createProduct(admin, category.id);
+    expect(await weightOf(standard.id)).toBe(50);
+    const heavy = await createProduct(admin, category.id, { name: 'Colar', weightGrams: 120 });
+    expect(await weightOf(heavy.id)).toBe(120);
+
+    for (const weightGrams of [0, 1.5, 5001]) {
+      const res = await admin
+        .post('/api/admin/products')
+        .send(productBody(category.id, { name: 'Pulseira', weightGrams }));
+      expect(res.status).toBe(400);
+      expect(res.body.error.fields.weightGrams).toBeDefined();
+    }
+  });
+
   it('recusa SKU que já é de outro produto', async () => {
     const admin = await asAdmin();
     const category = await createCategory(admin);

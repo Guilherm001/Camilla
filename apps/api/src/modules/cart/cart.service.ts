@@ -30,13 +30,18 @@ const variantSelect = {
       isActive: true,
       priceCents: true,
       salePriceCents: true,
+      weightGrams: true,
       images: { select: { id: true, url: true, alt: true }, orderBy: imageOrder, take: 1 },
     },
   },
 } satisfies Prisma.ProductVariantSelect;
 
 /** Item calculado, com os dados internos que o checkout também vai usar (sku, productId). */
-export type PricedLine = CartQuoteItem & { productId: string | null; sku: string | null };
+export type PricedLine = CartQuoteItem & {
+  productId: string | null;
+  sku: string | null;
+  weightGrams: number;
+};
 
 /**
  * Confere cada item da sacola no banco: preço atual, se ainda está à venda e quanto
@@ -65,6 +70,7 @@ export async function priceCart(items: CartInput['items'], db: Db = prisma) {
       maxQuantity: available,
       productId: variant?.product.id ?? null,
       sku: variant?.sku ?? null,
+      weightGrams: variant?.product.weightGrams ?? 0,
       productName: variant?.product.name ?? null,
       productSlug: variant?.product.slug ?? null,
       variantLabel: variant ? variantLabel(variant) : null,
@@ -92,7 +98,7 @@ export async function priceCart(items: CartInput['items'], db: Db = prisma) {
 export async function quoteCart(items: CartInput['items']): Promise<CartQuote> {
   const { lines, ...totals } = await priceCart(items);
   return {
-    items: lines.map(({ productId: _productId, sku: _sku, ...item }) => item),
+    items: lines.map(({ productId: _productId, sku: _sku, weightGrams: _weight, ...item }) => item),
     ...totals,
     freeShippingFromCents: FREE_SHIPPING_FROM_CENTS,
   };

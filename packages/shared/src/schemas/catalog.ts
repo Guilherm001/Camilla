@@ -73,6 +73,10 @@ export const variantKey = (v: {
   model: string | null;
 }) => [v.color, v.size, v.model].map((part) => (part ?? '').toLowerCase()).join('|');
 
+/** Peso padrão de uma peça (gramas), usado quando o produto não informa. */
+export const DEFAULT_PRODUCT_WEIGHT_GRAMS = 50;
+export const MAX_PRODUCT_WEIGHT_GRAMS = 5000;
+
 export const productSchema = z
   .object({
     name: z
@@ -88,6 +92,13 @@ export const productSchema = z
     priceCents: priceCentsSchema,
     promoPriceCents: priceCentsSchema.nullish().transform((value) => value ?? null),
     categoryId: z.uuid('Escolha a categoria'),
+    // Peso de uma unidade em gramas (para o frete). Sem informar, vale 50 g.
+    weightGrams: z
+      .number({ error: 'Informe o peso' })
+      .int('Use um número inteiro de gramas')
+      .min(1, 'O peso mínimo é 1 g')
+      .max(MAX_PRODUCT_WEIGHT_GRAMS, 'O peso máximo é 5 kg')
+      .default(DEFAULT_PRODUCT_WEIGHT_GRAMS),
     isActive: z.boolean().default(true),
     variants: z
       .array(variantSchema)

@@ -1,0 +1,66 @@
+import type { ShippingQuote, ShippingQuoteData } from '@loja/shared';
+import { FREE_SHIPPING_FROM_CENTS } from '@loja/shared';
+import { env } from '../../config/env.js';
+import { badRequest } from '../../lib/errors.js';
+import { priceCart } from '../cart/cart.service.js';
+import { calculate, type PackageInput } from './melhor-envio.js';
+import {
+  PACKAGE_BOX,
+  fixedShippingOption,
+  packageWeightGrams,
+  toShippingOptions,
+  type CarrierQuote,
+} from './shipping.rules.js';
+
+const NO_ITEMS = 'Os itens da sacola não estão mais disponíveis.';
+export const NO_DELIVERY = 'Não encontramos opções de entrega para este CEP. Confira o CEP.';
+
+// Guarda as cotações por 10 minutos: a mesma sacola no mesmo CEP (sacola -> checkout
+// -> confirmar) não pergunta de novo ao Melhor Envio, e o preço não muda no meio.
+const CACHE_TTL_MS = 10 * 60 * 1000;
+const CACHE_MAX = 500;
+const cache = new Map<string, { at: number; quotes: CarrierQuote[] }>();
+
+/** Esvazia a memória das cotações (usado nos testes). */
+export function clearShippingCache() {
+  cache.clear();
+}
+
+async function cachedCalculate(input: PackageInput) {
+  const key = [input.toCep, input.weightGrams, input.insuranceCents].join('|');
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < CACHE_TTL_MS) return hit.quotes;
+
+  const quotes = await calculate(input);
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value!); // sai a mais antiga
+  cache.set(key, { at: Date.now(), quotes });
+  return quotes;
+}
+
+/** O Melhor Envio está configurado? Sem ele, vale o frete fixo. */
+export const realShippingEnabled = () => Boolean(env.MELHOR_ENVIO_TOKEN && env.STORE_CEP);
+
+/**
+ * POST /api/shipping/quote — opções de entrega para a sacola neste CEP.
+ * O peso e o valor são calculados aqui, com os dados do banco.
+ */
+export async function quoteShipping({ cep, items }: ShippingQuoteData): Promise<ShippingQuote> {
+  const cart = await priceCart(items);
+  if (cart.itemCount === 0) throw badRequest(NO_ITEMS);
+
+  const base = { cep, freeShippingFromCents: FREE_SHIPPING_FROM_CENTS };
+  if (!realShippingEnabled()) {
+    return { ...base, options: [fixedShippingOption(cart.subtotalCents)] };
+  }
+
+  const quotes = await cachedCalculate({
+    fromCep: env.STORE_CEP!,
+    toCep: cep,
+    ...PACKAGE_BOX,
+    weightGrams: packageWeightGrams(cart.lines),
+    insuranceCents: cart.subtotalCents,
+  });
+  if (quotes.length === 0) throw badRequest(NO_DELIVERY, { cep: [NO_DELIVERY] });
+
+  return { ...base, options: toShippingOptions(quotes, cart.subtotalCents) };
+}

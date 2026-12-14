@@ -82,6 +82,7 @@ function productFields(data: ProductData) {
     salePriceCents: data.promoPriceCents ?? data.priceCents,
     isActive: data.isActive,
     categoryId: data.categoryId,
+    weightGrams: data.weightGrams,
   };
 }
 

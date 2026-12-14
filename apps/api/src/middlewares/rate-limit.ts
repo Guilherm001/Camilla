@@ -48,4 +48,7 @@ export const paymentRateLimit = rateLimit({
 });
 
 /** Avisos do Mercado Pago: limite folgado, só para conter abuso de quem chama a rota à toa. */
+/** Cotação de frete: cada uma consulta o Melhor Envio, então o limite é menor que o da sacola. */
+export const shippingRateLimit = rateLimit({ ...common, limit: 60 });
+
 export const webhookRateLimit = rateLimit({ ...common, limit: 600 });

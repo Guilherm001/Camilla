@@ -36,8 +36,35 @@ export const envSchema = z
     // Endereço público da API (https), para o Mercado Pago saber onde mandar os avisos.
     // Ex.: https://api.mylla.com.br. Em localhost não é usado (o Mercado Pago não alcança).
     API_PUBLIC_URL: optional(z.url()),
+    // Melhor Envio (cotação de frete com preços dos Correios). Sem o token, a loja usa o
+    // frete fixo (R$ 15,00, grátis a partir de R$ 199,00).
+    MELHOR_ENVIO_TOKEN: optional(z.string().trim().min(20)),
+    // "sandbox" (testes, preços de mentira) ou "production" (preços de verdade)
+    MELHOR_ENVIO_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
+    // E-mail de contato técnico: o Melhor Envio exige no cabeçalho de cada chamada
+    MELHOR_ENVIO_CONTACT_EMAIL: optional(z.email()),
+    // CEP de onde as encomendas saem (origem do frete)
+    STORE_CEP: optional(
+      z
+        .string()
+        .transform((value) => value.replace(/\D/g, ''))
+        .pipe(z.string().regex(/^\d{8}$/, 'STORE_CEP precisa ter 8 dígitos')),
+    ),
   })
   .superRefine((env, ctx) => {
+    // Com o Melhor Envio ligado, a origem e o contato são obrigatórios
+    if (env.MELHOR_ENVIO_TOKEN) {
+      for (const key of ['STORE_CEP', 'MELHOR_ENVIO_CONTACT_EMAIL'] as const) {
+        if (!env[key]) {
+          ctx.addIssue({
+            code: 'custom',
+            path: [key],
+            message: `Informe ${key} para usar o Melhor Envio`,
+          });
+        }
+      }
+    }
+
     if (env.NODE_ENV !== 'production') return;
     // Regras extras para produção
     if (env.JWT_SECRET === EXAMPLE_JWT_SECRET) {

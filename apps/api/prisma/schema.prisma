@@ -86,6 +86,8 @@ model Product {
   // Guardado (e não calculado na hora) para o banco conseguir ORDENAR por ele.
   // Sempre atualizado pela API junto com os outros preços.
   salePriceCents  Int
+  // Peso de uma unidade, em gramas, para calcular o frete (bijuteria costuma pesar pouco)
+  weightGrams     Int              @default(50)
   isActive        Boolean          @default(true)
   categoryId      String
   // Restrict: não deixa apagar uma categoria que ainda tem produtos
@@ -161,6 +163,10 @@ model Order {
   // Valores em centavos: total = subtotal + frete
   subtotalCents       Int
   shippingCents       Int
+  // Frete escolhido no checkout (ex.: "Correios PAC") e o prazo prometido, em dias úteis
+  shippingService String?
+  shippingDaysMin Int?
+  shippingDaysMax Int?
   totalCents          Int
   // Cópia dos dados do cliente (exigidos para emitir a nota fiscal)
   customerName        String

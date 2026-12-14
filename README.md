@@ -112,7 +112,8 @@ O schema fica em [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma
 
 - **User** (perfil `CUSTOMER` ou `ADMIN`) tem vários **Address**.
 - **Category** tem vários **Product**.
-- **Product** guarda nome, descrição e preço; tem várias **ProductImage** e várias
+- **Product** guarda nome, descrição e preço e o peso de uma unidade (`weightGrams`, 50 g se não
+  informado, usado no frete); tem várias **ProductImage** e várias
   **ProductVariant** (cor / tamanho / modelo). **O estoque fica na variante.**
   Um produto sem variações tem uma única variante "padrão".
 - Preços são guardados em **centavos** (`4990` = R$ 49,90) para evitar erros de arredondamento.
@@ -204,8 +205,36 @@ A vitrine não revela o estoque exato: só `inStock` e `lowStock` (3 unidades ou
 A sacola fica guardada no navegador. Esta rota busca no banco o **preço atual** (o navegador
 nunca manda preço) e o estoque, e devolve cada item com um status: `ok`, `reduced` (pediu mais do
 que tem; a quantidade foi ajustada) ou `unavailable` (esgotado, desativado ou removido — não
-entra no total). Limites: 30 produtos diferentes, 10 unidades por item. **Frete provisório:**
-R$ 15,00, grátis a partir de R$ 199,00 (`packages/shared/src/schemas/cart.ts`), até a etapa de frete.
+entra no total). Limites: 30 produtos diferentes, 10 unidades por item. O `shippingCents` desta
+rota é o frete fixo (R$ 15,00, grátis a partir de R$ 199,00); o frete real vem da rota abaixo.
+
+### Frete (público)
+
+| Método | Rota                  | O que faz                                                              |
+| ------ | --------------------- | ---------------------------------------------------------------------- |
+| POST   | `/api/shipping/quote` | Recebe `{ cep, items }` e devolve as opções de entrega (preço e prazo) |
+
+O preço vem do **Melhor Envio** (`apps/api/src/modules/shipping`), que cota o PAC e o SEDEX dos
+Correios. A API oficial dos Correios exige contrato com CNPJ; o Melhor Envio aceita conta de
+pessoa física, cotar é grátis, e os preços costumam ser menores que os do balcão.
+
+- **A encomenda:** uma caixa de 16 x 11 x 4 cm (o mínimo dos Correios), com o peso das peças
+  (`weightGrams` de cada produto) mais 100 g de embalagem. O valor declarado (seguro) é o
+  subtotal. Peso e valor vêm sempre do banco, nunca do navegador.
+- **Prazo:** o prazo da transportadora mais 1 dia útil para separar e postar.
+- **Frete grátis:** a partir de R$ 199,00, a loja paga a opção mais barata.
+- **Memória de 10 minutos:** a mesma sacola no mesmo CEP não é cotada de novo, então o preço não
+  muda entre a sacola e a confirmação do pedido.
+- **Sem o Melhor Envio configurado** (sem `MELHOR_ENVIO_TOKEN`), a loja usa o frete fixo: uma opção
+  "Frete padrão" de R$ 15,00, grátis a partir de R$ 199,00. Se o Melhor Envio estiver fora do ar,
+  a rota responde 502 com uma mensagem amigável.
+
+**Configurar:** crie uma conta em https://melhorenvio.com.br (para testar, use
+https://sandbox.melhorenvio.com.br, que tem conta separada), gere um token de acesso no painel
+(menu Integrações, com a permissão de cotação de fretes) e preencha no `apps/api/.env`:
+`MELHOR_ENVIO_TOKEN`, `MELHOR_ENVIO_ENV` (`sandbox` ou `production`), `STORE_CEP` (de onde as
+encomendas saem) e `MELHOR_ENVIO_CONTACT_EMAIL` (o Melhor Envio exige um e-mail de contato em cada
+chamada). O token é um segredo: só no `.env`, nunca no GitHub.
 
 ### Pedidos (todas exigem login)
 
@@ -433,8 +462,8 @@ exclusão de conta e a política de privacidade avisam isso.
       persistente — em muitas hospedagens o disco é apagado a cada deploy
 - [ ] Servir o front (`apps/web/dist`) com HTTPS e encaminhar `/api` e `/uploads` para a API
 - [ ] Revisar a política de privacidade (`/privacidade`), que é um modelo
-- [ ] Conferir o frete provisório (R$ 15,00, grátis a partir de R$ 199,00) em
-      `packages/shared/src/schemas/cart.ts`, até a etapa de frete
+- [ ] Frete: `MELHOR_ENVIO_TOKEN` de produção, `MELHOR_ENVIO_ENV=production`, `STORE_CEP` e
+      `MELHOR_ENVIO_CONTACT_EMAIL`; conferir o peso dos produtos no painel
 
 ## Testes
 

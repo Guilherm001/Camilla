@@ -109,6 +109,7 @@ export const adminProductSelect = {
   description: true,
   priceCents: true,
   promoPriceCents: true,
+  weightGrams: true,
   isActive: true,
   categoryId: true,
   createdAt: true,

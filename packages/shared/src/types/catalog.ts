@@ -77,6 +77,7 @@ export type AdminProduct = {
   description: string;
   priceCents: number;
   promoPriceCents: number | null;
+  weightGrams: number;
   isActive: boolean;
   categoryId: string;
   variants: AdminVariant[];
