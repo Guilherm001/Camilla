@@ -189,6 +189,30 @@ que tem; a quantidade foi ajustada) ou `unavailable` (esgotado, desativado ou re
 entra no total). Limites: 30 produtos diferentes, 10 unidades por item. **Frete provisório:**
 R$ 15,00, grátis a partir de R$ 199,00 (`packages/shared/src/schemas/cart.ts`), até a etapa de frete.
 
+### Pedidos (todas exigem login)
+
+| Método | Rota                  | O que faz                                                           |
+| ------ | --------------------- | ------------------------------------------------------------------- |
+| POST   | `/api/orders`         | Finaliza a compra: `{ items, addressId, cpf?, expectedTotalCents }` |
+| GET    | `/api/orders`         | "Meus pedidos", do mais novo para o mais antigo (`?page=`)          |
+| GET    | `/api/orders/:number` | Detalhe de um pedido do próprio cliente (de outra pessoa: 404)      |
+
+Regras do checkout:
+
+- **CPF obrigatório** (para a nota fiscal). Se o perfil ainda não tem, ele vem no corpo e é salvo
+  no perfil. CPF de outra conta é recusado (409).
+- O **endereço** precisa ser do próprio cliente. O pedido guarda uma **cópia** do endereço, do
+  nome, do e-mail e dos itens (nome, variação, preço): apagar o endereço ou mudar o preço depois
+  não altera pedidos antigos.
+- Tudo é **recalculado no banco**, dentro de uma transação. Se algum item mudou (preço, estoque,
+  produto desativado) ou o total não bate com `expectedTotalCents` (o total que o cliente viu na
+  tela), a resposta é **409 `CART_CHANGED`** e nada é gravado.
+- **Baixa de estoque sem vender a mesma peça duas vezes:** cada variação só é descontada se
+  `stock >= quantidade` no próprio `UPDATE` (atômico). Há testes com compras simultâneas da última
+  unidade: uma passa, a outra recebe 409, e o estoque nunca fica negativo.
+- O pedido nasce como **Aguardando pagamento**, com número a partir de **#1001**. Limite de 10
+  pedidos a cada 15 minutos por cliente.
+
 ### Administração (exigem perfil ADMIN)
 
 Todas as rotas em `/api/admin` passam por `requireAuth` + `requireRole('ADMIN')` num único lugar

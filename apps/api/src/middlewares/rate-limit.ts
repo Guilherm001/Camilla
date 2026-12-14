@@ -23,3 +23,13 @@ export const loginRateLimit = rateLimit({ ...common, limit: 10, skipSuccessfulRe
 
 /** Cadastro: no máximo 10 cadastros a cada 15 minutos. */
 export const registerRateLimit = rateLimit({ ...common, limit: 10 });
+
+/**
+ * Pedidos: no máximo 10 a cada 15 minutos por CLIENTE (não por IP). Como cada pedido
+ * segura o estoque, isso impede que alguém "trave" os produtos criando pedidos em massa.
+ */
+export const orderRateLimit = rateLimit({
+  ...common,
+  limit: 10,
+  keyGenerator: (req) => req.user!.id, // a rota exige login, então sempre há usuário
+});

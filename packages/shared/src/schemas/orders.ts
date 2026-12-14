@@ -1,0 +1,51 @@
+import { z } from 'zod';
+import { cartSchema } from './cart.js';
+import { cpfSchema } from './profile.js';
+
+// ---------------------------------------------------------------------------
+// Checkout: o que o front envia para criar o pedido
+// ---------------------------------------------------------------------------
+
+export const checkoutSchema = z.object({
+  items: cartSchema.shape.items.min(1, 'Sua sacola está vazia'),
+  addressId: z.uuid('Escolha o endereço de entrega'),
+  /** Só é exigido se o cliente ainda não tem CPF no perfil (fica salvo nele). */
+  cpf: cpfSchema.optional(),
+  /**
+   * O total que o cliente viu na tela. Se o preço mudar entre ver e confirmar,
+   * a API recusa em vez de cobrar um valor diferente do que a pessoa aceitou.
+   */
+  expectedTotalCents: z.number().int().min(0),
+});
+
+export type CheckoutInput = z.input<typeof checkoutSchema>;
+export type CheckoutData = z.output<typeof checkoutSchema>;
+
+// ---------------------------------------------------------------------------
+// Status do pedido
+// ---------------------------------------------------------------------------
+
+export const ORDER_STATUSES = [
+  'AWAITING_PAYMENT',
+  'PAID',
+  'PREPARING',
+  'SHIPPED',
+  'DELIVERED',
+  'CANCELED',
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
+  AWAITING_PAYMENT: 'Aguardando pagamento',
+  PAID: 'Pago',
+  PREPARING: 'Em preparação',
+  SHIPPED: 'Enviado',
+  DELIVERED: 'Entregue',
+  CANCELED: 'Cancelado',
+};
+
+export const orderListQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+  pageSize: z.coerce.number().int().min(1).max(50).catch(10),
+});
+export type OrderListQuery = Partial<z.output<typeof orderListQuerySchema>>;

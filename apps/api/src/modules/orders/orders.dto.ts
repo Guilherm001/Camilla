@@ -1,0 +1,91 @@
+import type { OrderDetail, OrderSummary } from '@loja/shared';
+import type { Prisma } from '../../generated/prisma/client.js';
+import { maskCpf } from '../customers/customers.service.js';
+
+export const orderSummarySelect = {
+  id: true,
+  number: true,
+  status: true,
+  totalCents: true,
+  createdAt: true,
+  items: { select: { quantity: true, imageUrl: true }, orderBy: { id: 'asc' } },
+} satisfies Prisma.OrderSelect;
+
+type SummaryRow = Prisma.OrderGetPayload<{ select: typeof orderSummarySelect }>;
+
+export function toOrderSummary({ items, createdAt, ...order }: SummaryRow): OrderSummary {
+  return {
+    ...order,
+    itemCount: items.reduce((sum, item) => sum + item.quantity, 0),
+    imageUrl: items.find((item) => item.imageUrl)?.imageUrl ?? null,
+    createdAt: createdAt.toISOString(),
+  };
+}
+
+export const orderDetailSelect = {
+  id: true,
+  number: true,
+  status: true,
+  subtotalCents: true,
+  shippingCents: true,
+  totalCents: true,
+  createdAt: true,
+  customerName: true,
+  customerEmail: true,
+  customerCpf: true,
+  customerPhone: true,
+  shipCep: true,
+  shipStreet: true,
+  shipNumber: true,
+  shipComplement: true,
+  shipDistrict: true,
+  shipCity: true,
+  shipState: true,
+  items: {
+    orderBy: { id: 'asc' },
+    select: {
+      id: true,
+      productName: true,
+      variantLabel: true,
+      imageUrl: true,
+      unitPriceCents: true,
+      quantity: true,
+      totalCents: true,
+      // Link para a página do produto só se ele ainda estiver na vitrine
+      product: { select: { slug: true, isActive: true } },
+    },
+  },
+} satisfies Prisma.OrderSelect;
+
+type DetailRow = Prisma.OrderGetPayload<{ select: typeof orderDetailSelect }>;
+
+export function toOrderDetail(o: DetailRow): OrderDetail {
+  return {
+    id: o.id,
+    number: o.number,
+    status: o.status,
+    subtotalCents: o.subtotalCents,
+    shippingCents: o.shippingCents,
+    totalCents: o.totalCents,
+    createdAt: o.createdAt.toISOString(),
+    customer: {
+      name: o.customerName,
+      email: o.customerEmail,
+      cpfMasked: maskCpf(o.customerCpf),
+      phone: o.customerPhone,
+    },
+    shippingAddress: {
+      cep: o.shipCep,
+      street: o.shipStreet,
+      number: o.shipNumber,
+      complement: o.shipComplement,
+      district: o.shipDistrict,
+      city: o.shipCity,
+      state: o.shipState,
+    },
+    items: o.items.map(({ product, ...item }) => ({
+      ...item,
+      productSlug: product.isActive ? product.slug : null,
+    })),
+  };
+}
