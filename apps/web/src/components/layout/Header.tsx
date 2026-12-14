@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { useLogout, useSession } from '../../features/auth/use-session';
-import { CloseIcon, MenuIcon, UserIcon } from '../ui/icons';
+import { useCartCount } from '../../features/cart/use-cart';
+import { BagIcon, CloseIcon, MenuIcon, UserIcon } from '../ui/icons';
 import { Logo } from './Logo';
 
 type NavItem = { to: string; label: string };
@@ -42,6 +43,7 @@ export function Header() {
               {item.label}
             </NavLink>
           ))}
+          <CartLink />
           {user ? (
             <button
               type="button"
@@ -60,17 +62,20 @@ export function Header() {
           )}
         </nav>
 
-        {/* Botão do menu no celular */}
-        <button
-          type="button"
-          className="-mr-2 rounded-full p-2 text-stone-700 md:hidden"
-          onClick={() => setMenuOpen((open) => !open)}
-          aria-expanded={menuOpen}
-          aria-controls="menu-celular"
-          aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
-        >
-          {menuOpen ? <CloseIcon /> : <MenuIcon />}
-        </button>
+        {/* No celular: sacola + botão do menu */}
+        <div className="flex items-center md:hidden">
+          <CartLink onClick={closeMenu} />
+          <button
+            type="button"
+            className="-mr-2 rounded-full p-2 text-stone-700"
+            onClick={() => setMenuOpen((open) => !open)}
+            aria-expanded={menuOpen}
+            aria-controls="menu-celular"
+            aria-label={menuOpen ? 'Fechar menu' : 'Abrir menu'}
+          >
+            {menuOpen ? <CloseIcon /> : <MenuIcon />}
+          </button>
+        </div>
       </div>
 
       {/* Menu do celular */}
@@ -134,5 +139,33 @@ export function Header() {
         </nav>
       )}
     </header>
+  );
+}
+
+/** Ícone da sacola com a quantidade de itens. */
+function CartLink({ onClick }: { onClick?: () => void }) {
+  const count = useCartCount();
+  const label =
+    count === 0 ? 'Sacola vazia' : `Sacola com ${count} ${count === 1 ? 'item' : 'itens'}`;
+  return (
+    <NavLink
+      to="/sacola"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={({ isActive }) =>
+        `relative rounded-full p-2 transition-colors ${isActive ? 'bg-brand-50 text-brand-700' : 'text-stone-700 hover:text-brand-700'}`
+      }
+    >
+      <BagIcon />
+      {count > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-0.5 -right-0.5 flex min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-xs leading-5 font-bold text-white"
+        >
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
+    </NavLink>
   );
 }

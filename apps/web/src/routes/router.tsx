@@ -1,5 +1,6 @@
 import { createBrowserRouter } from 'react-router';
 import { RootLayout } from '../components/layout/RootLayout';
+import { CartPage } from '../features/cart/CartPage';
 import { CatalogPage } from '../features/catalog/CatalogPage';
 import { ProductPage } from '../features/catalog/ProductPage';
 import { HomePage } from '../features/home/HomePage';
@@ -30,6 +31,7 @@ export const router = createBrowserRouter([
       { index: true, element: <HomePage /> },
       { path: 'produtos', element: <CatalogPage /> },
       { path: 'produto/:slug', element: <ProductPage /> },
+      { path: 'sacola', element: <CartPage /> },
       { path: 'privacidade', element: <PrivacyPage /> },
 
       // Só para quem NÃO está logado

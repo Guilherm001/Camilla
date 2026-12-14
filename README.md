@@ -229,23 +229,24 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 
 ## Front-end
 
-| Página                   | Acesso       | O que tem                                         |
-| ------------------------ | ------------ | ------------------------------------------------- |
-| `/`                      | Público      | Início: destaque, categorias e novidades          |
-| `/produtos`              | Público      | Vitrine: busca, categorias, ordem e paginação     |
-| `/produto/:slug`         | Público      | Produto: fotos, escolha da variação, relacionados |
-| `/entrar`                | Só deslogado | Login                                             |
-| `/cadastro`              | Só deslogado | Cadastro de cliente                               |
-| `/minha-conta`           | Logado       | Meus dados (perfil)                               |
-| `/minha-conta/enderecos` | Logado       | Endereços, com preenchimento pelo CEP (ViaCEP)    |
-| `/minha-conta/seguranca` | Logado       | Trocar e-mail e senha, excluir conta              |
-| `/admin`                 | Admin        | Resumo do painel (totais)                         |
-| `/admin/produtos`        | Admin        | Produtos: busca, filtros e paginação              |
-| `/admin/produtos/novo`   | Admin        | Cadastro de produto com variações                 |
-| `/admin/produtos/:id`    | Admin        | Edição, fotos (envio e ordem) e exclusão          |
-| `/admin/categorias`      | Admin        | Criar, renomear e excluir categorias              |
-| `/admin/clientes`        | Admin        | Lista de clientes (só leitura)                    |
-| `/privacidade`           | Público      | Política de privacidade (modelo — revise)         |
+| Página                   | Acesso       | O que tem                                             |
+| ------------------------ | ------------ | ----------------------------------------------------- |
+| `/`                      | Público      | Início: destaque, categorias e novidades              |
+| `/produtos`              | Público      | Vitrine: busca, categorias, ordem e paginação         |
+| `/produto/:slug`         | Público      | Produto: fotos, escolha da variação, relacionados     |
+| `/sacola`                | Público      | Sacola: quantidades, avisos de estoque, frete e total |
+| `/entrar`                | Só deslogado | Login                                                 |
+| `/cadastro`              | Só deslogado | Cadastro de cliente                                   |
+| `/minha-conta`           | Logado       | Meus dados (perfil)                                   |
+| `/minha-conta/enderecos` | Logado       | Endereços, com preenchimento pelo CEP (ViaCEP)        |
+| `/minha-conta/seguranca` | Logado       | Trocar e-mail e senha, excluir conta                  |
+| `/admin`                 | Admin        | Resumo do painel (totais)                             |
+| `/admin/produtos`        | Admin        | Produtos: busca, filtros e paginação                  |
+| `/admin/produtos/novo`   | Admin        | Cadastro de produto com variações                     |
+| `/admin/produtos/:id`    | Admin        | Edição, fotos (envio e ordem) e exclusão              |
+| `/admin/categorias`      | Admin        | Criar, renomear e excluir categorias                  |
+| `/admin/clientes`        | Admin        | Lista de clientes (só leitura)                        |
+| `/privacidade`           | Público      | Política de privacidade (modelo — revise)             |
 
 - **Rotas protegidas:** `RequireAuth`, `RequireAdmin` e `GuestOnly` (em `src/routes/guards.tsx`)
   redirecionam quem não pode ver a página. Isso é só conforto visual — a proteção real está na API.
@@ -254,7 +255,10 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 - **Vitrine:** a escolha de variação (cor/modelo/tamanho) fica em
   `src/features/catalog/variant-picker.ts`, separada da tela e testada. Opções sem estoque aparecem
   riscadas e a página mostra "Disponível", "Últimas unidades!" ou "Esgotado" — nunca o número exato.
-  O botão "Adicionar à sacola" fica desabilitado até a etapa do carrinho.
+  O botão "Adicionar à sacola" só fica ativo quando a opção escolhida tem estoque.
+- **Sacola:** fica no `localStorage` (`src/features/cart/use-cart.ts`), sincronizada entre abas.
+  A cada mudança, a API confere preços e estoque; se a loja tiver menos unidades do que o pedido,
+  a quantidade é ajustada e o cliente vê o aviso. Dados corrompidos no navegador são descartados.
 - **Dinheiro:** a API trabalha em centavos; o admin digita "49,90" e `src/lib/money.ts` converte
   (sem `parseFloat`, para não ter erro de arredondamento).
 - **Painel admin:** carregado sob demanda (lazy), num arquivo separado; filtros das listas ficam

@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { MAX_QUANTITY_PER_ITEM, MAX_CART_ITEMS } from '@loja/shared';
 import { Link, useParams } from 'react-router';
 import type { ProductDetail } from '@loja/shared';
 import { ApiRequestError } from '../../api/client';
@@ -7,6 +8,7 @@ import { Button } from '../../components/ui/Button';
 import { PageTitle } from '../../components/ui/PageTitle';
 import { PageSpinner } from '../../components/ui/Spinner';
 import { NotFoundPage } from '../../routes/ErrorPages';
+import { cartActions } from '../cart/use-cart';
 import { PriceTag, discountPercent } from './components/PriceTag';
 import { ProductGallery } from './components/ProductGallery';
 import { ProductGrid } from './components/ProductGrid';
@@ -122,14 +124,8 @@ function ProductView({ product }: { product: ProductDetail }) {
 
               <div className="mt-6 flex flex-col gap-3">
                 <StockStatus selected={selected} missing={missing} />
-                {/* O carrinho chega na próxima etapa: ele vai usar selected.id (a variação) */}
-                <Button disabled className="w-full sm:w-auto">
-                  Adicionar à sacola
-                </Button>
-                <p className="text-xs text-stone-500">
-                  As compras pelo site chegam em breve. Por enquanto, a vitrine é só para conhecer
-                  as peças.
-                </p>
+                {/* key: a mensagem "adicionado" some ao trocar de opção */}
+                <AddToCart key={selected?.id ?? 'nenhuma'} variant={selected} />
               </div>
             </>
           )}
@@ -189,5 +185,47 @@ function RelatedProducts({ product }: { product: ProductDetail }) {
         <ProductGrid products={items} />
       </div>
     </section>
+  );
+}
+
+type Feedback = { variant: 'success' | 'error'; text: string };
+
+/** Botão "Adicionar à sacola" e a mensagem que aparece depois de clicar. */
+function AddToCart({ variant }: { variant: ProductDetail['variants'][number] | null }) {
+  const [feedback, setFeedback] = useState<Feedback | null>(null);
+  const canAdd = variant?.inStock === true;
+
+  function handleAdd() {
+    if (!variant) return;
+    const result = cartActions.add(variant.id);
+    if (result.ok) {
+      setFeedback({ variant: 'success', text: 'Adicionado à sacola!' });
+    } else if (result.reason === 'max-quantity') {
+      setFeedback({
+        variant: 'error',
+        text: `Você já tem ${MAX_QUANTITY_PER_ITEM} unidades desta opção na sacola, o máximo por pedido.`,
+      });
+    } else {
+      setFeedback({
+        variant: 'error',
+        text: `Sua sacola já tem ${MAX_CART_ITEMS} produtos diferentes. Finalize ou remova algum.`,
+      });
+    }
+  }
+
+  return (
+    <>
+      <Button onClick={handleAdd} disabled={!canAdd} className="w-full sm:w-auto">
+        Adicionar à sacola
+      </Button>
+      {feedback && (
+        <Alert variant={feedback.variant}>
+          {feedback.text}{' '}
+          <Link to="/sacola" className="font-semibold underline">
+            Ver sacola
+          </Link>
+        </Alert>
+      )}
+    </>
   );
 }
