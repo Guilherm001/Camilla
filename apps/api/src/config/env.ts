@@ -8,6 +8,8 @@ const envSchema = z.object({
   DATABASE_URL: z.string().url(),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET deve ter pelo menos 32 caracteres'),
   WEB_ORIGIN: z.string().url(),
+  // Pasta onde as fotos enviadas são salvas (relativa a apps/api, ou caminho absoluto)
+  UPLOADS_DIR: z.string().default('uploads'),
 });
 
 const parsed = envSchema.safeParse(process.env);

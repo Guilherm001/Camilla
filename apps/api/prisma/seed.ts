@@ -301,6 +301,7 @@ async function main() {
         description: p.description,
         priceCents: p.priceCents,
         promoPriceCents: p.promoPriceCents,
+        salePriceCents: p.promoPriceCents ?? p.priceCents,
         categoryId: categoryIds.get(p.category)!,
         variants: {
           create: p.variants.map((v) => ({ ...v, sku: buildSku(p.skuPrefix, v) })),

@@ -1,0 +1,75 @@
+import type { Paginated, ProductCard, ProductDetail, productListQuerySchema } from '@loja/shared';
+import type { z } from 'zod';
+import type { Prisma } from '../../generated/prisma/client.js';
+import { notFound } from '../../lib/errors.js';
+import { prisma } from '../../lib/prisma.js';
+import {
+  cardSelect,
+  detailSelect,
+  productOrderBy,
+  toProductCard,
+  toProductDetail,
+} from './products.dto.js';
+
+type ListQuery = z.output<typeof productListQuerySchema>;
+
+/** Filtros comuns da vitrine e do admin (busca por texto e por categoria). */
+export function buildProductFilter(
+  { search, category }: { search?: string; category?: string },
+  extraSearch: Prisma.ProductWhereInput[] = [],
+): Prisma.ProductWhereInput[] {
+  const filters: Prisma.ProductWhereInput[] = [];
+  if (category) filters.push({ category: { slug: category } });
+  if (search) {
+    // "insensitive": ignora maiúsculas/minúsculas ("ANEL" encontra "Anel")
+    filters.push({
+      OR: [
+        { name: { contains: search, mode: 'insensitive' } },
+        { description: { contains: search, mode: 'insensitive' } },
+        ...extraSearch,
+      ],
+    });
+  }
+  return filters;
+}
+
+/** Monta a resposta paginada: { items, page, pageSize, total, totalPages } */
+export function paginate<T>(
+  items: T[],
+  total: number,
+  page: number,
+  pageSize: number,
+): Paginated<T> {
+  return { items, page, pageSize, total, totalPages: Math.max(1, Math.ceil(total / pageSize)) };
+}
+
+/** Vitrine: só produtos ATIVOS. */
+export async function listProducts(query: ListQuery): Promise<Paginated<ProductCard>> {
+  const where: Prisma.ProductWhereInput = {
+    AND: [{ isActive: true }, ...buildProductFilter(query)],
+  };
+
+  // As duas consultas rodam juntas: o total (para a paginação) e a página pedida.
+  const [total, rows] = await prisma.$transaction([
+    prisma.product.count({ where }),
+    prisma.product.findMany({
+      where,
+      select: cardSelect,
+      orderBy: productOrderBy[query.sort],
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+    }),
+  ]);
+
+  return paginate(rows.map(toProductCard), total, query.page, query.pageSize);
+}
+
+/** Página do produto. Produto inativo responde 404, como se não existisse. */
+export async function getProductBySlug(slug: string): Promise<ProductDetail> {
+  const product = await prisma.product.findFirst({
+    where: { slug, isActive: true },
+    select: detailSelect,
+  });
+  if (!product) throw notFound('Produto não encontrado');
+  return toProductDetail(product);
+}

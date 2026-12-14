@@ -1,0 +1,15 @@
+import { Router } from 'express';
+import { requireAuth, requireRole } from '../../middlewares/auth.js';
+import { adminCategoriesRouter } from '../categories/categories.routes.js';
+import { adminProductsRouter } from '../products/products.routes.js';
+
+/**
+ * Tudo em /api/admin passa por aqui: primeiro exige login, depois perfil ADMIN.
+ * Como a proteção está num lugar só, é impossível esquecer de proteger uma rota nova.
+ */
+export const adminRouter = Router();
+
+adminRouter.use(requireAuth, requireRole('ADMIN'));
+
+adminRouter.use('/categories', adminCategoriesRouter);
+adminRouter.use('/products', adminProductsRouter);

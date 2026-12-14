@@ -79,6 +79,10 @@ model Product {
   // Dinheiro sempre em centavos (inteiro): R$ 49,90 => 4990
   priceCents      Int
   promoPriceCents Int? // precisa ser menor que priceCents (validado na API)
+  // Preço que o cliente paga de fato: promoPriceCents ?? priceCents.
+  // Guardado (e não calculado na hora) para o banco conseguir ORDENAR por ele.
+  // Sempre atualizado pela API junto com os outros preços.
+  salePriceCents  Int
   isActive        Boolean          @default(true)
   categoryId      String
   // Restrict: não deixa apagar uma categoria que ainda tem produtos
@@ -89,6 +93,7 @@ model Product {
   updatedAt       DateTime         @updatedAt
 
   @@index([categoryId, isActive])
+  @@index([isActive, salePriceCents])
 }
 
 // Cada combinação de cor / tamanho / modelo que pode ser vendida.

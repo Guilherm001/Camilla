@@ -134,6 +134,50 @@ dados de outra pessoa. Endereço de outra pessoa responde `404`, como se não ex
 "Conta excluída", e-mail aleatório, CPF/celular/nascimento removidos, endereços apagados).
 A linha do usuário continua existindo para que pedidos futuros não fiquem sem dono.
 
+### Vitrine (pública)
+
+| Método | Rota                  | O que faz                                          |
+| ------ | --------------------- | -------------------------------------------------- |
+| GET    | `/api/categories`     | Categorias que têm produtos ativos, com a contagem |
+| GET    | `/api/products`       | Produtos ativos, paginados                         |
+| GET    | `/api/products/:slug` | Página do produto (fotos e variações disponíveis)  |
+
+Filtros de `/api/products`: `search` (nome ou descrição), `category` (slug), `sort`
+(`newest`, `price_asc`, `price_desc`, `name`), `page` e `pageSize` (máx. 48). Valores inválidos
+viram o padrão. A ordenação por preço usa o **preço de venda** (o promocional, se houver).
+A vitrine não revela o estoque exato: só `inStock` e `lowStock` (3 unidades ou menos).
+
+### Administração (exigem perfil ADMIN)
+
+Todas as rotas em `/api/admin` passam por `requireAuth` + `requireRole('ADMIN')` num único lugar
+([admin.routes.ts](apps/api/src/modules/admin/admin.routes.ts)).
+
+| Método | Rota                                      | O que faz                                           |
+| ------ | ----------------------------------------- | --------------------------------------------------- |
+| GET    | `/api/admin/categories`                   | Todas as categorias                                 |
+| POST   | `/api/admin/categories`                   | Cria (o slug é gerado do nome)                      |
+| PUT    | `/api/admin/categories/:id`               | Renomeia (o slug acompanha)                         |
+| DELETE | `/api/admin/categories/:id`               | Apaga, só se estiver vazia                          |
+| GET    | `/api/admin/products`                     | Lista, inclusive inativos (`status`, busca por SKU) |
+| GET    | `/api/admin/products/:id`                 | Produto completo, com estoque e SKUs                |
+| POST   | `/api/admin/products`                     | Cria produto com variações                          |
+| PUT    | `/api/admin/products/:id`                 | Edita produto e a lista completa de variações       |
+| DELETE | `/api/admin/products/:id`                 | Exclui produto e arquivos das fotos                 |
+| POST   | `/api/admin/products/:id/images`          | Envia fotos (`multipart/form-data`, campo `images`) |
+| PUT    | `/api/admin/products/:id/images/order`    | Reordena as fotos (a primeira é a capa)             |
+| DELETE | `/api/admin/products/:id/images/:imageId` | Apaga uma foto                                      |
+
+**Variações:** cada produto tem de 1 a 100 variações (cor, tamanho, modelo, estoque). Não pode
+haver duas com a mesma combinação. O SKU é opcional: se vier vazio, a API gera um legível
+(`ANE-SOL-DOUR-16`). Na edição, a lista enviada é a lista completa: variações com `id` são
+atualizadas, sem `id` são criadas e as que não vieram são removidas.
+
+**Fotos:** JPG, PNG ou WebP, até 5 MB cada, 8 por envio, 10 por produto. Antes de salvar, a API
+confere o conteúdo real do arquivo (não confia na extensão), corrige a rotação, reduz para no
+máximo 1200px, converte para WebP e **remove os metadados** (que podem ter a localização GPS da
+foto). Os arquivos ficam em `apps/api/uploads` (pasta configurável em `UPLOADS_DIR`), atrás da
+interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra implementação.
+
 ## Front-end
 
 | Página                   | Acesso       | O que tem                                      |

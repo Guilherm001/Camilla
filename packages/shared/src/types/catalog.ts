@@ -1,0 +1,86 @@
+// Formatos em que a API devolve o catálogo.
+
+export type Paginated<T> = {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+};
+
+export type ProductImage = { id: string; url: string; alt: string | null };
+
+/** Categoria na vitrine (só conta produtos ativos). */
+export type CategorySummary = { id: string; name: string; slug: string; productCount: number };
+
+/** Produto num card da vitrine. */
+export type ProductCard = {
+  id: string;
+  name: string;
+  slug: string;
+  priceCents: number;
+  promoPriceCents: number | null;
+  category: { name: string; slug: string };
+  image: ProductImage | null;
+  inStock: boolean;
+};
+
+/** Variação como a vitrine mostra: sem o número exato do estoque. */
+export type PublicVariant = {
+  id: string;
+  color: string | null;
+  size: string | null;
+  model: string | null;
+  inStock: boolean;
+  lowStock: boolean; // "últimas unidades"
+};
+
+/** Página do produto. */
+export type ProductDetail = Omit<ProductCard, 'image'> & {
+  description: string;
+  images: ProductImage[];
+  variants: PublicVariant[];
+};
+
+// ----- Admin -----
+
+export type AdminCategory = { id: string; name: string; slug: string; productCount: number };
+
+export type AdminVariant = {
+  id: string;
+  sku: string;
+  color: string | null;
+  size: string | null;
+  model: string | null;
+  stock: number;
+  isActive: boolean;
+};
+
+export type AdminProductRow = {
+  id: string;
+  name: string;
+  slug: string;
+  priceCents: number;
+  promoPriceCents: number | null;
+  isActive: boolean;
+  category: { id: string; name: string };
+  image: ProductImage | null;
+  totalStock: number;
+  variantCount: number;
+  updatedAt: string;
+};
+
+export type AdminProduct = {
+  id: string;
+  name: string;
+  slug: string;
+  description: string;
+  priceCents: number;
+  promoPriceCents: number | null;
+  isActive: boolean;
+  categoryId: string;
+  variants: AdminVariant[];
+  images: ProductImage[];
+  createdAt: string;
+  updatedAt: string;
+};

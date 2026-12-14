@@ -1,4 +1,6 @@
 import { existsSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 // Os testes usam um banco SEPARADO (loja_test) no mesmo PostgreSQL do Docker,
 // porque cada teste apaga as tabelas. Seus dados de desenvolvimento ficam intactos.
@@ -18,10 +20,14 @@ adminUrl.search = '';
 export const TEST_DATABASE_URL = testUrl.toString();
 export const ADMIN_DATABASE_URL = adminUrl.toString();
 
+/** Fotos enviadas nos testes vão para uma pasta temporária, nunca para apps/api/uploads. */
+export const TEST_UPLOADS_DIR = path.join(tmpdir(), 'mylla-test-uploads');
+
 /** Variáveis de ambiente usadas pela API durante os testes. */
 export const testEnv = {
   NODE_ENV: 'test',
   DATABASE_URL: TEST_DATABASE_URL,
   JWT_SECRET: 'segredo-apenas-para-testes-com-mais-de-32-caracteres',
   WEB_ORIGIN: 'http://localhost:5173',
+  UPLOADS_DIR: TEST_UPLOADS_DIR,
 };

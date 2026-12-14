@@ -1,7 +1,9 @@
 import type { NextFunction, Request, Response } from 'express';
+import multer from 'multer';
 import { ZodError, z } from 'zod';
-import type { ApiError } from '@loja/shared';
+import { MAX_IMAGE_SIZE_MB, type ApiError } from '@loja/shared';
 import { AppError } from '../lib/errors.js';
+import { MAX_FILES_PER_UPLOAD } from './upload.js';
 
 function send(res: Response, status: number, error: ApiError['error']) {
   res.status(status).json({ error } satisfies ApiError);
@@ -27,6 +29,18 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
 
   if (err instanceof AppError) {
     return send(res, err.status, { message: err.message, fields: err.fields });
+  }
+
+  // Problemas no envio de arquivos (multer)
+  if (err instanceof multer.MulterError) {
+    const messages: Partial<Record<multer.ErrorCode, string>> = {
+      LIMIT_FILE_SIZE: `Cada foto pode ter no máximo ${MAX_IMAGE_SIZE_MB} MB`,
+      LIMIT_FILE_COUNT: `Envie no máximo ${MAX_FILES_PER_UPLOAD} fotos por vez`,
+      LIMIT_UNEXPECTED_FILE: 'Envie as fotos no campo "images"',
+    };
+    return send(res, 400, {
+      message: messages[err.code] ?? 'Não foi possível receber os arquivos',
+    });
   }
 
   // JSON mal formado ou corpo grande demais (erros do express.json)

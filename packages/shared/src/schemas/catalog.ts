@@ -1,0 +1,143 @@
+import { z } from 'zod';
+
+// ---------------------------------------------------------------------------
+// Limites do catálogo
+// ---------------------------------------------------------------------------
+
+export const MAX_VARIANTS_PER_PRODUCT = 100;
+export const MAX_IMAGES_PER_PRODUCT = 10;
+export const MAX_IMAGE_SIZE_MB = 5;
+export const ACCEPTED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const;
+/** Abaixo deste estoque a vitrine mostra "últimas unidades". */
+export const LOW_STOCK_THRESHOLD = 3;
+
+// ---------------------------------------------------------------------------
+// Admin: categorias
+// ---------------------------------------------------------------------------
+
+export const categorySchema = z.object({
+  name: z
+    .string({ error: 'Informe o nome' })
+    .trim()
+    .min(2, 'O nome precisa ter pelo menos 2 letras')
+    .max(60, 'Máximo de 60 caracteres'),
+});
+
+export type CategoryInput = z.input<typeof categorySchema>;
+
+// ---------------------------------------------------------------------------
+// Admin: produtos
+// ---------------------------------------------------------------------------
+
+/** Preço em centavos: inteiro, maior que zero, até R$ 100.000,00. */
+const priceCentsSchema = z
+  .number({ error: 'Informe o preço' })
+  .int('Preço inválido')
+  .positive('O preço precisa ser maior que zero')
+  .max(10_000_000, 'Preço alto demais');
+
+const optionalAttribute = z
+  .string()
+  .trim()
+  .max(40, 'Máximo de 40 caracteres')
+  .nullish()
+  .transform((value) => value || null); // "" vira null
+
+export const variantSchema = z.object({
+  /** Presente ao editar uma variante que já existe; ausente para uma nova. */
+  id: z.uuid().optional(),
+  /** Código interno. Se vier vazio, a API gera um automaticamente. */
+  sku: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .max(40, 'Máximo de 40 caracteres')
+    .regex(/^[A-Z0-9-]*$/, 'Use só letras, números e hífen')
+    .nullish()
+    .transform((value) => value || null),
+  color: optionalAttribute,
+  size: optionalAttribute,
+  model: optionalAttribute,
+  stock: z
+    .number({ error: 'Informe o estoque' })
+    .int('Estoque inválido')
+    .min(0, 'O estoque não pode ser negativo')
+    .max(100_000, 'Estoque alto demais'),
+  isActive: z.boolean().default(true),
+});
+
+/** Chave que identifica a combinação cor/tamanho/modelo (ignorando maiúsculas). */
+export const variantKey = (v: {
+  color: string | null;
+  size: string | null;
+  model: string | null;
+}) => [v.color, v.size, v.model].map((part) => (part ?? '').toLowerCase()).join('|');
+
+export const productSchema = z
+  .object({
+    name: z
+      .string({ error: 'Informe o nome' })
+      .trim()
+      .min(2, 'O nome precisa ter pelo menos 2 letras')
+      .max(120, 'Máximo de 120 caracteres'),
+    description: z
+      .string({ error: 'Informe a descrição' })
+      .trim()
+      .min(1, 'Informe a descrição')
+      .max(5000, 'Máximo de 5000 caracteres'),
+    priceCents: priceCentsSchema,
+    promoPriceCents: priceCentsSchema.nullish().transform((value) => value ?? null),
+    categoryId: z.uuid('Escolha a categoria'),
+    isActive: z.boolean().default(true),
+    variants: z
+      .array(variantSchema)
+      .min(1, 'Cadastre pelo menos uma variação')
+      .max(MAX_VARIANTS_PER_PRODUCT, `Máximo de ${MAX_VARIANTS_PER_PRODUCT} variações`),
+  })
+  .refine((p) => p.promoPriceCents === null || p.promoPriceCents < p.priceCents, {
+    message: 'O preço promocional precisa ser menor que o preço normal',
+    path: ['promoPriceCents'],
+  })
+  .refine((p) => new Set(p.variants.map(variantKey)).size === p.variants.length, {
+    message: 'Existem variações repetidas (mesma cor, tamanho e modelo)',
+    path: ['variants'],
+  })
+  .refine(
+    (p) => {
+      const skus = p.variants.map((v) => v.sku).filter(Boolean);
+      return new Set(skus).size === skus.length;
+    },
+    { message: 'Existem códigos (SKU) repetidos', path: ['variants'] },
+  );
+
+export type ProductInput = z.input<typeof productSchema>;
+export type ProductData = z.output<typeof productSchema>;
+export type VariantInput = z.input<typeof variantSchema>;
+
+export const imageOrderSchema = z.object({
+  imageIds: z.array(z.uuid()).max(MAX_IMAGES_PER_PRODUCT),
+});
+
+// ---------------------------------------------------------------------------
+// Filtros de listagem (query string: ?search=anel&category=aneis&page=2)
+// ---------------------------------------------------------------------------
+
+export const PRODUCT_SORTS = ['newest', 'price_asc', 'price_desc', 'name'] as const;
+export type ProductSort = (typeof PRODUCT_SORTS)[number];
+
+export const productListQuerySchema = z.object({
+  search: z.string().trim().max(100).optional().catch(undefined),
+  category: z.string().trim().max(80).optional().catch(undefined), // slug da categoria
+  sort: z.enum(PRODUCT_SORTS).catch('newest'),
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+  pageSize: z.coerce.number().int().min(1).max(48).catch(12),
+});
+
+/** Filtros do admin: também pode ver inativos e filtrar por id de categoria. */
+export const adminProductListQuerySchema = productListQuerySchema.extend({
+  status: z.enum(['all', 'active', 'inactive']).catch('all'),
+  pageSize: z.coerce.number().int().min(1).max(100).catch(20),
+});
+
+export type ProductListQuery = z.input<typeof productListQuerySchema>;
+export type AdminProductListQuery = z.input<typeof adminProductListQuerySchema>;

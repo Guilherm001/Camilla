@@ -5,5 +5,7 @@ export type Role = (typeof ROLES)[number];
 export * from './schemas/auth.js';
 export * from './schemas/profile.js';
 export * from './schemas/address.js';
+export * from './schemas/catalog.js';
 export * from './validators/cpf.js';
 export type * from './types/user.js';
+export type * from './types/catalog.js';
