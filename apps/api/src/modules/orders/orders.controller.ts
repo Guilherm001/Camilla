@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { adminOrderListQuerySchema, orderListQuerySchema, type CheckoutData } from '@loja/shared';
 import { notFound } from '../../lib/errors.js';
 import * as paymentsService from '../payments/payments.service.js';
+import * as cancelService from './orders.cancel.js';
 import * as adminService from './orders.admin.service.js';
 import * as service from './orders.service.js';
 
@@ -41,4 +42,11 @@ export async function adminGet(req: Request<{ number: string }>, res: Response) 
 /** POST /api/orders/:number/payment -> { url } do pagamento no Mercado Pago */
 export async function pay(req: Request<{ number: string }>, res: Response) {
   res.json(await paymentsService.startPayment(req.user!.id, parseNumber(req.params.number)));
+}
+
+/** POST /api/orders/:number/cancel -> a cliente cancela um pedido ainda não pago */
+export async function cancel(req: Request<{ number: string }>, res: Response) {
+  res.json({
+    order: await cancelService.cancelMyOrder(req.user!.id, parseNumber(req.params.number)),
+  });
 }

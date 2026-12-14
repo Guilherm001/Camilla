@@ -208,6 +208,7 @@ R$ 15,00, grátis a partir de R$ 199,00 (`packages/shared/src/schemas/cart.ts`),
 | GET    | `/api/orders`                 | "Meus pedidos", do mais novo para o mais antigo (`?page=`)           |
 | GET    | `/api/orders/:number`         | Detalhe de um pedido do próprio cliente (de outra pessoa: 404)       |
 | POST   | `/api/orders/:number/payment` | Gera (ou reaproveita) o link de pagamento no Mercado Pago: `{ url }` |
+| POST   | `/api/orders/:number/cancel`  | A cliente cancela um pedido ainda não pago (o estoque volta)         |
 
 Regras do checkout:
 
@@ -252,6 +253,13 @@ de fora, porque leva dias para compensar). Os dados do cartão nunca passam pela
    muda o pedido para **Pago**. Avisos repetidos não mudam nada.
 4. Casos para o admin olhar (ficam registrados, o pedido não muda sozinho): valor pago diferente do
    pedido e pagamento aprovado depois de o pedido ser cancelado.
+
+**Cancelamento automático:** a API verifica a cada 10 minutos (e ao iniciar) os pedidos cujo prazo
+terminou, cancela e devolve as peças ao estoque (`apps/api/src/modules/orders/orders.cancel.ts`).
+O cancelamento só acontece se o pedido ainda estiver "Aguardando pagamento", então nunca devolve o
+estoque duas vezes, mesmo com cancelamentos ou pagamentos chegando ao mesmo tempo. Pedido com
+pagamento **em análise** ganha 48 horas extras antes de ser cancelado. Quando a própria cliente
+cancela, o link de pagamento do Mercado Pago também é desligado.
 
 Os avisos só chegam com a API num endereço público (`API_PUBLIC_URL`, https). Em localhost eles não
 chegam; a conferência na volta da cliente chega no passo de front.
@@ -381,8 +389,6 @@ exclusão de conta e a política de privacidade avisam isso.
 
 **Pendências conhecidas:**
 
-- Pedidos "Aguardando pagamento" seguram o estoque sem prazo. Na etapa de pagamento, pedidos não
-  pagos serão cancelados automaticamente e o estoque devolvido.
 - O `npm audit` aponta uma falha no pacote `effect`, usado apenas pela ferramenta de linha de
   comando do Prisma (`prisma migrate`, `prisma generate`). Ela não roda dentro da API nem recebe
   dados dos visitantes, então não é explorável aqui. Será resolvida ao atualizar o Prisma quando

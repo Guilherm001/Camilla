@@ -17,6 +17,7 @@ ordersRouter.post('/', orderRateLimit, validateBody(checkoutSchema), controller.
 ordersRouter.get('/', controller.list);
 ordersRouter.get('/:number', controller.get);
 ordersRouter.post('/:number/payment', paymentRateLimit, controller.pay);
+ordersRouter.post('/:number/cancel', controller.cancel);
 
 /**
  * Admin: /api/admin/orders (a proteção de admin é aplicada no adminRouter).

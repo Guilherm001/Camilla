@@ -82,7 +82,7 @@ export function buildPreferenceBody(input: PreferenceInput) {
 }
 
 /** Faz uma chamada à API do Mercado Pago com a nossa credencial. */
-async function request<T>(path: string, init: { method: 'GET' | 'POST'; body?: unknown }) {
+async function request<T>(path: string, init: { method: 'GET' | 'POST' | 'PUT'; body?: unknown }) {
   const token = env.MERCADO_PAGO_ACCESS_TOKEN;
   if (!token) throw new AppError(503, PAYMENT_NOT_CONFIGURED);
 
@@ -156,4 +156,21 @@ export function getPayment(paymentId: string) {
   return request<MercadoPagoPayment>(`/v1/payments/${encodeURIComponent(paymentId)}`, {
     method: 'GET',
   });
+}
+
+/**
+ * Faz o link de pagamento vencer agora (usado quando a cliente cancela o pedido).
+ * "Melhor esforço": se falhar ou se o pagamento online estiver desligado, só registra.
+ * Se alguém pagar mesmo assim, o aviso de pagamento marca o caso para o admin revisar.
+ */
+export async function expirePreference(preferenceId: string) {
+  if (!env.MERCADO_PAGO_ACCESS_TOKEN) return;
+  try {
+    await request(`/checkout/preferences/${encodeURIComponent(preferenceId)}`, {
+      method: 'PUT',
+      body: { expires: true, expiration_date_to: new Date().toISOString() },
+    });
+  } catch {
+    console.warn(`[mercado-pago] não foi possível vencer o link ${preferenceId}`);
+  }
 }
