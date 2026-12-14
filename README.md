@@ -1,4 +1,4 @@
-# Loja de Acessórios
+# Mylla Acessórios
 
 E-commerce de acessórios feito com React, Node.js, TypeScript e PostgreSQL.
 Projeto de portfólio construído em etapas.
@@ -29,23 +29,44 @@ cp apps/api/.env.example apps/api/.env
 # 3. Subir o banco (Docker Desktop precisa estar aberto)
 npm run db:up
 
-# 4. Rodar API e front juntos
+# 4. Criar as tabelas e popular com dados de exemplo
+npm run db:migrate
+npm run db:seed
+
+# 5. Rodar API e front juntos
 npm run dev
 ```
 
 - Front: http://localhost:5173
 - API: http://localhost:3333/api/health
 
+> O PostgreSQL do Docker fica na porta **5433** do seu computador (e não na 5432 padrão),
+> para não conflitar com um PostgreSQL instalado diretamente no Windows.
+
+### Usuários de teste (criados pelo seed)
+
+| Perfil  | E-mail                | Senha                                       |
+| ------- | --------------------- | ------------------------------------------- |
+| Admin   | `admin@mylla.com.br`  | definida em `SEED_ADMIN_PASSWORD` no `.env` |
+| Cliente | `cliente@exemplo.com` | `Cliente@12345`                             |
+
+O seed também cria 4 categorias e 12 produtos com variações (cor, tamanho, modelo) e
+imagens de exemplo. Pode ser rodado várias vezes sem duplicar dados.
+
 ## Scripts úteis (na raiz)
 
-| Comando             | O que faz                             |
-| ------------------- | ------------------------------------- |
-| `npm run dev`       | Sobe API e front juntos               |
-| `npm run db:up`     | Sobe o PostgreSQL no Docker           |
-| `npm run db:down`   | Para o PostgreSQL                     |
-| `npm run typecheck` | Verifica os tipos de todos os pacotes |
-| `npm run lint`      | Roda o ESLint                         |
-| `npm run format`    | Formata o código com Prettier         |
+| Comando              | O que faz                                                  |
+| -------------------- | ---------------------------------------------------------- |
+| `npm run dev`        | Sobe API e front juntos                                    |
+| `npm run db:up`      | Sobe o PostgreSQL no Docker                                |
+| `npm run db:down`    | Para o PostgreSQL                                          |
+| `npm run db:migrate` | Cria/aplica migrations (depois de mudar o `schema.prisma`) |
+| `npm run db:seed`    | Popula o banco com dados de exemplo                        |
+| `npm run db:reset`   | ⚠️ Apaga o banco, recria do zero e roda o seed             |
+| `npm run db:studio`  | Abre o Prisma Studio para ver e editar os dados            |
+| `npm run typecheck`  | Verifica os tipos de todos os pacotes                      |
+| `npm run lint`       | Roda o ESLint                                              |
+| `npm run format`     | Formata o código com Prettier                              |
 
 ## Estrutura
 
@@ -54,3 +75,14 @@ apps/api         API REST (Express)
 apps/web         Front-end (React)
 packages/shared  Schemas de validação e tipos usados pelos dois lados
 ```
+
+## Modelo de dados
+
+O schema fica em [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma).
+
+- **User** (perfil `CUSTOMER` ou `ADMIN`) tem vários **Address**.
+- **Category** tem vários **Product**.
+- **Product** guarda nome, descrição e preço; tem várias **ProductImage** e várias
+  **ProductVariant** (cor / tamanho / modelo). **O estoque fica na variante.**
+  Um produto sem variações tem uma única variante "padrão".
+- Preços são guardados em **centavos** (`4990` = R$ 49,90) para evitar erros de arredondamento.

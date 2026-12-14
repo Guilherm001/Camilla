@@ -4,3 +4,6 @@ dist/
 *.log
 apps/api/uploads/*
 !apps/api/uploads/.gitkeep
+
+# Prisma Client gerado (recriado com `npm run db:generate` / no npm install)
+apps/api/src/generated/

@@ -1,0 +1,128 @@
+// Modelo de dados da Mylla Acessórios.
+// Depois de alterar este arquivo, rode `npm run db:migrate` para gerar uma migration.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Usuários
+// ---------------------------------------------------------------------------
+
+enum Role {
+  CUSTOMER
+  ADMIN
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  email        String    @unique
+  passwordHash String
+  role         Role      @default(CUSTOMER)
+  phone        String? // só dígitos, com DDD
+  cpf          String?   @unique // só dígitos; obrigatório apenas no checkout (etapa futura)
+  birthDate    DateTime? @db.Date
+  // Quando o cliente exclui a conta, os dados pessoais são apagados/anonimizados
+  // e esta data é preenchida. A linha continua existindo para os pedidos futuros.
+  deletedAt    DateTime?
+  addresses    Address[]
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+}
+
+model Address {
+  id         String   @id @default(uuid())
+  userId     String
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  label      String? // "Casa", "Trabalho"...
+  cep        String // 8 dígitos
+  street     String
+  number     String // texto para aceitar "s/n"
+  complement String?
+  district   String
+  city       String
+  state      String   @db.Char(2)
+  isDefault  Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([userId])
+}
+
+// ---------------------------------------------------------------------------
+// Catálogo
+// ---------------------------------------------------------------------------
+
+model Category {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  slug      String    @unique
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
+model Product {
+  id              String           @id @default(uuid())
+  name            String
+  slug            String           @unique
+  description     String
+  // Dinheiro sempre em centavos (inteiro): R$ 49,90 => 4990
+  priceCents      Int
+  promoPriceCents Int? // precisa ser menor que priceCents (validado na API)
+  isActive        Boolean          @default(true)
+  categoryId      String
+  // Restrict: não deixa apagar uma categoria que ainda tem produtos
+  category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants        ProductVariant[]
+  images          ProductImage[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
+
+  @@index([categoryId, isActive])
+}
+
+// Cada combinação de cor / tamanho / modelo que pode ser vendida.
+// O estoque fica aqui, e não no produto.
+// Produto sem variações tem UMA variante com os três campos vazios — assim o
+// carrinho e os pedidos (etapas futuras) sempre apontam para uma variante.
+model ProductVariant {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku       String   @unique // código interno, ex.: "COL-PEROLA-DOU-45"
+  color     String?
+  size      String?
+  model     String?
+  stock     Int      @default(0)
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([productId])
+}
+
+model ProductImage {
+  id        String   @id @default(uuid())
+  productId String
+  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url       String
+  alt       String?
+  position  Int      @default(0) // a de menor posição é a capa
+  createdAt DateTime @default(now())
+
+  @@index([productId, position])
+}
+
+// ---------------------------------------------------------------------------
+// Próximas etapas (ainda não implementadas) — entram como novas migrations:
+// Cart / CartItem (-> ProductVariant), Order / OrderItem (com cópia de nome,
+// preço e endereço), Payment, Coupon, Review, e peso/dimensões no Product
+// para o cálculo de frete.
+// ---------------------------------------------------------------------------
