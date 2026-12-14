@@ -30,4 +30,6 @@ export const testEnv = {
   JWT_SECRET: 'segredo-apenas-para-testes-com-mais-de-32-caracteres',
   WEB_ORIGIN: 'http://localhost:5173',
   UPLOADS_DIR: TEST_UPLOADS_DIR,
+  // Credencial FALSA: nos testes o Mercado Pago é simulado e nunca é chamado de verdade
+  MERCADO_PAGO_ACCESS_TOKEN: 'TEST-credencial-falsa-somente-para-testes',
 };

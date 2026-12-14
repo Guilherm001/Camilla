@@ -148,40 +148,44 @@ enum OrderStatus {
 // endereço, nomes e preços. Se depois o produto mudar de preço, o endereço for
 // apagado ou a conta for excluída, o pedido continua mostrando o que foi comprado.
 model Order {
-  id             String      @id @default(uuid())
+  id                  String      @id @default(uuid())
   // Número amigável para o cliente e o atendimento (#1001, #1002...)
-  number         Int         @unique @default(autoincrement())
-  userId         String
+  number              Int         @unique @default(autoincrement())
+  userId              String
   // Restrict: um usuário com pedidos nunca é apagado de verdade (a exclusão de
   // conta anonimiza o cadastro, mas o pedido precisa existir por obrigação fiscal)
-  user           User        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  status         OrderStatus @default(AWAITING_PAYMENT)
+  user                User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status              OrderStatus @default(AWAITING_PAYMENT)
   // Valores em centavos: total = subtotal + frete
-  subtotalCents  Int
-  shippingCents  Int
-  totalCents     Int
+  subtotalCents       Int
+  shippingCents       Int
+  totalCents          Int
   // Cópia dos dados do cliente (exigidos para emitir a nota fiscal)
-  customerName   String
-  customerEmail  String
-  customerCpf    String      @db.Char(11)
-  customerPhone  String?
+  customerName        String
+  customerEmail       String
+  customerCpf         String      @db.Char(11)
+  customerPhone       String?
   // Cópia do endereço de entrega
-  shipCep        String      @db.Char(8)
-  shipStreet     String
-  shipNumber     String
-  shipComplement String?
-  shipDistrict   String
-  shipCity       String
-  shipState      String      @db.Char(2)
-  items          OrderItem[]
-  payments       Payment[]
+  shipCep             String      @db.Char(8)
+  shipStreet          String
+  shipNumber          String
+  shipComplement      String?
+  shipDistrict        String
+  shipCity            String
+  shipState           String      @db.Char(2)
+  items               OrderItem[]
+  payments            Payment[]
   // Prazo para pagar: depois dele, o pedido não pago é cancelado e o estoque volta.
   // null = sem prazo (pedidos criados antes da etapa de pagamento)
-  expiresAt      DateTime?
-  paidAt         DateTime?
-  canceledAt     DateTime?
-  createdAt      DateTime    @default(now())
-  updatedAt      DateTime    @updatedAt
+  expiresAt           DateTime?
+  paidAt              DateTime?
+  canceledAt          DateTime?
+  // Link de pagamento do Mercado Pago (Checkout Pro), reaproveitado se a cliente
+  // clicar em "Pagar" de novo. Vale até o fim do prazo (expiresAt).
+  paymentPreferenceId String?
+  paymentUrl          String?
+  createdAt           DateTime    @default(now())
+  updatedAt           DateTime    @updatedAt
 
   @@index([userId, createdAt])
   @@index([status, createdAt])

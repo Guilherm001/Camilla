@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
 import { adminOrderListQuerySchema, orderListQuerySchema, type CheckoutData } from '@loja/shared';
 import { notFound } from '../../lib/errors.js';
+import * as paymentsService from '../payments/payments.service.js';
 import * as adminService from './orders.admin.service.js';
 import * as service from './orders.service.js';
 
@@ -35,4 +36,9 @@ export async function adminList(req: Request, res: Response) {
 
 export async function adminGet(req: Request<{ number: string }>, res: Response) {
   res.json({ order: await adminService.getOrder(parseNumber(req.params.number)) });
+}
+
+/** POST /api/orders/:number/payment -> { url } do pagamento no Mercado Pago */
+export async function pay(req: Request<{ number: string }>, res: Response) {
+  res.json(await paymentsService.startPayment(req.user!.id, parseNumber(req.params.number)));
 }

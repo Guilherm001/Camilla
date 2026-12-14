@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { checkoutSchema } from '@loja/shared';
 import { requireAuth } from '../../middlewares/auth.js';
-import { orderRateLimit } from '../../middlewares/rate-limit.js';
+import { orderRateLimit, paymentRateLimit } from '../../middlewares/rate-limit.js';
 import { validateBody } from '../../middlewares/validate.js';
 import * as controller from './orders.controller.js';
 
@@ -16,6 +16,7 @@ ordersRouter.use(requireAuth);
 ordersRouter.post('/', orderRateLimit, validateBody(checkoutSchema), controller.create);
 ordersRouter.get('/', controller.list);
 ordersRouter.get('/:number', controller.get);
+ordersRouter.post('/:number/payment', paymentRateLimit, controller.pay);
 
 /**
  * Admin: /api/admin/orders (a proteção de admin é aplicada no adminRouter).

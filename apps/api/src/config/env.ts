@@ -21,6 +21,13 @@ export const envSchema = z
     // Prazo (em horas) para a cliente pagar o pedido. Depois dele, o pedido não pago
     // é cancelado e as peças voltam ao estoque. Entre 1 hora e 7 dias.
     ORDER_PAYMENT_WINDOW_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+    // Mercado Pago: "Access Token" das credenciais (de teste ou de produção).
+    // Sem ele, a loja funciona, mas o pagamento online fica desligado.
+    // (linha vazia no .env conta como "não configurado")
+    MERCADO_PAGO_ACCESS_TOKEN: z.preprocess(
+      (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+      z.string().trim().min(10).optional(),
+    ),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;

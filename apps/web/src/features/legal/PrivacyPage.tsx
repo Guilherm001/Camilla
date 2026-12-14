@@ -38,6 +38,11 @@ export function PrivacyPage() {
             sobre suas compras. Não vendemos nem compartilhamos seus dados para publicidade.
           </p>
           <p className="mt-2">
+            Para processar o pagamento, enviamos ao Mercado Pago o seu nome, e-mail, CPF e os itens
+            do pedido. Os dados do cartão você digita direto no site do Mercado Pago: eles nunca
+            passam pela nossa loja.
+          </p>
+          <p className="mt-2">
             Ao digitar um CEP, consultamos o serviço público ViaCEP para preencher o endereço
             automaticamente. Só o CEP é enviado — nenhum outro dado seu.
           </p>

@@ -202,11 +202,12 @@ R$ 15,00, grátis a partir de R$ 199,00 (`packages/shared/src/schemas/cart.ts`),
 
 ### Pedidos (todas exigem login)
 
-| Método | Rota                  | O que faz                                                           |
-| ------ | --------------------- | ------------------------------------------------------------------- |
-| POST   | `/api/orders`         | Finaliza a compra: `{ items, addressId, cpf?, expectedTotalCents }` |
-| GET    | `/api/orders`         | "Meus pedidos", do mais novo para o mais antigo (`?page=`)          |
-| GET    | `/api/orders/:number` | Detalhe de um pedido do próprio cliente (de outra pessoa: 404)      |
+| Método | Rota                          | O que faz                                                            |
+| ------ | ----------------------------- | -------------------------------------------------------------------- |
+| POST   | `/api/orders`                 | Finaliza a compra: `{ items, addressId, cpf?, expectedTotalCents }`  |
+| GET    | `/api/orders`                 | "Meus pedidos", do mais novo para o mais antigo (`?page=`)           |
+| GET    | `/api/orders/:number`         | Detalhe de um pedido do próprio cliente (de outra pessoa: 404)       |
+| POST   | `/api/orders/:number/payment` | Gera (ou reaproveita) o link de pagamento no Mercado Pago: `{ url }` |
 
 Regras do checkout:
 
@@ -223,6 +224,22 @@ Regras do checkout:
   unidade: uma passa, a outra recebe 409, e o estoque nunca fica negativo.
 - O pedido nasce como **Aguardando pagamento**, com número a partir de **#1001**. Limite de 10
   pedidos a cada 15 minutos por cliente.
+
+### Pagamento (Mercado Pago — Checkout Pro)
+
+A cliente é levada para a página segura do Mercado Pago e paga com **Pix ou cartão** (boleto fica
+de fora, porque leva dias para compensar). Os dados do cartão nunca passam pela loja.
+
+- Toda a conversa com o Mercado Pago fica em `apps/api/src/modules/payments/mercado-pago.ts`.
+- O link só é gerado para a **dona do pedido**, com o pedido **aguardando pagamento** e **dentro do
+  prazo**. Ele vale até o fim do prazo e é guardado no pedido: clicar em "Pagar" de novo reaproveita
+  o mesmo link.
+- Sem `MERCADO_PAGO_ACCESS_TOKEN` no `.env`, a loja funciona, mas a rota responde 503 ("pagamento
+  online ainda não disponível").
+- **Em desenvolvimento (localhost)**, o link vai sem endereço de volta para a loja, porque o
+  Mercado Pago não aceita `localhost`. Com o site no ar (`WEB_ORIGIN` com domínio de verdade), a
+  cliente volta sozinha para o pedido depois de pagar.
+- Limite de 20 links pedidos a cada 15 minutos por cliente.
 
 ### Administração (exigem perfil ADMIN)
 

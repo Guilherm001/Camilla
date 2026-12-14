@@ -39,3 +39,10 @@ export const orderRateLimit = rateLimit({
  * sacola faz uma consulta), mas impede que um robô a chame sem parar.
  */
 export const cartRateLimit = rateLimit({ ...common, limit: 300 });
+
+/** Pagamento: no máximo 20 links pedidos a cada 15 minutos por cliente. */
+export const paymentRateLimit = rateLimit({
+  ...common,
+  limit: 20,
+  keyGenerator: (req) => req.user!.id,
+});
