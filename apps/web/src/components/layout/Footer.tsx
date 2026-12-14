@@ -1,0 +1,18 @@
+import { Link } from 'react-router';
+import { Logo } from './Logo';
+
+export function Footer() {
+  return (
+    <footer className="mt-16 border-t border-brand-100 bg-brand-50">
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-4 px-4 py-10 text-center text-sm text-stone-600 sm:flex-row sm:justify-between sm:text-left">
+        <Logo />
+        <nav className="flex gap-6" aria-label="Links do rodapé">
+          <Link to="/privacidade" className="hover:text-brand-700">
+            Política de privacidade
+          </Link>
+        </nav>
+        <p>© {new Date().getFullYear()} Mylla Acessórios</p>
+      </div>
+    </footer>
+  );
+}

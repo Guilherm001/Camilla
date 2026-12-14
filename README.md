@@ -112,6 +112,24 @@ requisição pelos middlewares `requireAuth` e `requireRole`.
 inexistente e senha errada; no máximo 10 tentativas erradas de login (e 10 cadastros)
 a cada 15 minutos por IP.
 
+## Front-end
+
+| Página         | Acesso       | O que tem                                 |
+| -------------- | ------------ | ----------------------------------------- |
+| `/`            | Público      | Página inicial                            |
+| `/entrar`      | Só deslogado | Login                                     |
+| `/cadastro`    | Só deslogado | Cadastro de cliente                       |
+| `/minha-conta` | Logado       | Dados do cliente                          |
+| `/admin`       | Admin        | Painel administrativo                     |
+| `/privacidade` | Público      | Política de privacidade (modelo — revise) |
+
+- **Rotas protegidas:** `RequireAuth`, `RequireAdmin` e `GuestOnly` (em `src/routes/guards.tsx`)
+  redirecionam quem não pode ver a página. Isso é só conforto visual — a proteção real está na API.
+- **Sessão:** guardada no cache do TanStack Query (`useSession()`), atualizada no login/logout.
+- **Formulários:** React Hook Form validando com os mesmos schemas Zod da API (`@loja/shared`).
+- **Visual:** Tailwind com as cores da marca em `src/index.css` (`brand-50` … `brand-900`) e fontes
+  servidas pelo próprio site (sem Google Fonts).
+
 ## Testes
 
 Os testes ficam em `apps/api/tests` e usam **Vitest** + **Supertest** (que faz requisições

@@ -1,1 +1,35 @@
 @import 'tailwindcss';
+
+/* Fontes servidas pelo próprio site (pacotes @fontsource), sem chamar o Google Fonts:
+   carrega mais rápido e não envia o IP do visitante para terceiros (LGPD). */
+@import '@fontsource-variable/nunito';
+@import '@fontsource/great-vibes';
+
+/* Tema da Mylla Acessórios: estas variáveis viram classes do Tailwind
+   (ex.: bg-brand-600, text-brand-700, font-script). */
+@theme {
+  --font-sans: 'Nunito Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-script: 'Great Vibes', cursive;
+
+  --color-brand-50: #fdf2f6;
+  --color-brand-100: #fbe4ec;
+  --color-brand-200: #f8cfdc;
+  --color-brand-300: #f2adc2;
+  --color-brand-400: #e8869f;
+  --color-brand-500: #d9617f;
+  --color-brand-600: #c04566; /* botões: contraste suficiente com texto branco */
+  --color-brand-700: #a03552; /* textos e links em rosa */
+  --color-brand-800: #852f47;
+  --color-brand-900: #6f2a3e;
+}
+
+@layer base {
+  body {
+    @apply bg-white text-stone-800 antialiased;
+  }
+
+  /* Contorno visível ao navegar pelo teclado (acessibilidade) */
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+}

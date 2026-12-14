@@ -14,6 +14,7 @@ export const emailSchema = z
   .string({ error: 'Informe o e-mail' })
   .trim()
   .toLowerCase() // "Ana@Email.com" e "ana@email.com" são o mesmo cliente
+  .min(1, 'Informe o e-mail')
   .pipe(z.email('E-mail inválido').max(254, 'E-mail muito longo'));
 
 export const passwordSchema = z
