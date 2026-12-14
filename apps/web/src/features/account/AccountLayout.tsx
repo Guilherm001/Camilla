@@ -5,6 +5,7 @@ import { useSession } from '../auth/use-session';
 
 const tabs: Tab[] = [
   { to: '/minha-conta', label: 'Meus dados', end: true },
+  { to: '/minha-conta/pedidos', label: 'Pedidos', end: false },
   { to: '/minha-conta/enderecos', label: 'Endereços', end: false },
   { to: '/minha-conta/seguranca', label: 'Segurança', end: false },
 ];

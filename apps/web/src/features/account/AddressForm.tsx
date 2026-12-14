@@ -15,7 +15,8 @@ type CepStatus = 'idle' | 'loading' | 'not-found' | 'error';
 
 type AddressFormProps = {
   address?: Address; // se vier, é edição; senão, novo endereço
-  onDone: () => void;
+  /** Recebe o endereço salvo (o checkout usa para já deixá-lo escolhido). */
+  onDone: (address: Address) => void;
   onCancel: () => void;
 };
 
@@ -77,8 +78,8 @@ export function AddressForm({ address, onDone, onCancel }: AddressFormProps) {
 
   const onSubmit = handleSubmit(async (data) => {
     try {
-      await saveAddress.mutateAsync({ ...data, id: address?.id });
-      onDone();
+      const saved = await saveAddress.mutateAsync({ ...data, id: address?.id });
+      onDone(saved);
     } catch (error) {
       showServerErrors(error, setError);
     }

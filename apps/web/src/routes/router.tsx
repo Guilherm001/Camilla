@@ -47,12 +47,16 @@ export const router = createBrowserRouter([
       {
         element: <RequireAuth />,
         children: [
+          { path: 'finalizar', lazy: accountPage('CheckoutPage') },
+          { path: 'pedido-confirmado/:number', lazy: accountPage('OrderConfirmedPage') },
           {
             path: 'minha-conta',
             lazy: accountPage('AccountLayout'),
             children: [
               { index: true, lazy: accountPage('ProfilePage') },
               { path: 'enderecos', lazy: accountPage('AddressesPage') },
+              { path: 'pedidos', lazy: accountPage('MyOrdersPage') },
+              { path: 'pedidos/:number', lazy: accountPage('MyOrderPage') },
               { path: 'seguranca', lazy: accountPage('SecurityPage') },
             ],
           },

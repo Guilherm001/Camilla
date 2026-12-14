@@ -253,24 +253,27 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 
 ## Front-end
 
-| Página                   | Acesso       | O que tem                                             |
-| ------------------------ | ------------ | ----------------------------------------------------- |
-| `/`                      | Público      | Início: destaque, categorias e novidades              |
-| `/produtos`              | Público      | Vitrine: busca, categorias, ordem e paginação         |
-| `/produto/:slug`         | Público      | Produto: fotos, escolha da variação, relacionados     |
-| `/sacola`                | Público      | Sacola: quantidades, avisos de estoque, frete e total |
-| `/entrar`                | Só deslogado | Login                                                 |
-| `/cadastro`              | Só deslogado | Cadastro de cliente                                   |
-| `/minha-conta`           | Logado       | Meus dados (perfil)                                   |
-| `/minha-conta/enderecos` | Logado       | Endereços, com preenchimento pelo CEP (ViaCEP)        |
-| `/minha-conta/seguranca` | Logado       | Trocar e-mail e senha, excluir conta                  |
-| `/admin`                 | Admin        | Resumo do painel (totais)                             |
-| `/admin/produtos`        | Admin        | Produtos: busca, filtros e paginação                  |
-| `/admin/produtos/novo`   | Admin        | Cadastro de produto com variações                     |
-| `/admin/produtos/:id`    | Admin        | Edição, fotos (envio e ordem) e exclusão              |
-| `/admin/categorias`      | Admin        | Criar, renomear e excluir categorias                  |
-| `/admin/clientes`        | Admin        | Lista de clientes (só leitura)                        |
-| `/privacidade`           | Público      | Política de privacidade (modelo — revise)             |
+| Página                       | Acesso       | O que tem                                                |
+| ---------------------------- | ------------ | -------------------------------------------------------- |
+| `/`                          | Público      | Início: destaque, categorias e novidades                 |
+| `/produtos`                  | Público      | Vitrine: busca, categorias, ordem e paginação            |
+| `/produto/:slug`             | Público      | Produto: fotos, escolha da variação, relacionados        |
+| `/sacola`                    | Público      | Sacola: quantidades, avisos de estoque, frete e total    |
+| `/finalizar`                 | Logado       | Checkout: endereço, CPF (se faltar), itens e confirmação |
+| `/pedido-confirmado/:number` | Logado       | Confirmação com o número e o resumo do pedido            |
+| `/entrar`                    | Só deslogado | Login                                                    |
+| `/cadastro`                  | Só deslogado | Cadastro de cliente                                      |
+| `/minha-conta`               | Logado       | Meus dados (perfil)                                      |
+| `/minha-conta/pedidos`       | Logado       | Meus pedidos (lista paginada e detalhe de cada um)       |
+| `/minha-conta/enderecos`     | Logado       | Endereços, com preenchimento pelo CEP (ViaCEP)           |
+| `/minha-conta/seguranca`     | Logado       | Trocar e-mail e senha, excluir conta                     |
+| `/admin`                     | Admin        | Resumo do painel (totais)                                |
+| `/admin/produtos`            | Admin        | Produtos: busca, filtros e paginação                     |
+| `/admin/produtos/novo`       | Admin        | Cadastro de produto com variações                        |
+| `/admin/produtos/:id`        | Admin        | Edição, fotos (envio e ordem) e exclusão                 |
+| `/admin/categorias`          | Admin        | Criar, renomear e excluir categorias                     |
+| `/admin/clientes`            | Admin        | Lista de clientes (só leitura)                           |
+| `/privacidade`               | Público      | Política de privacidade (modelo — revise)                |
 
 - **Rotas protegidas:** `RequireAuth`, `RequireAdmin` e `GuestOnly` (em `src/routes/guards.tsx`)
   redirecionam quem não pode ver a página. Isso é só conforto visual — a proteção real está na API.
@@ -283,6 +286,10 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 - **Sacola:** fica no `localStorage` (`src/features/cart/use-cart.ts`), sincronizada entre abas.
   A cada mudança, a API confere preços e estoque; se a loja tiver menos unidades do que o pedido,
   a quantidade é ajustada e o cliente vê o aviso. Dados corrompidos no navegador são descartados.
+- **Checkout:** envia só variações, quantidades, endereço e o total que o cliente está vendo
+  (`expectedTotalCents`). Se a API responder que algo mudou, o checkout confere a sacola de novo e
+  mostra o novo total: o cliente nunca confirma um valor diferente do que viu. Depois da compra,
+  a sacola é esvaziada.
 - **Dinheiro:** a API trabalha em centavos; o admin digita "49,90" e `src/lib/money.ts` converte
   (sem `parseFloat`, para não ter erro de arredondamento).
 - **Painel admin:** carregado sob demanda (lazy), num arquivo separado; filtros das listas ficam

@@ -78,11 +78,17 @@ export function CartPage() {
         </ul>
 
         <CartSummary cart={cart}>
-          {/* O checkout chega no próximo passo */}
-          <Button disabled>Finalizar compra</Button>
-          <p className="text-center text-xs text-stone-500">
-            A finalização da compra chega em breve.
-          </p>
+          {cart.hasIssues ? (
+            <>
+              <Button disabled>Finalizar compra</Button>
+              <p className="text-center text-xs text-stone-500">
+                Remova os itens indisponíveis para continuar.
+              </p>
+            </>
+          ) : (
+            // Sem login, a guarda da rota manda para o login e depois volta para cá
+            <ButtonLink to="/finalizar">Finalizar compra</ButtonLink>
+          )}
           <Link
             to="/produtos"
             className="text-center text-sm font-semibold text-brand-700 hover:underline"
