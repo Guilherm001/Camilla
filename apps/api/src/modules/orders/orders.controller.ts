@@ -1,6 +1,7 @@
 import type { Request, Response } from 'express';
-import { orderListQuerySchema, type CheckoutData } from '@loja/shared';
+import { adminOrderListQuerySchema, orderListQuerySchema, type CheckoutData } from '@loja/shared';
 import { notFound } from '../../lib/errors.js';
+import * as adminService from './orders.admin.service.js';
 import * as service from './orders.service.js';
 
 export async function create(req: Request, res: Response) {
@@ -13,8 +14,25 @@ export async function list(req: Request, res: Response) {
   res.json(await service.listMyOrders(req.user!.id, query));
 }
 
-export async function get(req: Request<{ number: string }>, res: Response) {
-  const number = Number(req.params.number);
+/** "1001" -> 1001. Qualquer outra coisa ("abc", "-1") é tratada como pedido inexistente. */
+function parseNumber(value: string) {
+  const number = Number(value);
   if (!Number.isSafeInteger(number) || number < 1) throw notFound('Pedido não encontrado');
+  return number;
+}
+
+export async function get(req: Request<{ number: string }>, res: Response) {
+  const number = parseNumber(req.params.number);
   res.json({ order: await service.getMyOrder(req.user!.id, number) });
+}
+
+// ----- Admin (/api/admin/orders) -----
+
+export async function adminList(req: Request, res: Response) {
+  const query = adminOrderListQuerySchema.parse(req.query);
+  res.json(await adminService.listOrders(query));
+}
+
+export async function adminGet(req: Request<{ number: string }>, res: Response) {
+  res.json({ order: await adminService.getOrder(parseNumber(req.params.number)) });
 }

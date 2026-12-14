@@ -3,7 +3,7 @@
 E-commerce de acessórios feito com React, Node.js, TypeScript e PostgreSQL.
 Projeto de portfólio construído em etapas.
 
-## Funcionalidades (etapa 1 — MVP)
+## Funcionalidades
 
 **Cliente**
 
@@ -12,6 +12,9 @@ Projeto de portfólio construído em etapas.
   e-mail e senha, exclusão da conta (LGPD)
 - Vitrine: busca, filtro por categoria, ordenação, página do produto com fotos e escolha de
   cor / tamanho / modelo com a disponibilidade de cada opção
+- Sacola (guardada no navegador) com preços e estoque conferidos pela API e frete provisório
+- Checkout: escolha do endereço, CPF para a nota fiscal, pedido com número a partir de #1001
+- Meus pedidos: lista e detalhe de cada pedido
 
 **Administração**
 
@@ -19,11 +22,11 @@ Projeto de portfólio construído em etapas.
   exclusão) e ativo/inativo
 - Categorias
 - Lista de clientes (só leitura, com CPF mascarado)
+- Pedidos (só leitura): busca, filtro por situação e detalhe
 
-**Próximas etapas** (a arquitetura já está preparada): carrinho e checkout, pagamento (Pix e
-cartão), frete, pedidos e status, cupons, avaliações. Por exemplo: o estoque já fica na variação
-que o carrinho vai usar, os preços já estão em centavos e o CPF já tem lugar no perfil para ser
-exigido no checkout.
+**Próximas etapas:** pagamento (Pix e cartão), frete real calculado pelo CEP, mudança de
+situação dos pedidos, cupons e avaliações. Os pedidos já nascem com a situação "Aguardando
+pagamento" e guardam uma cópia dos dados da compra, prontos para essas etapas.
 
 ## Stack
 
@@ -218,27 +221,32 @@ Regras do checkout:
 Todas as rotas em `/api/admin` passam por `requireAuth` + `requireRole('ADMIN')` num único lugar
 ([admin.routes.ts](apps/api/src/modules/admin/admin.routes.ts)).
 
-| Método | Rota                                      | O que faz                                           |
-| ------ | ----------------------------------------- | --------------------------------------------------- |
-| GET    | `/api/admin/categories`                   | Todas as categorias                                 |
-| POST   | `/api/admin/categories`                   | Cria (o slug é gerado do nome)                      |
-| PUT    | `/api/admin/categories/:id`               | Renomeia (o slug acompanha)                         |
-| DELETE | `/api/admin/categories/:id`               | Apaga, só se estiver vazia                          |
-| GET    | `/api/admin/products`                     | Lista, inclusive inativos (`status`, busca por SKU) |
-| GET    | `/api/admin/products/:id`                 | Produto completo, com estoque e SKUs                |
-| POST   | `/api/admin/products`                     | Cria produto com variações                          |
-| PUT    | `/api/admin/products/:id`                 | Edita produto e a lista completa de variações       |
-| DELETE | `/api/admin/products/:id`                 | Exclui produto e arquivos das fotos                 |
-| POST   | `/api/admin/products/:id/images`          | Envia fotos (`multipart/form-data`, campo `images`) |
-| PUT    | `/api/admin/products/:id/images/order`    | Reordena as fotos (a primeira é a capa)             |
-| DELETE | `/api/admin/products/:id/images/:imageId` | Apaga uma foto                                      |
-| GET    | `/api/admin/customers`                    | Clientes (só leitura; `search`, `page`)             |
+| Método | Rota                                      | O que faz                                                                 |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------------- |
+| GET    | `/api/admin/categories`                   | Todas as categorias                                                       |
+| POST   | `/api/admin/categories`                   | Cria (o slug é gerado do nome)                                            |
+| PUT    | `/api/admin/categories/:id`               | Renomeia (o slug acompanha)                                               |
+| DELETE | `/api/admin/categories/:id`               | Apaga, só se estiver vazia                                                |
+| GET    | `/api/admin/products`                     | Lista, inclusive inativos (`status`, busca por SKU)                       |
+| GET    | `/api/admin/products/:id`                 | Produto completo, com estoque e SKUs                                      |
+| POST   | `/api/admin/products`                     | Cria produto com variações                                                |
+| PUT    | `/api/admin/products/:id`                 | Edita produto e a lista completa de variações                             |
+| DELETE | `/api/admin/products/:id`                 | Exclui produto e arquivos das fotos                                       |
+| POST   | `/api/admin/products/:id/images`          | Envia fotos (`multipart/form-data`, campo `images`)                       |
+| PUT    | `/api/admin/products/:id/images/order`    | Reordena as fotos (a primeira é a capa)                                   |
+| DELETE | `/api/admin/products/:id/images/:imageId` | Apaga uma foto                                                            |
+| GET    | `/api/admin/customers`                    | Clientes (só leitura; `search`, `page`)                                   |
+| GET    | `/api/admin/orders`                       | Pedidos (só leitura; `search` = número, nome ou e-mail; `status`; `page`) |
+| GET    | `/api/admin/orders/:number`               | Detalhe de um pedido (CPF mascarado)                                      |
 
 **Categorias:** o nome não pode se repetir, ignorando maiúsculas e acentos ("Anéis" e "aneis"
 são o mesmo nome).
 
 **Clientes:** só visualização. Pela LGPD, a lista mostra o CPF mascarado (`***.982.247-**`) e
 apenas a cidade do endereço padrão; data de nascimento e endereço completo não saem da API.
+
+**Pedidos:** por enquanto só visualização (a mudança de situação chega na etapa de pedidos). O
+admin vê o endereço de entrega, porque precisa dele para enviar, mas o CPF continua mascarado.
 
 **Variações:** cada produto tem de 1 a 100 variações (cor, tamanho, modelo, estoque). Não pode
 haver duas com a mesma combinação. O SKU é opcional: se vier vazio, a API gera um legível
@@ -253,27 +261,29 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 
 ## Front-end
 
-| Página                       | Acesso       | O que tem                                                |
-| ---------------------------- | ------------ | -------------------------------------------------------- |
-| `/`                          | Público      | Início: destaque, categorias e novidades                 |
-| `/produtos`                  | Público      | Vitrine: busca, categorias, ordem e paginação            |
-| `/produto/:slug`             | Público      | Produto: fotos, escolha da variação, relacionados        |
-| `/sacola`                    | Público      | Sacola: quantidades, avisos de estoque, frete e total    |
-| `/finalizar`                 | Logado       | Checkout: endereço, CPF (se faltar), itens e confirmação |
-| `/pedido-confirmado/:number` | Logado       | Confirmação com o número e o resumo do pedido            |
-| `/entrar`                    | Só deslogado | Login                                                    |
-| `/cadastro`                  | Só deslogado | Cadastro de cliente                                      |
-| `/minha-conta`               | Logado       | Meus dados (perfil)                                      |
-| `/minha-conta/pedidos`       | Logado       | Meus pedidos (lista paginada e detalhe de cada um)       |
-| `/minha-conta/enderecos`     | Logado       | Endereços, com preenchimento pelo CEP (ViaCEP)           |
-| `/minha-conta/seguranca`     | Logado       | Trocar e-mail e senha, excluir conta                     |
-| `/admin`                     | Admin        | Resumo do painel (totais)                                |
-| `/admin/produtos`            | Admin        | Produtos: busca, filtros e paginação                     |
-| `/admin/produtos/novo`       | Admin        | Cadastro de produto com variações                        |
-| `/admin/produtos/:id`        | Admin        | Edição, fotos (envio e ordem) e exclusão                 |
-| `/admin/categorias`          | Admin        | Criar, renomear e excluir categorias                     |
-| `/admin/clientes`            | Admin        | Lista de clientes (só leitura)                           |
-| `/privacidade`               | Público      | Política de privacidade (modelo — revise)                |
+| Página                       | Acesso       | O que tem                                                       |
+| ---------------------------- | ------------ | --------------------------------------------------------------- |
+| `/`                          | Público      | Início: destaque, categorias e novidades                        |
+| `/produtos`                  | Público      | Vitrine: busca, categorias, ordem e paginação                   |
+| `/produto/:slug`             | Público      | Produto: fotos, escolha da variação, relacionados               |
+| `/sacola`                    | Público      | Sacola: quantidades, avisos de estoque, frete e total           |
+| `/finalizar`                 | Logado       | Checkout: endereço, CPF (se faltar), itens e confirmação        |
+| `/pedido-confirmado/:number` | Logado       | Confirmação com o número e o resumo do pedido                   |
+| `/entrar`                    | Só deslogado | Login                                                           |
+| `/cadastro`                  | Só deslogado | Cadastro de cliente                                             |
+| `/minha-conta`               | Logado       | Meus dados (perfil)                                             |
+| `/minha-conta/pedidos`       | Logado       | Meus pedidos (lista paginada e detalhe de cada um)              |
+| `/minha-conta/enderecos`     | Logado       | Endereços, com preenchimento pelo CEP (ViaCEP)                  |
+| `/minha-conta/seguranca`     | Logado       | Trocar e-mail e senha, excluir conta                            |
+| `/admin`                     | Admin        | Resumo do painel (totais)                                       |
+| `/admin/produtos`            | Admin        | Produtos: busca, filtros e paginação                            |
+| `/admin/produtos/novo`       | Admin        | Cadastro de produto com variações                               |
+| `/admin/produtos/:id`        | Admin        | Edição, fotos (envio e ordem) e exclusão                        |
+| `/admin/categorias`          | Admin        | Criar, renomear e excluir categorias                            |
+| `/admin/pedidos`             | Admin        | Pedidos: busca por número, nome ou e-mail e filtro por situação |
+| `/admin/pedidos/:number`     | Admin        | Detalhe do pedido: cliente, itens, entrega e valores            |
+| `/admin/clientes`            | Admin        | Lista de clientes (só leitura)                                  |
+| `/privacidade`               | Público      | Política de privacidade (modelo — revise)                       |
 
 - **Rotas protegidas:** `RequireAuth`, `RequireAdmin` e `GuestOnly` (em `src/routes/guards.tsx`)
   redirecionam quem não pode ver a página. Isso é só conforto visual — a proteção real está na API.

@@ -49,3 +49,15 @@ export const orderListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(50).catch(10),
 });
 export type OrderListQuery = Partial<z.output<typeof orderListQuerySchema>>;
+
+// ----- Painel admin -----
+
+/** Filtros da lista de pedidos do admin. Valores inválidos viram o padrão (não dão erro). */
+export const adminOrderListQuerySchema = z.object({
+  // Número do pedido ("1001" ou "#1001"), nome ou e-mail da cliente
+  search: z.string().trim().max(100).optional().catch(undefined),
+  status: z.enum(ORDER_STATUSES).optional().catch(undefined),
+  page: z.coerce.number().int().min(1).max(1000).catch(1),
+  pageSize: z.coerce.number().int().min(1).max(100).catch(20),
+});
+export type AdminOrderListQuery = Partial<z.output<typeof adminOrderListQuerySchema>>;

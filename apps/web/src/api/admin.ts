@@ -1,11 +1,14 @@
 import type {
   AdminCategory,
   AdminCustomer,
+  AdminOrderListQuery,
+  AdminOrderSummary,
   AdminProduct,
   AdminProductListQuery,
   AdminProductRow,
   CategoryInput,
   CustomerListQuery,
+  OrderDetail,
   Paginated,
   ProductImage,
   ProductInput,
@@ -77,4 +80,14 @@ export async function deleteImage(productId: string, imageId: string) {
 
 export function listCustomers(query: CustomerListQuery) {
   return api<Paginated<AdminCustomer>>(`/admin/customers${toQueryString(query)}`);
+}
+
+// ----- Pedidos (só leitura por enquanto) -----
+
+export function listOrders(query: AdminOrderListQuery) {
+  return api<Paginated<AdminOrderSummary>>(`/admin/orders${toQueryString(query)}`);
+}
+
+export async function getOrder(number: number) {
+  return (await api<{ order: OrderDetail }>(`/admin/orders/${number}`)).order;
 }

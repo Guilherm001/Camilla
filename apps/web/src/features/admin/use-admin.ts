@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AdminProductListQuery, CustomerListQuery } from '@loja/shared';
+import type { AdminOrderListQuery, AdminProductListQuery, CustomerListQuery } from '@loja/shared';
 import * as adminApi from '../../api/admin';
 
 // Todas as chaves do painel começam com 'admin'. Assim, uma alteração pode
@@ -10,6 +10,8 @@ export const adminKeys = {
   productList: (query: AdminProductListQuery) => ['admin', 'products', 'list', query] as const,
   product: (id: string) => ['admin', 'products', 'detail', id] as const,
   customers: (query: CustomerListQuery) => ['admin', 'customers', query] as const,
+  orderList: (query: AdminOrderListQuery) => ['admin', 'orders', 'list', query] as const,
+  order: (number: number) => ['admin', 'orders', 'detail', number] as const,
 };
 
 // ----- Categorias -----
@@ -115,5 +117,24 @@ export function useAdminCustomers(query: CustomerListQuery) {
     queryKey: adminKeys.customers(query),
     queryFn: () => adminApi.listCustomers(query),
     placeholderData: keepPreviousData,
+  });
+}
+
+// ----- Pedidos -----
+
+export function useAdminOrders(query: AdminOrderListQuery) {
+  return useQuery({
+    queryKey: adminKeys.orderList(query),
+    queryFn: () => adminApi.listOrders(query),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminOrder(number: number) {
+  return useQuery({
+    queryKey: adminKeys.order(number),
+    queryFn: () => adminApi.getOrder(number),
+    enabled: Number.isSafeInteger(number) && number > 0,
+    retry: false, // 404 não melhora tentando de novo
   });
 }

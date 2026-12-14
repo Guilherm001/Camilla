@@ -16,3 +16,11 @@ ordersRouter.use(requireAuth);
 ordersRouter.post('/', orderRateLimit, validateBody(checkoutSchema), controller.create);
 ordersRouter.get('/', controller.list);
 ordersRouter.get('/:number', controller.get);
+
+/**
+ * Admin: /api/admin/orders (a proteção de admin é aplicada no adminRouter).
+ * Por enquanto só leitura: mudar a situação do pedido chega na etapa de pedidos.
+ */
+export const adminOrdersRouter = Router();
+adminOrdersRouter.get('/', controller.adminList);
+adminOrdersRouter.get('/:number', controller.adminGet);

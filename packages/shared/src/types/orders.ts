@@ -40,3 +40,9 @@ export type OrderDetail = Omit<OrderSummary, 'imageUrl' | 'itemCount'> & {
     state: string;
   };
 };
+
+/** Um pedido na lista do painel admin: o resumo + quem comprou. */
+export type AdminOrderSummary = OrderSummary & {
+  customerName: string;
+  customerEmail: string;
+};

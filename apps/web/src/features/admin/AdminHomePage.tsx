@@ -1,7 +1,12 @@
 import { Link } from 'react-router';
 import { PageTitle } from '../../components/ui/PageTitle';
 import { ArrowRightIcon } from '../../components/ui/icons';
-import { useAdminCategories, useAdminCustomers, useAdminProducts } from './use-admin';
+import {
+  useAdminCategories,
+  useAdminCustomers,
+  useAdminOrders,
+  useAdminProducts,
+} from './use-admin';
 
 /** Resumo do painel: atalhos para cada seção com os totais. */
 export function AdminHomePage() {
@@ -10,8 +15,19 @@ export function AdminHomePage() {
   const inactive = useAdminProducts({ pageSize: 1, status: 'inactive' });
   const categories = useAdminCategories();
   const customers = useAdminCustomers({ pageSize: 1 });
+  const orders = useAdminOrders({ pageSize: 1 });
+  const awaitingPayment = useAdminOrders({ pageSize: 1, status: 'AWAITING_PAYMENT' });
 
   const cards = [
+    {
+      to: '/admin/pedidos',
+      title: 'Pedidos',
+      count: orders.data?.total,
+      detail:
+        awaitingPayment.data && awaitingPayment.data.total > 0
+          ? `${awaitingPayment.data.total} aguardando pagamento`
+          : 'Pedidos feitos na loja',
+    },
     {
       to: '/admin/produtos',
       title: 'Produtos',
@@ -36,7 +52,7 @@ export function AdminHomePage() {
   ];
 
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <PageTitle title="Painel admin" />
       {cards.map((card) => (
         <Link

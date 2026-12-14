@@ -4,6 +4,7 @@ import { TabNav, type Tab } from '../../components/ui/TabNav';
 
 const tabs: Tab[] = [
   { to: '/admin', label: 'Resumo', end: true },
+  { to: '/admin/pedidos', label: 'Pedidos' },
   { to: '/admin/produtos', label: 'Produtos' },
   { to: '/admin/categorias', label: 'Categorias' },
   { to: '/admin/clientes', label: 'Clientes' },

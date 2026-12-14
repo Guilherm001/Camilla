@@ -2,6 +2,7 @@ import { Router } from 'express';
 import { requireAuth, requireRole } from '../../middlewares/auth.js';
 import { adminCategoriesRouter } from '../categories/categories.routes.js';
 import { adminCustomersRouter } from '../customers/customers.routes.js';
+import { adminOrdersRouter } from '../orders/orders.routes.js';
 import { adminProductsRouter } from '../products/products.routes.js';
 
 /**
@@ -15,3 +16,4 @@ adminRouter.use(requireAuth, requireRole('ADMIN'));
 adminRouter.use('/categories', adminCategoriesRouter);
 adminRouter.use('/products', adminProductsRouter);
 adminRouter.use('/customers', adminCustomersRouter);
+adminRouter.use('/orders', adminOrdersRouter);

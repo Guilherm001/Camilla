@@ -5,5 +5,7 @@ export { AdminHomePage } from './AdminHomePage';
 export { AdminLayout } from './AdminLayout';
 export { CategoriesPage } from './categories/CategoriesPage';
 export { CustomersPage } from './customers/CustomersPage';
+export { OrderPage } from './orders/OrderPage';
+export { OrdersPage } from './orders/OrdersPage';
 export { ProductFormPage } from './products/ProductFormPage';
 export { ProductsPage } from './products/ProductsPage';
