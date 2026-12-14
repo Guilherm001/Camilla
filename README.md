@@ -177,6 +177,18 @@ Filtros de `/api/products`: `search` (nome ou descrição), `category` (slug), `
 viram o padrão. A ordenação por preço usa o **preço de venda** (o promocional, se houver).
 A vitrine não revela o estoque exato: só `inStock` e `lowStock` (3 unidades ou menos).
 
+### Sacola (pública)
+
+| Método | Rota              | O que faz                                                                  |
+| ------ | ----------------- | -------------------------------------------------------------------------- |
+| POST   | `/api/cart/quote` | Recebe `{ items: [{ variantId, quantity }] }` e devolve a sacola conferida |
+
+A sacola fica guardada no navegador. Esta rota busca no banco o **preço atual** (o navegador
+nunca manda preço) e o estoque, e devolve cada item com um status: `ok`, `reduced` (pediu mais do
+que tem; a quantidade foi ajustada) ou `unavailable` (esgotado, desativado ou removido — não
+entra no total). Limites: 30 produtos diferentes, 10 unidades por item. **Frete provisório:**
+R$ 15,00, grátis a partir de R$ 199,00 (`packages/shared/src/schemas/cart.ts`), até a etapa de frete.
+
 ### Administração (exigem perfil ADMIN)
 
 Todas as rotas em `/api/admin` passam por `requireAuth` + `requireRole('ADMIN')` num único lugar
