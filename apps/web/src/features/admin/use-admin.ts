@@ -138,3 +138,23 @@ export function useAdminOrder(number: number) {
     retry: false, // 404 não melhora tentando de novo
   });
 }
+
+export function useUpdateOrderStatus() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.updateOrderStatus,
+    onSuccess: (order) => {
+      queryClient.setQueryData(adminKeys.order(order.number), order);
+      // A situação aparece na lista e nos contadores do início do painel.
+      // O cancelamento devolve estoque, então os produtos também recarregam.
+      return queryClient.invalidateQueries({
+        predicate: ({ queryKey }) =>
+          queryKey[0] === 'admin' &&
+          !(queryKey[1] === 'orders' && queryKey[2] === 'detail' && queryKey[3] === order.number),
+      });
+    },
+    onError: (_error, { number }) =>
+      // 409 = o pedido mudou por outro caminho (ex.: o pagamento chegou): busca de novo
+      queryClient.invalidateQueries({ queryKey: adminKeys.order(number) }),
+  });
+}

@@ -2,7 +2,7 @@ import type { ComponentProps } from 'react';
 import { Link, type LinkProps } from 'react-router';
 import { Spinner } from './Spinner';
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger';
+type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'dangerOutline';
 
 const base =
   'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-6 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-60';
@@ -12,6 +12,7 @@ const variants: Record<Variant, string> = {
   secondary: 'border border-brand-300 bg-white text-brand-700 hover:bg-brand-50',
   ghost: 'text-brand-700 hover:bg-brand-50',
   danger: 'bg-red-700 text-white hover:bg-red-800',
+  dangerOutline: 'border border-red-300 bg-white text-red-700 hover:bg-red-50',
 };
 
 /** Classes de botão, para usar também em links que parecem botão. */

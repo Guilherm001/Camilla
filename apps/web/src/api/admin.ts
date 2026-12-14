@@ -12,6 +12,7 @@ import type {
   Paginated,
   ProductImage,
   ProductInput,
+  UpdateOrderStatusInput,
 } from '@loja/shared';
 import { api, toQueryString } from './client';
 
@@ -82,7 +83,7 @@ export function listCustomers(query: CustomerListQuery) {
   return api<Paginated<AdminCustomer>>(`/admin/customers${toQueryString(query)}`);
 }
 
-// ----- Pedidos (só leitura por enquanto) -----
+// ----- Pedidos -----
 
 export function listOrders(query: AdminOrderListQuery) {
   return api<Paginated<AdminOrderSummary>>(`/admin/orders${toQueryString(query)}`);
@@ -90,4 +91,16 @@ export function listOrders(query: AdminOrderListQuery) {
 
 export async function getOrder(number: number) {
   return (await api<{ order: OrderDetail }>(`/admin/orders/${number}`)).order;
+}
+
+export async function updateOrderStatus({
+  number,
+  ...input
+}: UpdateOrderStatusInput & { number: number }) {
+  return (
+    await api<{ order: OrderDetail }>(`/admin/orders/${number}/status`, {
+      method: 'PATCH',
+      body: input,
+    })
+  ).order;
 }
