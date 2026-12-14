@@ -6,6 +6,8 @@ import { PageTitle } from '../../components/ui/PageTitle';
 import { PageSpinner } from '../../components/ui/Spinner';
 import { BagIcon, ImageIcon, MinusIcon, PlusIcon, TrashIcon } from '../../components/ui/icons';
 import { formatMoney } from '../../lib/money';
+import { WhatsAppButton } from '../whatsapp/WhatsAppButton';
+import { quoteMessage } from '../whatsapp/whatsapp';
 import { CartSummary } from './components/CartSummary';
 import { cartActions, useAdjustedItems, useCartItems, useCartQuote } from './use-cart';
 
@@ -88,6 +90,11 @@ export function CartPage() {
           ) : (
             // Sem login, a guarda da rota manda para o login e depois volta para cá
             <ButtonLink to="/finalizar">Finalizar compra</ButtonLink>
+          )}
+          {cart.itemCount > 0 && (
+            <WhatsAppButton message={quoteMessage(cart)}>
+              Enviar orçamento pelo WhatsApp
+            </WhatsAppButton>
           )}
           <Link
             to="/produtos"

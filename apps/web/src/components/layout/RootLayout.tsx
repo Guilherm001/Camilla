@@ -1,4 +1,5 @@
 import { Outlet, ScrollRestoration } from 'react-router';
+import { WhatsAppFloatingButton } from '../../features/whatsapp/WhatsAppButton';
 import { Footer } from './Footer';
 import { Header } from './Header';
 
@@ -11,6 +12,7 @@ export function RootLayout() {
         <Outlet />
       </main>
       <Footer />
+      <WhatsAppFloatingButton />
       <ScrollRestoration />
     </div>
   );

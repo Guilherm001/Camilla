@@ -129,3 +129,11 @@ export const MinusIcon = (props: IconProps) => (
     <path d="M5 12h14" />
   </Icon>
 );
+
+/** Balão de conversa com telefone (lembra o WhatsApp). */
+export const WhatsAppIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3.5 20.5l1.3-3.9a8.5 8.5 0 1 1 3.4 3z" />
+    <path d="M9.2 8.6c.2-.5.6-.6 1-.6l.9 2-.8 1c.5 1.1 1.5 2.1 2.7 2.7l1-.8 2 .9c0 .4-.1.8-.6 1-2.9 1-7.2-3.3-6.2-6.2z" />
+  </Icon>
+);

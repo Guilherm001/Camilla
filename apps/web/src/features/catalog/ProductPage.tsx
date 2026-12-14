@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { MAX_QUANTITY_PER_ITEM, MAX_CART_ITEMS } from '@loja/shared';
+import { MAX_QUANTITY_PER_ITEM, MAX_CART_ITEMS, variantLabel } from '@loja/shared';
 import { Link, useParams } from 'react-router';
 import type { ProductDetail } from '@loja/shared';
 import { ApiRequestError } from '../../api/client';
@@ -9,6 +9,8 @@ import { PageTitle } from '../../components/ui/PageTitle';
 import { PageSpinner } from '../../components/ui/Spinner';
 import { NotFoundPage } from '../../routes/ErrorPages';
 import { cartActions } from '../cart/use-cart';
+import { WhatsAppButton } from '../whatsapp/WhatsAppButton';
+import { productMessage } from '../whatsapp/whatsapp';
 import { PriceTag, discountPercent } from './components/PriceTag';
 import { ProductGallery } from './components/ProductGallery';
 import { ProductGrid } from './components/ProductGrid';
@@ -106,8 +108,9 @@ function ProductView({ product }: { product: ProductDetail }) {
           </div>
 
           {!product.inStock ? (
-            <div className="mt-6">
+            <div className="mt-6 flex flex-col gap-3">
               <Alert variant="info">Este produto está esgotado no momento.</Alert>
+              <AskOnWhatsApp product={product} variant={null} />
             </div>
           ) : (
             <>
@@ -126,6 +129,7 @@ function ProductView({ product }: { product: ProductDetail }) {
                 <StockStatus selected={selected} missing={missing} />
                 {/* key: a mensagem "adicionado" some ao trocar de opção */}
                 <AddToCart key={selected?.id ?? 'nenhuma'} variant={selected} />
+                <AskOnWhatsApp product={product} variant={selected} />
               </div>
             </>
           )}
@@ -227,5 +231,27 @@ function AddToCart({ variant }: { variant: ProductDetail['variants'][number] | n
         </Alert>
       )}
     </>
+  );
+}
+
+/** Pedir direto pelo WhatsApp, sem montar a sacola. Leva a variação, se já foi escolhida. */
+function AskOnWhatsApp({
+  product,
+  variant,
+}: {
+  product: ProductDetail;
+  variant: ProductDetail['variants'][number] | null;
+}) {
+  const message = productMessage({
+    name: product.name,
+    variantLabel: variant ? variantLabel(variant) : null,
+    priceCents: product.promoPriceCents ?? product.priceCents,
+    url: `${window.location.origin}/produto/${product.slug}`,
+    inStock: product.inStock,
+  });
+  return (
+    <WhatsAppButton message={message} className="w-full sm:w-auto">
+      {product.inStock ? 'Pedir pelo WhatsApp' : 'Perguntar no WhatsApp'}
+    </WhatsAppButton>
   );
 }

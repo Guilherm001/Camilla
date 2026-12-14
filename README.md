@@ -15,6 +15,8 @@ Projeto de portfólio construído em etapas.
 - Sacola (guardada no navegador) com preços e estoque conferidos pela API e frete provisório
 - Checkout: escolha do endereço, CPF para a nota fiscal, pedido com número a partir de #1001
 - Meus pedidos: lista e detalhe de cada pedido
+- WhatsApp do vendedor: enviar o orçamento da sacola, pedir um produto direto da página dele ou
+  só conversar (botão flutuante em todas as páginas da loja)
 
 **Administração**
 
@@ -302,6 +304,9 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 - **Sacola:** fica no `localStorage` (`src/features/cart/use-cart.ts`), sincronizada entre abas.
   A cada mudança, a API confere preços e estoque; se a loja tiver menos unidades do que o pedido,
   a quantidade é ajustada e o cliente vê o aviso. Dados corrompidos no navegador são descartados.
+- **WhatsApp:** o número do vendedor e as mensagens ficam em `src/features/whatsapp/whatsapp.ts`
+  (para trocar o número, mude `WHATSAPP_NUMBER`). Os links usam `https://wa.me/...` com o texto
+  pronto; a mensagem é montada no navegador e nada passa pela API.
 - **Checkout:** envia só variações, quantidades, endereço e o total que o cliente está vendo
   (`expectedTotalCents`). Se a API responder que algo mudou, o checkout confere a sacola de novo e
   mostra o novo total: o cliente nunca confirma um valor diferente do que viu. Depois da compra,

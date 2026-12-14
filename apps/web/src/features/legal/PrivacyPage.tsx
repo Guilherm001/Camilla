@@ -41,6 +41,12 @@ export function PrivacyPage() {
             Ao digitar um CEP, consultamos o serviço público ViaCEP para preencher o endereço
             automaticamente. Só o CEP é enviado — nenhum outro dado seu.
           </p>
+          <p className="mt-2">
+            Os botões de WhatsApp abrem uma conversa com a loja com uma mensagem já escrita (o
+            produto ou o orçamento da sacola). A mensagem é montada no seu aparelho e só é enviada
+            se você tocar em enviar no WhatsApp. A conversa segue as regras de privacidade do
+            WhatsApp.
+          </p>
         </section>
 
         <section>
