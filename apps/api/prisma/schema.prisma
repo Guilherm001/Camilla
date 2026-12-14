@@ -26,15 +26,16 @@ model User {
   passwordHash   String
   role           Role      @default(CUSTOMER)
   phone          String? // só dígitos, com DDD
-  cpf            String?   @unique // só dígitos; obrigatório apenas no checkout (etapa futura)
+  cpf            String?   @unique // só dígitos; obrigatório apenas no checkout
   birthDate      DateTime? @db.Date
   // Quando o cliente exclui a conta, os dados pessoais são apagados/anonimizados
-  // e esta data é preenchida. A linha continua existindo para os pedidos futuros.
+  // e esta data é preenchida. A linha continua existindo por causa dos pedidos.
   deletedAt      DateTime?
   // Vai dentro do token de sessão. Ao trocar a senha (ou excluir a conta) o número
   // aumenta, e todos os tokens antigos — em qualquer aparelho — deixam de valer.
   sessionVersion Int       @default(0)
   addresses      Address[]
+  orders         Order[]
   createdAt      DateTime  @default(now())
   updatedAt      DateTime  @updatedAt
 }
@@ -89,6 +90,7 @@ model Product {
   category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   variants        ProductVariant[]
   images          ProductImage[]
+  orderItems      OrderItem[]
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -101,17 +103,18 @@ model Product {
 // Produto sem variações tem UMA variante com os três campos vazios — assim o
 // carrinho e os pedidos (etapas futuras) sempre apontam para uma variante.
 model ProductVariant {
-  id        String   @id @default(uuid())
-  productId String
-  product   Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sku       String   @unique // código interno, ex.: "COL-PEROLA-DOU-45"
-  color     String?
-  size      String?
-  model     String?
-  stock     Int      @default(0)
-  isActive  Boolean  @default(true)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id         String      @id @default(uuid())
+  productId  String
+  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku        String      @unique // código interno, ex.: "COL-PEROLA-DOU-45"
+  color      String?
+  size       String?
+  model      String?
+  stock      Int         @default(0)
+  isActive   Boolean     @default(true)
+  orderItems OrderItem[]
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
 
   @@index([productId])
 }
@@ -129,8 +132,82 @@ model ProductImage {
 }
 
 // ---------------------------------------------------------------------------
+// Pedidos
+// ---------------------------------------------------------------------------
+
+enum OrderStatus {
+  AWAITING_PAYMENT // pedido criado, esperando o pagamento (etapa de pagamento)
+  PAID
+  PREPARING
+  SHIPPED
+  DELIVERED
+  CANCELED
+}
+
+// O pedido guarda uma CÓPIA ("foto") dos dados do momento da compra: cliente,
+// endereço, nomes e preços. Se depois o produto mudar de preço, o endereço for
+// apagado ou a conta for excluída, o pedido continua mostrando o que foi comprado.
+model Order {
+  id             String      @id @default(uuid())
+  // Número amigável para o cliente e o atendimento (#1001, #1002...)
+  number         Int         @unique @default(autoincrement())
+  userId         String
+  // Restrict: um usuário com pedidos nunca é apagado de verdade (a exclusão de
+  // conta anonimiza o cadastro, mas o pedido precisa existir por obrigação fiscal)
+  user           User        @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status         OrderStatus @default(AWAITING_PAYMENT)
+  // Valores em centavos: total = subtotal + frete
+  subtotalCents  Int
+  shippingCents  Int
+  totalCents     Int
+  // Cópia dos dados do cliente (exigidos para emitir a nota fiscal)
+  customerName   String
+  customerEmail  String
+  customerCpf    String      @db.Char(11)
+  customerPhone  String?
+  // Cópia do endereço de entrega
+  shipCep        String      @db.Char(8)
+  shipStreet     String
+  shipNumber     String
+  shipComplement String?
+  shipDistrict   String
+  shipCity       String
+  shipState      String      @db.Char(2)
+  items          OrderItem[]
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([userId, createdAt])
+  @@index([status, createdAt])
+}
+
+model OrderItem {
+  id             String          @id @default(uuid())
+  orderId        String
+  order          Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  // Restrict: produto que já foi vendido não pode ser excluído (o admin o desativa)
+  productId      String
+  product        Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  // SetNull: se o admin remover a variação do produto, o item do pedido continua
+  // existindo com a cópia abaixo
+  variantId      String?
+  variant        ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  // Cópia do momento da compra
+  productName    String
+  variantLabel   String? // ex.: "Dourado · 16"
+  sku            String
+  imageUrl       String?
+  unitPriceCents Int
+  quantity       Int
+  totalCents     Int // unitPriceCents * quantity
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([variantId])
+}
+
+// ---------------------------------------------------------------------------
 // Próximas etapas (ainda não implementadas) — entram como novas migrations:
-// Cart / CartItem (-> ProductVariant), Order / OrderItem (com cópia de nome,
-// preço e endereço), Payment, Coupon, Review, e peso/dimensões no Product
-// para o cálculo de frete.
+// Payment (Pix/cartão), Coupon, Review, e peso/dimensões no Product para o
+// cálculo de frete.
 // ---------------------------------------------------------------------------

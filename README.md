@@ -109,6 +109,14 @@ O schema fica em [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma
   **ProductVariant** (cor / tamanho / modelo). **O estoque fica na variante.**
   Um produto sem variações tem uma única variante "padrão".
 - Preços são guardados em **centavos** (`4990` = R$ 49,90) para evitar erros de arredondamento.
+- **Order** (pedido) pertence a um **User** e tem vários **OrderItem**. Os números começam em
+  **#1001**. O pedido guarda uma **cópia** dos dados do momento da compra (nome e CPF do cliente,
+  endereço, nome do produto, variação, SKU e preço): se o produto mudar de preço, a variação for
+  removida ou a conta for excluída, o pedido continua mostrando exatamente o que foi comprado.
+- Status do pedido: `AWAITING_PAYMENT` (aguardando pagamento) → `PAID` → `PREPARING` →
+  `SHIPPED` → `DELIVERED`, ou `CANCELED`.
+- Produto que já foi vendido **não pode ser excluído** (só desativado), para o histórico de
+  vendas não perder a referência.
 
 ## API
 

@@ -26,6 +26,8 @@ type AdminListQuery = z.output<typeof adminProductListQuerySchema>;
 type VariantData = ProductData['variants'][number];
 
 const PRODUCT_NOT_FOUND = 'Produto não encontrado';
+const PRODUCT_SOLD =
+  'Este produto já foi vendido e não pode ser excluído. Desmarque “Produto ativo” para tirá-lo da vitrine.';
 
 // ---------------------------------------------------------------------------
 // Listagem e detalhe
@@ -232,11 +234,21 @@ export async function updateProduct(id: string, data: ProductData) {
 export async function deleteProduct(id: string) {
   const product = await prisma.product.findUnique({
     where: { id },
-    select: { images: { select: { url: true } } },
+    select: { images: { select: { url: true } }, _count: { select: { orderItems: true } } },
   });
   if (!product) throw notFound(PRODUCT_NOT_FOUND);
+  // Produto que já aparece em pedidos fica guardado: o histórico de vendas precisa dele
+  if (product._count.orderItems > 0) throw conflict(PRODUCT_SOLD);
 
-  await prisma.product.delete({ where: { id } });
+  try {
+    await prisma.product.delete({ where: { id } });
+  } catch (error) {
+    // Uma venda pode ter acontecido entre a checagem acima e a exclusão: o banco (Restrict) segura
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2003') {
+      throw conflict(PRODUCT_SOLD);
+    }
+    throw error;
+  }
   await Promise.all(product.images.map((image) => storage.remove(image.url)));
 }
 
