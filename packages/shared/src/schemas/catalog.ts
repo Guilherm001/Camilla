@@ -139,5 +139,6 @@ export const adminProductListQuerySchema = productListQuerySchema.extend({
   pageSize: z.coerce.number().int().min(1).max(100).catch(20),
 });
 
-export type ProductListQuery = z.input<typeof productListQuerySchema>;
-export type AdminProductListQuery = z.input<typeof adminProductListQuerySchema>;
+// Filtros que o front envia: todos opcionais (a API completa com os valores padrão)
+export type ProductListQuery = Partial<z.output<typeof productListQuerySchema>>;
+export type AdminProductListQuery = Partial<z.output<typeof adminProductListQuerySchema>>;

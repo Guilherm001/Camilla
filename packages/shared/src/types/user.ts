@@ -23,3 +23,20 @@ export type ApiError = {
     fields?: Record<string, string[]>;
   };
 };
+
+/**
+ * Cliente como o admin vê na lista (só visualização).
+ * Pela LGPD mostramos só o necessário: o CPF vem mascarado ("***.982.247-**")
+ * e a data de nascimento e os endereços completos não aparecem.
+ */
+export type AdminCustomer = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string | null;
+  cpfMasked: string | null;
+  /** Cidade do endereço padrão, ex.: "São Paulo - SP" */
+  city: string | null;
+  addressCount: number;
+  createdAt: string; // ISO 8601
+};

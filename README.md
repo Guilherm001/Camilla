@@ -64,7 +64,7 @@ imagens de exemplo. Pode ser rodado várias vezes sem duplicar dados.
 | `npm run db:seed`    | Popula o banco com dados de exemplo                        |
 | `npm run db:reset`   | ⚠️ Apaga o banco, recria do zero e roda o seed             |
 | `npm run db:studio`  | Abre o Prisma Studio para ver e editar os dados            |
-| `npm test`           | Roda os testes automatizados da API                        |
+| `npm test`           | Roda os testes automatizados (API e front)                 |
 | `npm run typecheck`  | Verifica os tipos de todos os pacotes                      |
 | `npm run lint`       | Roda o ESLint                                              |
 | `npm run format`     | Formata o código com Prettier                              |
@@ -166,6 +166,13 @@ Todas as rotas em `/api/admin` passam por `requireAuth` + `requireRole('ADMIN')`
 | POST   | `/api/admin/products/:id/images`          | Envia fotos (`multipart/form-data`, campo `images`) |
 | PUT    | `/api/admin/products/:id/images/order`    | Reordena as fotos (a primeira é a capa)             |
 | DELETE | `/api/admin/products/:id/images/:imageId` | Apaga uma foto                                      |
+| GET    | `/api/admin/customers`                    | Clientes (só leitura; `search`, `page`)             |
+
+**Categorias:** o nome não pode se repetir, ignorando maiúsculas e acentos ("Anéis" e "aneis"
+são o mesmo nome).
+
+**Clientes:** só visualização. Pela LGPD, a lista mostra o CPF mascarado (`***.982.247-**`) e
+apenas a cidade do endereço padrão; data de nascimento e endereço completo não saem da API.
 
 **Variações:** cada produto tem de 1 a 100 variações (cor, tamanho, modelo, estoque). Não pode
 haver duas com a mesma combinação. O SKU é opcional: se vier vazio, a API gera um legível
@@ -188,21 +195,31 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 | `/minha-conta`           | Logado       | Meus dados (perfil)                            |
 | `/minha-conta/enderecos` | Logado       | Endereços, com preenchimento pelo CEP (ViaCEP) |
 | `/minha-conta/seguranca` | Logado       | Trocar e-mail e senha, excluir conta           |
-| `/admin`                 | Admin        | Painel administrativo                          |
+| `/admin`                 | Admin        | Resumo do painel (totais)                      |
+| `/admin/produtos`        | Admin        | Produtos: busca, filtros e paginação           |
+| `/admin/produtos/novo`   | Admin        | Cadastro de produto com variações              |
+| `/admin/produtos/:id`    | Admin        | Edição, fotos (envio e ordem) e exclusão       |
+| `/admin/categorias`      | Admin        | Criar, renomear e excluir categorias           |
+| `/admin/clientes`        | Admin        | Lista de clientes (só leitura)                 |
 | `/privacidade`           | Público      | Política de privacidade (modelo — revise)      |
 
 - **Rotas protegidas:** `RequireAuth`, `RequireAdmin` e `GuestOnly` (em `src/routes/guards.tsx`)
   redirecionam quem não pode ver a página. Isso é só conforto visual — a proteção real está na API.
 - **Sessão:** guardada no cache do TanStack Query (`useSession()`), atualizada no login/logout.
 - **Formulários:** React Hook Form validando com os mesmos schemas Zod da API (`@loja/shared`).
+- **Dinheiro:** a API trabalha em centavos; o admin digita "49,90" e `src/lib/money.ts` converte
+  (sem `parseFloat`, para não ter erro de arredondamento).
+- **Painel admin:** carregado sob demanda (lazy), num arquivo separado; filtros das listas ficam
+  na URL (`?busca=anel&pagina=2`), então F5 e o botão voltar mantêm a busca.
 - **Visual:** Tailwind com as cores da marca em `src/index.css` (`brand-50` … `brand-900`) e fontes
   servidas pelo próprio site (sem Google Fonts).
 
 ## Testes
 
-Os testes ficam em `apps/api/tests` e usam **Vitest** + **Supertest** (que faz requisições
+Os testes da API ficam em `apps/api/tests` e usam **Vitest** + **Supertest** (que faz requisições
 HTTP para a API sem precisar subir o servidor). Eles rodam num banco separado, `loja_test`,
 criado automaticamente no mesmo PostgreSQL do Docker — seus dados de desenvolvimento não são tocados.
+No front, o Vitest testa as funções delicadas, como a conversão de dinheiro (`apps/web/src/lib/*.test.ts`).
 
 ```bash
 npm run db:up   # o banco precisa estar rodando

@@ -75,6 +75,20 @@ describe('categorias (admin)', () => {
     expect(duplicate.body.error.fields.name).toBeDefined();
   });
 
+  it('nome repetido ignora maiúsculas e acentos (ao criar e ao renomear)', async () => {
+    const admin = await asAdmin();
+    await createCategory(admin, 'Anéis');
+    for (const name of ['anéis', 'ANEIS', ' Aneis ']) {
+      const res = await admin.post('/api/admin/categories').send({ name });
+      expect(res.status, name).toBe(409);
+    }
+
+    const brincos = await createCategory(admin, 'Brincos');
+    const rename = await admin.put(`/api/admin/categories/${brincos.id}`).send({ name: 'aneis' });
+    expect(rename.status).toBe(409);
+    expect(await prisma.category.count()).toBe(2);
+  });
+
   it('renomear atualiza o slug', async () => {
     const admin = await asAdmin();
     const category = await createCategory(admin, 'Aneis');

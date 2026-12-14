@@ -1,0 +1,119 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { AdminProductListQuery, CustomerListQuery } from '@loja/shared';
+import * as adminApi from '../../api/admin';
+
+// Todas as chaves do painel começam com 'admin'. Assim, uma alteração pode
+// mandar recarregar "tudo de produtos" de uma vez: invalidateQueries(['admin', 'products']).
+export const adminKeys = {
+  categories: ['admin', 'categories'] as const,
+  products: ['admin', 'products'] as const,
+  productList: (query: AdminProductListQuery) => ['admin', 'products', 'list', query] as const,
+  product: (id: string) => ['admin', 'products', 'detail', id] as const,
+  customers: (query: CustomerListQuery) => ['admin', 'customers', query] as const,
+};
+
+// ----- Categorias -----
+
+export function useAdminCategories() {
+  return useQuery({ queryKey: adminKeys.categories, queryFn: adminApi.listCategories });
+}
+
+export function useSaveCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.saveCategory,
+    // O nome da categoria aparece na lista de produtos: recarrega as duas
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin'] }),
+  });
+}
+
+export function useDeleteCategory() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.deleteCategory,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.categories }),
+  });
+}
+
+// ----- Produtos -----
+
+export function useAdminProducts(query: AdminProductListQuery) {
+  return useQuery({
+    queryKey: adminKeys.productList(query),
+    queryFn: () => adminApi.listProducts(query),
+    // Enquanto a próxima página carrega, a lista atual continua na tela (sem "piscar")
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useAdminProduct(id: string | undefined) {
+  return useQuery({
+    queryKey: adminKeys.product(id ?? ''),
+    queryFn: () => adminApi.getProduct(id!),
+    enabled: Boolean(id),
+  });
+}
+
+/** Produto mudou: recarrega listas e contagens (o detalhe já vem atualizado na resposta). */
+function useProductChanged() {
+  const queryClient = useQueryClient();
+  return () => queryClient.invalidateQueries({ queryKey: ['admin'] });
+}
+
+export function useSaveProduct() {
+  const queryClient = useQueryClient();
+  const productChanged = useProductChanged();
+  return useMutation({
+    mutationFn: adminApi.saveProduct,
+    onSuccess: async (product) => {
+      await productChanged();
+      queryClient.setQueryData(adminKeys.product(product.id), product);
+    },
+  });
+}
+
+export function useDeleteProduct() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.deleteProduct,
+    // Só marca como desatualizado (refetchType 'none'): as listas recarregam quando
+    // forem abertas. Recarregar agora buscaria o produto apagado e daria 404 na tela.
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['admin'], refetchType: 'none' }),
+  });
+}
+
+// ----- Fotos -----
+
+export function useUploadImages(productId: string) {
+  const productChanged = useProductChanged();
+  return useMutation({
+    mutationFn: (files: File[]) => adminApi.uploadImages(productId, files),
+    onSuccess: productChanged,
+  });
+}
+
+export function useReorderImages(productId: string) {
+  const productChanged = useProductChanged();
+  return useMutation({
+    mutationFn: (imageIds: string[]) => adminApi.reorderImages(productId, imageIds),
+    onSuccess: productChanged,
+  });
+}
+
+export function useDeleteImage(productId: string) {
+  const productChanged = useProductChanged();
+  return useMutation({
+    mutationFn: (imageId: string) => adminApi.deleteImage(productId, imageId),
+    onSuccess: productChanged,
+  });
+}
+
+// ----- Clientes -----
+
+export function useAdminCustomers(query: CustomerListQuery) {
+  return useQuery({
+    queryKey: adminKeys.customers(query),
+    queryFn: () => adminApi.listCustomers(query),
+    placeholderData: keepPreviousData,
+  });
+}

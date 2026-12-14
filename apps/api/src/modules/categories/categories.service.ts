@@ -2,7 +2,7 @@ import type { AdminCategory, CategoryInput, CategorySummary } from '@loja/shared
 import { Prisma } from '../../generated/prisma/client.js';
 import { conflict, notFound } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
-import { slugify, uniqueSlug } from '../../lib/slug.js';
+import { slugify } from '../../lib/slug.js';
 
 const NAME_IN_USE = 'Já existe uma categoria com este nome';
 
@@ -31,13 +31,19 @@ export async function listAdminCategories(): Promise<AdminCategory[]> {
   return categories.map(({ _count, ...c }) => ({ ...c, productCount: _count.products }));
 }
 
-function slugFor(name: string, ignoreId?: string) {
-  return uniqueSlug(slugify(name), async (slug) => {
-    const found = await prisma.category.findUnique({ where: { slug }, select: { id: true } });
-    return found !== null && found.id !== ignoreId;
-  });
+/**
+ * Duas categorias não podem ter o mesmo nome, ignorando maiúsculas e acentos:
+ * "Anéis", "anéis" e "Aneis" viram o mesmo slug ("aneis"), então comparamos pelo slug.
+ * Devolve o slug que a categoria vai usar.
+ */
+async function availableSlug(name: string, ignoreId?: string) {
+  const slug = slugify(name);
+  const found = await prisma.category.findUnique({ where: { slug }, select: { id: true } });
+  if (found && found.id !== ignoreId) throw conflict(NAME_IN_USE, { name: [NAME_IN_USE] });
+  return slug;
 }
 
+// Se duas pessoas criarem a mesma categoria ao mesmo tempo, o índice único do banco segura.
 function handleUniqueName(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
     throw conflict(NAME_IN_USE, { name: [NAME_IN_USE] });
@@ -48,7 +54,7 @@ function handleUniqueName(error: unknown): never {
 export async function createCategory({ name }: CategoryInput) {
   try {
     const category = await prisma.category.create({
-      data: { name, slug: await slugFor(name) },
+      data: { name, slug: await availableSlug(name) },
     });
     return { id: category.id, name: category.name, slug: category.slug, productCount: 0 };
   } catch (error) {
@@ -67,7 +73,7 @@ export async function updateCategory(id: string, { name }: CategoryInput) {
   try {
     const category = await prisma.category.update({
       where: { id },
-      data: { name, slug: name === existing.name ? existing.slug : await slugFor(name, id) },
+      data: { name, slug: await availableSlug(name, id) },
       select: { id: true, name: true, slug: true, _count: { select: { products: true } } },
     });
     const { _count, ...rest } = category;

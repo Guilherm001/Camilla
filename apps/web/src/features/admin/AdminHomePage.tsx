@@ -1,34 +1,57 @@
+import { Link } from 'react-router';
 import { PageTitle } from '../../components/ui/PageTitle';
+import { ArrowRightIcon } from '../../components/ui/icons';
+import { useAdminCategories, useAdminCustomers, useAdminProducts } from './use-admin';
 
-// Esqueleto do painel. As telas de cada seção chegam no passo 6.
-const sections = [
-  { title: 'Produtos', text: 'Cadastrar produtos, variações, fotos e estoque.' },
-  { title: 'Categorias', text: 'Organizar os produtos da vitrine.' },
-  { title: 'Clientes', text: 'Ver os clientes cadastrados.' },
-];
-
+/** Resumo do painel: atalhos para cada seção com os totais. */
 export function AdminHomePage() {
-  return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-10">
-      <PageTitle title="Painel admin" />
-      <p className="text-sm font-semibold tracking-wide text-brand-600 uppercase">
-        Área administrativa
-      </p>
-      <h1 className="mt-1 text-2xl font-bold text-stone-900">Painel da loja</h1>
+  // pageSize 1: só precisamos do "total" que vem na resposta paginada
+  const products = useAdminProducts({ pageSize: 1 });
+  const inactive = useAdminProducts({ pageSize: 1, status: 'inactive' });
+  const categories = useAdminCategories();
+  const customers = useAdminCustomers({ pageSize: 1 });
 
-      <div className="mt-6 grid gap-4 sm:grid-cols-3">
-        {sections.map((section) => (
-          <div key={section.title} className="rounded-2xl border border-brand-100 bg-white p-6">
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="font-bold text-stone-900">{section.title}</h2>
-              <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-700">
-                Em breve
-              </span>
-            </div>
-            <p className="mt-2 text-sm text-stone-600">{section.text}</p>
+  const cards = [
+    {
+      to: '/admin/produtos',
+      title: 'Produtos',
+      count: products.data?.total,
+      detail:
+        inactive.data && inactive.data.total > 0
+          ? `${inactive.data.total} inativo(s), fora da vitrine`
+          : 'Produtos, variações, fotos e estoque',
+    },
+    {
+      to: '/admin/categorias',
+      title: 'Categorias',
+      count: categories.data?.length,
+      detail: 'Organizam os produtos da vitrine',
+    },
+    {
+      to: '/admin/clientes',
+      title: 'Clientes',
+      count: customers.data?.total,
+      detail: 'Clientes cadastrados na loja',
+    },
+  ];
+
+  return (
+    <div className="grid gap-4 sm:grid-cols-3">
+      <PageTitle title="Painel admin" />
+      {cards.map((card) => (
+        <Link
+          key={card.to}
+          to={card.to}
+          className="group rounded-2xl border border-brand-100 bg-white p-6 transition-colors hover:border-brand-300"
+        >
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="font-bold text-stone-900">{card.title}</h2>
+            <ArrowRightIcon className="size-5 text-brand-400 transition-transform group-hover:translate-x-1" />
           </div>
-        ))}
-      </div>
+          <p className="mt-3 text-3xl font-bold text-brand-700">{card.count ?? '–'}</p>
+          <p className="mt-1 text-sm text-stone-600">{card.detail}</p>
+        </Link>
+      ))}
     </div>
   );
 }

@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { NavLink, Outlet } from 'react-router';
+import { Outlet } from 'react-router';
+import { TabNav, type Tab } from '../../components/ui/TabNav';
 import { useSession } from '../auth/use-session';
 
-const tabs = [
+const tabs: Tab[] = [
   { to: '/minha-conta', label: 'Meus dados', end: true },
   { to: '/minha-conta/enderecos', label: 'Endereços', end: false },
   { to: '/minha-conta/seguranca', label: 'Segurança', end: false },
@@ -17,28 +18,9 @@ export function AccountLayout() {
       <h1 className="text-2xl font-bold text-stone-900">Minha conta</h1>
       {user && <p className="mt-1 text-stone-600">Olá, {user.name.split(' ')[0]}!</p>}
 
-      {/* No celular as abas rolam para o lado se não couberem */}
-      <nav
-        className="-mx-4 mt-6 flex gap-2 overflow-x-auto overflow-y-hidden border-b border-brand-100 px-4 [scrollbar-width:none]"
-        aria-label="Seções da conta"
-      >
-        {tabs.map((tab) => (
-          <NavLink
-            key={tab.to}
-            to={tab.to}
-            end={tab.end}
-            className={({ isActive }) =>
-              `-mb-px shrink-0 border-b-2 px-3 py-3 text-sm font-semibold whitespace-nowrap transition-colors ${
-                isActive
-                  ? 'border-brand-600 text-brand-700'
-                  : 'border-transparent text-stone-500 hover:text-brand-700'
-              }`
-            }
-          >
-            {tab.label}
-          </NavLink>
-        ))}
-      </nav>
+      <div className="mt-6">
+        <TabNav tabs={tabs} label="Seções da conta" />
+      </div>
 
       <div className="mt-6">
         <Outlet />

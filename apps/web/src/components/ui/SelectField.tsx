@@ -1,10 +1,14 @@
 import { useId, type ComponentProps } from 'react';
 
+/** Uma opção pode ser só o texto ("SP") ou valor + rótulo ({ value: 'uuid', label: 'Anéis' }). */
+type Option = string | { value: string; label: string };
+
 type SelectFieldProps = ComponentProps<'select'> & {
   label: string;
   error?: string;
-  options: readonly string[];
-  placeholder?: string;
+  options: readonly Option[];
+  /** Texto da primeira opção (vazia). Passe null para não ter opção vazia. */
+  placeholder?: string | null;
 };
 
 /** Lista de opções com rótulo e erro. Funciona com o register do react-hook-form. */
@@ -31,12 +35,16 @@ export function SelectField({
         }`}
         {...props}
       >
-        <option value="">{placeholder}</option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
+        {placeholder !== null && <option value="">{placeholder}</option>}
+        {options.map((option) => {
+          const { value, label } =
+            typeof option === 'string' ? { value: option, label: option } : option;
+          return (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          );
+        })}
       </select>
       {error && (
         <p id={`${id}-error`} className="text-sm text-red-700">

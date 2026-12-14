@@ -20,18 +20,20 @@ type RequestOptions = {
 
 /**
  * Faz uma requisição para a nossa API (/api/...).
- * - Envia e recebe JSON.
+ * - Envia e recebe JSON. Se o body for um FormData (envio de arquivos), ele vai como está.
  * - O cookie de sessão vai junto automaticamente (mesma origem, graças ao proxy do Vite).
  * - Se a resposta for de erro, lança um ApiRequestError com a mensagem da API.
  */
 export async function api<T>(path: string, { method = 'GET', body }: RequestOptions = {}) {
+  const isJson = body !== undefined && !(body instanceof FormData);
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
       credentials: 'same-origin',
-      headers: body === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: body === undefined ? undefined : JSON.stringify(body),
+      // Com FormData o navegador monta sozinho o Content-Type (multipart + boundary)
+      headers: isJson ? { 'Content-Type': 'application/json' } : undefined,
+      body: isJson ? JSON.stringify(body) : (body as FormData | undefined),
     });
   } catch {
     throw new ApiRequestError(0, 'Não foi possível conectar. Verifique sua internet.');
