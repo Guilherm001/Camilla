@@ -1,5 +1,5 @@
 import type { OrderDetail } from '@loja/shared';
-import type { Prisma } from '../../generated/prisma/client.js';
+import type { OrderStatus, Prisma } from '../../generated/prisma/client.js';
 import { conflict, notFound } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
 import { expirePreference } from '../payments/mercado-pago.js';
@@ -12,20 +12,35 @@ import { orderDetailSelect, toOrderDetail } from './orders.dto.js';
  */
 export const PENDING_PAYMENT_GRACE_HOURS = 48;
 
+const EXPIRED_NOTE = 'Cancelado automaticamente: o prazo para pagamento terminou.';
+
 const PAYMENT_IN_REVIEW =
   'Há um pagamento em análise para este pedido. Aguarde a resposta do Mercado Pago.';
 
+type CancelOptions = {
+  /** A situação em que o pedido precisa estar para ser cancelado */
+  from: OrderStatus;
+  /** Observação no histórico (a cliente vê) */
+  note: string;
+  /** Quem cancelou (admin); null = o sistema ou a própria cliente */
+  actorId?: string | null;
+};
+
 /**
- * Cancela um pedido que aguarda pagamento e devolve as peças ao estoque.
- * Devolve false se o pedido não estava mais aguardando (já pago ou já cancelado).
+ * Cancela um pedido, devolve as peças ao estoque e registra no histórico.
+ * Devolve false se o pedido não estava mais na situação esperada (`from`).
  *
- * O "status = AWAITING_PAYMENT" no WHERE é o que impede devolver o estoque duas
- * vezes: se dois cancelamentos (ou um cancelamento e um pagamento) chegam juntos,
- * o banco faz um esperar o outro, e o segundo não encontra mais o pedido aguardando.
+ * O "status = from" no WHERE é o que impede devolver o estoque duas vezes: se
+ * dois cancelamentos (ou um cancelamento e um pagamento) chegam juntos, o banco
+ * faz um esperar o outro, e o segundo não encontra mais o pedido naquela situação.
  */
-async function cancelInTransaction(tx: Prisma.TransactionClient, orderId: string) {
+export async function cancelInTransaction(
+  tx: Prisma.TransactionClient,
+  orderId: string,
+  { from, note, actorId = null }: CancelOptions,
+) {
   const { count } = await tx.order.updateMany({
-    where: { id: orderId, status: 'AWAITING_PAYMENT' },
+    where: { id: orderId, status: from },
     data: { status: 'CANCELED', canceledAt: new Date() },
   });
   if (count === 0) return false;
@@ -42,6 +57,7 @@ async function cancelInTransaction(tx: Prisma.TransactionClient, orderId: string
       data: { stock: { increment: item.quantity } },
     });
   }
+  await tx.orderEvent.create({ data: { orderId, status: 'CANCELED', note, actorId } });
   return true;
 }
 
@@ -68,7 +84,12 @@ export async function cancelExpiredOrders(now = new Date()) {
     if (expired.length === 0) break;
 
     for (const { id } of expired) {
-      if (await prisma.$transaction((tx) => cancelInTransaction(tx, id))) canceled++;
+      if (
+        await prisma.$transaction((tx) =>
+          cancelInTransaction(tx, id, { from: 'AWAITING_PAYMENT', note: EXPIRED_NOTE }),
+        )
+      )
+        canceled++;
     }
     if (expired.length < 50) break;
   }
@@ -92,7 +113,12 @@ export async function cancelMyOrder(userId: string, number: number): Promise<Ord
   }
   if (order.payments.length > 0) throw conflict(PAYMENT_IN_REVIEW);
 
-  const changed = await prisma.$transaction((tx) => cancelInTransaction(tx, order.id));
+  const changed = await prisma.$transaction((tx) =>
+    cancelInTransaction(tx, order.id, {
+      from: 'AWAITING_PAYMENT',
+      note: 'Cancelado pela cliente.',
+    }),
+  );
   if (!changed) {
     throw conflict('Só é possível cancelar pedidos que ainda aguardam pagamento.');
   }

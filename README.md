@@ -122,7 +122,12 @@ O schema fica em [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma
   `SHIPPED` → `DELIVERED`, ou `CANCELED`.
 - Cada pedido tem um **prazo para pagar** (`expiresAt`, 24 horas por padrão, configurável em
   `ORDER_PAYMENT_WINDOW_HOURS`). Também guarda quando foi pago (`paidAt`) ou cancelado
-  (`canceledAt`).
+  (`canceledAt`), e, depois de enviado, o código de rastreio (`trackingCode`, `shippedAt`) e a
+  data da entrega (`deliveredAt`).
+- **OrderEvent** (histórico do pedido): cada mudança de situação vira uma linha, com observação
+  (a cliente também vê) e quem fez (`actorId`, o admin; vazio quando foi o sistema ou a própria
+  cliente). Nascem no checkout ("Pedido recebido"), no pagamento aprovado, nos cancelamentos e em
+  cada mudança feita pelo admin.
 - **Payment** (pagamento) pertence a um **Order**: cada tentativa de pagamento no Mercado Pago
   vira um registro (um cartão recusado e depois um Pix aprovado são dois). O número do pagamento
   no Mercado Pago é único, então um aviso repetido nunca grava o mesmo pagamento duas vezes.
@@ -269,23 +274,24 @@ chegam; a conferência na volta da cliente chega no passo de front.
 Todas as rotas em `/api/admin` passam por `requireAuth` + `requireRole('ADMIN')` num único lugar
 ([admin.routes.ts](apps/api/src/modules/admin/admin.routes.ts)).
 
-| Método | Rota                                      | O que faz                                                                 |
-| ------ | ----------------------------------------- | ------------------------------------------------------------------------- |
-| GET    | `/api/admin/categories`                   | Todas as categorias                                                       |
-| POST   | `/api/admin/categories`                   | Cria (o slug é gerado do nome)                                            |
-| PUT    | `/api/admin/categories/:id`               | Renomeia (o slug acompanha)                                               |
-| DELETE | `/api/admin/categories/:id`               | Apaga, só se estiver vazia                                                |
-| GET    | `/api/admin/products`                     | Lista, inclusive inativos (`status`, busca por SKU)                       |
-| GET    | `/api/admin/products/:id`                 | Produto completo, com estoque e SKUs                                      |
-| POST   | `/api/admin/products`                     | Cria produto com variações                                                |
-| PUT    | `/api/admin/products/:id`                 | Edita produto e a lista completa de variações                             |
-| DELETE | `/api/admin/products/:id`                 | Exclui produto e arquivos das fotos                                       |
-| POST   | `/api/admin/products/:id/images`          | Envia fotos (`multipart/form-data`, campo `images`)                       |
-| PUT    | `/api/admin/products/:id/images/order`    | Reordena as fotos (a primeira é a capa)                                   |
-| DELETE | `/api/admin/products/:id/images/:imageId` | Apaga uma foto                                                            |
-| GET    | `/api/admin/customers`                    | Clientes (só leitura; `search`, `page`)                                   |
-| GET    | `/api/admin/orders`                       | Pedidos (só leitura; `search` = número, nome ou e-mail; `status`; `page`) |
-| GET    | `/api/admin/orders/:number`               | Detalhe de um pedido (CPF mascarado)                                      |
+| Método | Rota                                      | O que faz                                                             |
+| ------ | ----------------------------------------- | --------------------------------------------------------------------- |
+| GET    | `/api/admin/categories`                   | Todas as categorias                                                   |
+| POST   | `/api/admin/categories`                   | Cria (o slug é gerado do nome)                                        |
+| PUT    | `/api/admin/categories/:id`               | Renomeia (o slug acompanha)                                           |
+| DELETE | `/api/admin/categories/:id`               | Apaga, só se estiver vazia                                            |
+| GET    | `/api/admin/products`                     | Lista, inclusive inativos (`status`, busca por SKU)                   |
+| GET    | `/api/admin/products/:id`                 | Produto completo, com estoque e SKUs                                  |
+| POST   | `/api/admin/products`                     | Cria produto com variações                                            |
+| PUT    | `/api/admin/products/:id`                 | Edita produto e a lista completa de variações                         |
+| DELETE | `/api/admin/products/:id`                 | Exclui produto e arquivos das fotos                                   |
+| POST   | `/api/admin/products/:id/images`          | Envia fotos (`multipart/form-data`, campo `images`)                   |
+| PUT    | `/api/admin/products/:id/images/order`    | Reordena as fotos (a primeira é a capa)                               |
+| DELETE | `/api/admin/products/:id/images/:imageId` | Apaga uma foto                                                        |
+| GET    | `/api/admin/customers`                    | Clientes (só leitura; `search`, `page`)                               |
+| GET    | `/api/admin/orders`                       | Pedidos (`search` = número, nome ou e-mail; `status`; `page`)         |
+| GET    | `/api/admin/orders/:number`               | Detalhe de um pedido (CPF mascarado)                                  |
+| PATCH  | `/api/admin/orders/:number/status`        | Muda a situação (`status`, `note` opcional; `trackingCode` ao enviar) |
 
 **Categorias:** o nome não pode se repetir, ignorando maiúsculas e acentos ("Anéis" e "aneis"
 são o mesmo nome).
@@ -293,8 +299,23 @@ são o mesmo nome).
 **Clientes:** só visualização. Pela LGPD, a lista mostra o CPF mascarado (`***.982.247-**`) e
 apenas a cidade do endereço padrão; data de nascimento e endereço completo não saem da API.
 
-**Pedidos:** por enquanto só visualização (a mudança de situação chega na etapa de pedidos). O
-admin vê o endereço de entrega, porque precisa dele para enviar, mas o CPF continua mascarado.
+**Pedidos:** o admin vê o endereço de entrega, porque precisa dele para enviar, mas o CPF
+continua mascarado. A situação só pode andar pelos caminhos permitidos (`ORDER_TRANSITIONS`, no
+pacote `shared`):
+
+| Situação atual       | Pode ir para                                    |
+| -------------------- | ----------------------------------------------- |
+| Aguardando pagamento | Pago (conferido à mão) ou Cancelado             |
+| Pago                 | Em preparação ou Cancelado                      |
+| Em preparação        | Enviado (exige código de rastreio) ou Cancelado |
+| Enviado              | Entregue                                        |
+| Entregue / Cancelado | — (situação final)                              |
+
+Cancelar pelo painel devolve as peças ao estoque (pedido já enviado não pode mais ser cancelado,
+porque as peças saíram). Marcar como pago ou cancelar também desliga o link de pagamento do
+Mercado Pago. A mudança só é gravada se o pedido ainda estiver na situação que o admin viu: se o
+pagamento chegou enquanto a página estava aberta, a API responde 409 e pede para recarregar, então
+nada é feito em dobro.
 
 **Variações:** cada produto tem de 1 a 100 variações (cor, tamanho, modelo, estoque). Não pode
 haver duas com a mesma combinação. O SKU é opcional: se vier vazio, a API gera um legível
@@ -389,6 +410,9 @@ exclusão de conta e a política de privacidade avisam isso.
 
 **Pendências conhecidas:**
 
+- O `npm run build` da API falha: o `tsup` 9 não aceita mais a opção `--noExternal` pela linha
+  de comando. Será corrigido na etapa de colocar o site no ar (o desenvolvimento e os testes não
+  usam o build).
 - O `npm audit` aponta uma falha no pacote `effect`, usado apenas pela ferramenta de linha de
   comando do Prisma (`prisma migrate`, `prisma generate`). Ela não roda dentro da API nem recebe
   dados dos visitantes, então não é explorável aqui. Será resolvida ao atualizar o Prisma quando

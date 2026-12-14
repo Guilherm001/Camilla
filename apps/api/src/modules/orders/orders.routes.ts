@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { checkoutSchema } from '@loja/shared';
+import { checkoutSchema, updateOrderStatusSchema } from '@loja/shared';
 import { requireAuth } from '../../middlewares/auth.js';
 import { orderRateLimit, paymentRateLimit } from '../../middlewares/rate-limit.js';
 import { validateBody } from '../../middlewares/validate.js';
@@ -21,8 +21,13 @@ ordersRouter.post('/:number/cancel', controller.cancel);
 
 /**
  * Admin: /api/admin/orders (a proteção de admin é aplicada no adminRouter).
- * Por enquanto só leitura: mudar a situação do pedido chega na etapa de pedidos.
+ * Mudar a situação segue as regras de ORDER_TRANSITIONS (pacote shared).
  */
 export const adminOrdersRouter = Router();
 adminOrdersRouter.get('/', controller.adminList);
 adminOrdersRouter.get('/:number', controller.adminGet);
+adminOrdersRouter.patch(
+  '/:number/status',
+  validateBody(updateOrderStatusSchema),
+  controller.adminUpdateStatus,
+);

@@ -20,24 +20,26 @@ enum Role {
 }
 
 model User {
-  id             String    @id @default(uuid())
+  id             String       @id @default(uuid())
   name           String
-  email          String    @unique
+  email          String       @unique
   passwordHash   String
-  role           Role      @default(CUSTOMER)
+  role           Role         @default(CUSTOMER)
   phone          String? // só dígitos, com DDD
-  cpf            String?   @unique // só dígitos; obrigatório apenas no checkout
-  birthDate      DateTime? @db.Date
+  cpf            String?      @unique // só dígitos; obrigatório apenas no checkout
+  birthDate      DateTime?    @db.Date
   // Quando o cliente exclui a conta, os dados pessoais são apagados/anonimizados
   // e esta data é preenchida. A linha continua existindo por causa dos pedidos.
   deletedAt      DateTime?
   // Vai dentro do token de sessão. Ao trocar a senha (ou excluir a conta) o número
   // aumenta, e todos os tokens antigos — em qualquer aparelho — deixam de valer.
-  sessionVersion Int       @default(0)
+  sessionVersion Int          @default(0)
   addresses      Address[]
   orders         Order[]
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
+  // Mudanças de situação de pedidos feitas por este usuário (admin)
+  orderEvents    OrderEvent[]
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
 }
 
 model Address {
@@ -148,14 +150,14 @@ enum OrderStatus {
 // endereço, nomes e preços. Se depois o produto mudar de preço, o endereço for
 // apagado ou a conta for excluída, o pedido continua mostrando o que foi comprado.
 model Order {
-  id                  String      @id @default(uuid())
+  id                  String       @id @default(uuid())
   // Número amigável para o cliente e o atendimento (#1001, #1002...)
-  number              Int         @unique @default(autoincrement())
+  number              Int          @unique @default(autoincrement())
   userId              String
   // Restrict: um usuário com pedidos nunca é apagado de verdade (a exclusão de
   // conta anonimiza o cadastro, mas o pedido precisa existir por obrigação fiscal)
-  user                User        @relation(fields: [userId], references: [id], onDelete: Restrict)
-  status              OrderStatus @default(AWAITING_PAYMENT)
+  user                User         @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status              OrderStatus  @default(AWAITING_PAYMENT)
   // Valores em centavos: total = subtotal + frete
   subtotalCents       Int
   shippingCents       Int
@@ -163,16 +165,16 @@ model Order {
   // Cópia dos dados do cliente (exigidos para emitir a nota fiscal)
   customerName        String
   customerEmail       String
-  customerCpf         String      @db.Char(11)
+  customerCpf         String       @db.Char(11)
   customerPhone       String?
   // Cópia do endereço de entrega
-  shipCep             String      @db.Char(8)
+  shipCep             String       @db.Char(8)
   shipStreet          String
   shipNumber          String
   shipComplement      String?
   shipDistrict        String
   shipCity            String
-  shipState           String      @db.Char(2)
+  shipState           String       @db.Char(2)
   items               OrderItem[]
   payments            Payment[]
   // Prazo para pagar: depois dele, o pedido não pago é cancelado e o estoque volta.
@@ -184,8 +186,14 @@ model Order {
   // clicar em "Pagar" de novo. Vale até o fim do prazo (expiresAt).
   paymentPreferenceId String?
   paymentUrl          String?
-  createdAt           DateTime    @default(now())
-  updatedAt           DateTime    @updatedAt
+  // Envio
+  trackingCode        String? // código de rastreio (Correios, transportadora...)
+  shippedAt           DateTime?
+  deliveredAt         DateTime?
+  // Histórico: cada mudança de situação, com data, observação e quem fez
+  events              OrderEvent[]
+  createdAt           DateTime     @default(now())
+  updatedAt           DateTime     @updatedAt
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
@@ -253,6 +261,24 @@ model Payment {
   // O mesmo pagamento nunca é gravado duas vezes, mesmo que o aviso chegue repetido
   @@unique([provider, providerPaymentId])
   @@index([orderId])
+}
+
+// Uma mudança de situação do pedido (o "histórico" que o admin e a cliente veem).
+model OrderEvent {
+  id        String      @id @default(uuid())
+  orderId   String
+  order     Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  status    OrderStatus // a situação para a qual o pedido foi
+  // Observação que a CLIENTE também vê (ex.: "Pagamento confirmado via Pix")
+  note      String?
+  // Quem fez: o admin; null = o sistema ou a própria cliente (ex.: pagamento
+  // aprovado pelo Mercado Pago, cancelamento automático, cliente cancelou)
+  actorId   String?
+  actor     User?       @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  createdAt DateTime    @default(now())
+
+  @@index([orderId, createdAt])
+  @@index([actorId])
 }
 
 // ---------------------------------------------------------------------------

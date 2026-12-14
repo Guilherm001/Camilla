@@ -7,7 +7,7 @@ import { prisma } from '../src/lib/prisma.js';
 /** Apaga todos os dados do banco de testes (chamar no beforeEach). */
 export async function resetDatabase() {
   await prisma.$executeRawUnsafe(
-    'TRUNCATE TABLE "Payment", "OrderItem", "Order", "ProductImage", "ProductVariant", "Product", "Category", "Address", "User" CASCADE',
+    'TRUNCATE TABLE "OrderEvent", "Payment", "OrderItem", "Order", "ProductImage", "ProductVariant", "Product", "Category", "Address", "User" CASCADE',
   );
 }
 

@@ -148,7 +148,17 @@ export async function syncPayment(paymentId: string): Promise<SyncResult> {
       where: { id: order.id, status: 'AWAITING_PAYMENT' },
       data: { status: 'PAID', paidAt: approvedAt ?? new Date() },
     });
-    if (count === 1) return 'paid';
+    if (count === 1) {
+      const method = data.method ? ` (${data.method})` : '';
+      await tx.orderEvent.create({
+        data: {
+          orderId: order.id,
+          status: 'PAID',
+          note: `Pagamento aprovado pelo Mercado Pago${method}.`,
+        },
+      });
+      return 'paid';
+    }
 
     const current = await tx.order.findUniqueOrThrow({
       where: { id: order.id },

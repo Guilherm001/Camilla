@@ -83,6 +83,9 @@ describe('POST /api/orders (checkout)', () => {
       shippingAddress: { street: 'Avenida Paulista', city: 'São Paulo', state: 'SP' },
     });
     expect(res.body.order.number).toBeGreaterThanOrEqual(1001);
+    expect(res.body.order.events).toEqual([
+      expect.objectContaining({ status: 'AWAITING_PAYMENT', note: 'Pedido recebido.' }),
+    ]);
     expect(res.body.order.items).toEqual([
       expect.objectContaining({
         productName: 'Anel Solitário',

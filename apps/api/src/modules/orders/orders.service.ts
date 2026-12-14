@@ -93,6 +93,7 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
           shipDistrict: address.district,
           shipCity: address.city,
           shipState: address.state,
+          events: { create: { status: 'AWAITING_PAYMENT', note: 'Pedido recebido.' } },
           items: {
             create: cart.lines.map((line) => ({
               productId: line.productId!,

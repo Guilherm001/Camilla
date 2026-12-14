@@ -61,3 +61,38 @@ export const adminOrderListQuerySchema = z.object({
   pageSize: z.coerce.number().int().min(1).max(100).catch(20),
 });
 export type AdminOrderListQuery = Partial<z.output<typeof adminOrderListQuerySchema>>;
+
+/**
+ * Para quais situações um pedido pode ir, a partir de cada uma.
+ * Entregue e Cancelado são finais. Cancelar devolve as peças ao estoque.
+ */
+export const ORDER_TRANSITIONS: Record<OrderStatus, readonly OrderStatus[]> = {
+  AWAITING_PAYMENT: ['PAID', 'CANCELED'],
+  PAID: ['PREPARING', 'CANCELED'],
+  PREPARING: ['SHIPPED', 'CANCELED'],
+  SHIPPED: ['DELIVERED'],
+  DELIVERED: [],
+  CANCELED: [],
+};
+
+export const canChangeOrderStatus = (from: OrderStatus, to: OrderStatus) =>
+  ORDER_TRANSITIONS[from].includes(to);
+
+const optionalText = (max: number, message: string) =>
+  z
+    .string()
+    .trim()
+    .max(max, message)
+    .optional()
+    .transform((value) => value || undefined);
+
+/** O que o admin envia para mudar a situação de um pedido. */
+export const updateOrderStatusSchema = z.object({
+  status: z.enum(ORDER_STATUSES, 'Situação inválida'),
+  // Observação que a cliente também vê no histórico do pedido
+  note: optionalText(500, 'Use no máximo 500 caracteres'),
+  // Só faz sentido ao marcar como "Enviado"
+  trackingCode: optionalText(50, 'Código de rastreio muito longo'),
+});
+export type UpdateOrderStatusInput = z.input<typeof updateOrderStatusSchema>;
+export type UpdateOrderStatusData = z.output<typeof updateOrderStatusSchema>;

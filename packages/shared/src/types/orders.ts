@@ -24,6 +24,14 @@ export type OrderItemView = {
   totalCents: number;
 };
 
+/** Uma mudança de situação no histórico do pedido. */
+export type OrderEventView = {
+  id: string;
+  status: OrderStatus;
+  note: string | null;
+  createdAt: string;
+};
+
 /** O pedido completo, como foi no momento da compra. */
 export type OrderDetail = Omit<OrderSummary, 'imageUrl' | 'itemCount'> & {
   subtotalCents: number;
@@ -32,6 +40,11 @@ export type OrderDetail = Omit<OrderSummary, 'imageUrl' | 'itemCount'> & {
   expiresAt: string | null;
   paidAt: string | null;
   canceledAt: string | null;
+  shippedAt: string | null;
+  deliveredAt: string | null;
+  trackingCode: string | null;
+  /** Histórico de situações, do mais antigo para o mais novo */
+  events: OrderEventView[];
   items: OrderItemView[];
   customer: { name: string; email: string; cpfMasked: string; phone: string | null };
   shippingAddress: {

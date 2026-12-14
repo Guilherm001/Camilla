@@ -2,13 +2,17 @@ import type {
   AdminOrderSummary,
   OrderDetail,
   Paginated,
+  UpdateOrderStatusData,
   adminOrderListQuerySchema,
 } from '@loja/shared';
+import { ORDER_STATUS_LABELS, canChangeOrderStatus } from '@loja/shared';
 import type { z } from 'zod';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { notFound } from '../../lib/errors.js';
+import { badRequest, conflict, notFound } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
+import { expirePreference } from '../payments/mercado-pago.js';
 import { paginate } from '../products/products.service.js';
+import { cancelInTransaction } from './orders.cancel.js';
 import {
   orderDetailSelect,
   orderSummarySelect,
@@ -70,4 +74,73 @@ export async function getOrder(number: number): Promise<OrderDetail> {
   const order = await prisma.order.findUnique({ where: { number }, select: orderDetailSelect });
   if (!order) throw notFound('Pedido não encontrado');
   return toOrderDetail(order);
+}
+
+export const ORDER_CHANGED = 'O pedido mudou enquanto você editava. Recarregue a página.';
+
+/**
+ * O admin muda a situação de um pedido (ex.: pago -> em preparação -> enviado).
+ * Só aceita as mudanças de ORDER_TRANSITIONS; cada mudança fica no histórico com
+ * quem fez. Cancelar devolve as peças ao estoque.
+ */
+export async function updateOrderStatus(
+  adminId: string,
+  number: number,
+  { status, note, trackingCode }: UpdateOrderStatusData,
+): Promise<OrderDetail> {
+  const order = await prisma.order.findUnique({
+    where: { number },
+    select: { id: true, status: true, paymentPreferenceId: true },
+  });
+  if (!order) throw notFound('Pedido não encontrado');
+
+  const from = order.status;
+  if (from === status) throw conflict(`O pedido já está como "${ORDER_STATUS_LABELS[status]}".`);
+  if (!canChangeOrderStatus(from, status)) {
+    throw conflict(
+      `Não dá para mudar de "${ORDER_STATUS_LABELS[from]}" para "${ORDER_STATUS_LABELS[status]}".`,
+    );
+  }
+  if (status === 'SHIPPED' && !trackingCode) {
+    throw badRequest('Informe o código de rastreio', {
+      trackingCode: ['Informe o código de rastreio'],
+    });
+  }
+
+  const now = new Date();
+  await prisma.$transaction(async (tx) => {
+    if (status === 'CANCELED') {
+      const done = await cancelInTransaction(tx, order.id, {
+        from,
+        note: note ?? 'Cancelado pela loja.',
+        actorId: adminId,
+      });
+      if (!done) throw conflict(ORDER_CHANGED);
+      return;
+    }
+
+    // "status: from" no WHERE: se outra pessoa (ou o webhook) mudou o pedido
+    // depois que a página foi aberta, nada é alterado
+    const { count } = await tx.order.updateMany({
+      where: { id: order.id, status: from },
+      data: {
+        status,
+        ...(status === 'PAID' && { paidAt: now }),
+        ...(status === 'SHIPPED' && { shippedAt: now, trackingCode }),
+        ...(status === 'DELIVERED' && { deliveredAt: now }),
+      },
+    });
+    if (count === 0) throw conflict(ORDER_CHANGED);
+
+    await tx.orderEvent.create({
+      data: { orderId: order.id, status, note: note ?? null, actorId: adminId },
+    });
+  });
+
+  // Pago ou cancelado: o link de pagamento deixa de valer (melhor esforço)
+  if ((status === 'PAID' || status === 'CANCELED') && order.paymentPreferenceId) {
+    await expirePreference(order.paymentPreferenceId);
+  }
+
+  return getOrder(number);
 }

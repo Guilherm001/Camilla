@@ -142,6 +142,13 @@ describe('POST /api/webhooks/mercadopago', () => {
     });
     expect(saved.status).toBe('PAID');
     expect(saved.paidAt?.toISOString()).toBe('2026-12-14T21:30:00.000Z');
+    expect(await prisma.orderEvent.findMany({ where: { orderId: order.id } })).toEqual([
+      expect.objectContaining({
+        status: 'PAID',
+        note: 'Pagamento aprovado pelo Mercado Pago (pix).',
+        actorId: null,
+      }),
+    ]);
     expect(saved.payments).toEqual([
       expect.objectContaining({
         providerPaymentId: '9001',
