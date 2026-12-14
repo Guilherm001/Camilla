@@ -187,26 +187,32 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 
 ## Front-end
 
-| Página                   | Acesso       | O que tem                                      |
-| ------------------------ | ------------ | ---------------------------------------------- |
-| `/`                      | Público      | Página inicial                                 |
-| `/entrar`                | Só deslogado | Login                                          |
-| `/cadastro`              | Só deslogado | Cadastro de cliente                            |
-| `/minha-conta`           | Logado       | Meus dados (perfil)                            |
-| `/minha-conta/enderecos` | Logado       | Endereços, com preenchimento pelo CEP (ViaCEP) |
-| `/minha-conta/seguranca` | Logado       | Trocar e-mail e senha, excluir conta           |
-| `/admin`                 | Admin        | Resumo do painel (totais)                      |
-| `/admin/produtos`        | Admin        | Produtos: busca, filtros e paginação           |
-| `/admin/produtos/novo`   | Admin        | Cadastro de produto com variações              |
-| `/admin/produtos/:id`    | Admin        | Edição, fotos (envio e ordem) e exclusão       |
-| `/admin/categorias`      | Admin        | Criar, renomear e excluir categorias           |
-| `/admin/clientes`        | Admin        | Lista de clientes (só leitura)                 |
-| `/privacidade`           | Público      | Política de privacidade (modelo — revise)      |
+| Página                   | Acesso       | O que tem                                         |
+| ------------------------ | ------------ | ------------------------------------------------- |
+| `/`                      | Público      | Início: destaque, categorias e novidades          |
+| `/produtos`              | Público      | Vitrine: busca, categorias, ordem e paginação     |
+| `/produto/:slug`         | Público      | Produto: fotos, escolha da variação, relacionados |
+| `/entrar`                | Só deslogado | Login                                             |
+| `/cadastro`              | Só deslogado | Cadastro de cliente                               |
+| `/minha-conta`           | Logado       | Meus dados (perfil)                               |
+| `/minha-conta/enderecos` | Logado       | Endereços, com preenchimento pelo CEP (ViaCEP)    |
+| `/minha-conta/seguranca` | Logado       | Trocar e-mail e senha, excluir conta              |
+| `/admin`                 | Admin        | Resumo do painel (totais)                         |
+| `/admin/produtos`        | Admin        | Produtos: busca, filtros e paginação              |
+| `/admin/produtos/novo`   | Admin        | Cadastro de produto com variações                 |
+| `/admin/produtos/:id`    | Admin        | Edição, fotos (envio e ordem) e exclusão          |
+| `/admin/categorias`      | Admin        | Criar, renomear e excluir categorias              |
+| `/admin/clientes`        | Admin        | Lista de clientes (só leitura)                    |
+| `/privacidade`           | Público      | Política de privacidade (modelo — revise)         |
 
 - **Rotas protegidas:** `RequireAuth`, `RequireAdmin` e `GuestOnly` (em `src/routes/guards.tsx`)
   redirecionam quem não pode ver a página. Isso é só conforto visual — a proteção real está na API.
 - **Sessão:** guardada no cache do TanStack Query (`useSession()`), atualizada no login/logout.
 - **Formulários:** React Hook Form validando com os mesmos schemas Zod da API (`@loja/shared`).
+- **Vitrine:** a escolha de variação (cor/modelo/tamanho) fica em
+  `src/features/catalog/variant-picker.ts`, separada da tela e testada. Opções sem estoque aparecem
+  riscadas e a página mostra "Disponível", "Últimas unidades!" ou "Esgotado" — nunca o número exato.
+  O botão "Adicionar à sacola" fica desabilitado até a etapa do carrinho.
 - **Dinheiro:** a API trabalha em centavos; o admin digita "49,90" e `src/lib/money.ts` converte
   (sem `parseFloat`, para não ter erro de arredondamento).
 - **Painel admin:** carregado sob demanda (lazy), num arquivo separado; filtros das listas ficam
@@ -219,7 +225,7 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 Os testes da API ficam em `apps/api/tests` e usam **Vitest** + **Supertest** (que faz requisições
 HTTP para a API sem precisar subir o servidor). Eles rodam num banco separado, `loja_test`,
 criado automaticamente no mesmo PostgreSQL do Docker — seus dados de desenvolvimento não são tocados.
-No front, o Vitest testa as funções delicadas, como a conversão de dinheiro (`apps/web/src/lib/*.test.ts`).
+No front, o Vitest testa as funções delicadas, como a conversão de dinheiro e a escolha de variação (`apps/web/src/lib/*.test.ts`).
 
 ```bash
 npm run db:up   # o banco precisa estar rodando

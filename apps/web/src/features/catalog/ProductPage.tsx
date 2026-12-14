@@ -1,0 +1,193 @@
+import { useState } from 'react';
+import { Link, useParams } from 'react-router';
+import type { ProductDetail } from '@loja/shared';
+import { ApiRequestError } from '../../api/client';
+import { Alert } from '../../components/ui/Alert';
+import { Button } from '../../components/ui/Button';
+import { PageTitle } from '../../components/ui/PageTitle';
+import { PageSpinner } from '../../components/ui/Spinner';
+import { NotFoundPage } from '../../routes/ErrorPages';
+import { PriceTag, discountPercent } from './components/PriceTag';
+import { ProductGallery } from './components/ProductGallery';
+import { ProductGrid } from './components/ProductGrid';
+import { VariantSelector } from './components/VariantSelector';
+import { useProduct, useProducts } from './use-catalog';
+import {
+  findSelectedVariant,
+  getOptionGroups,
+  initialSelection,
+  selectOption,
+  type Dimension,
+} from './variant-picker';
+
+/** /produto/:slug */
+export function ProductPage() {
+  const { slug = '' } = useParams();
+  const product = useProduct(slug);
+
+  if (product.isPending) return <PageSpinner />;
+  if (product.isError) {
+    if (product.error instanceof ApiRequestError && product.error.status === 404) {
+      return <NotFoundPage />;
+    }
+    return (
+      <div className="mx-auto w-full max-w-6xl px-4 py-10">
+        <Alert>Não foi possível carregar o produto. Tente novamente.</Alert>
+      </div>
+    );
+  }
+
+  // A "key" zera a foto e a variação escolhidas ao ir para outro produto
+  return <ProductView key={product.data.id} product={product.data} />;
+}
+
+function ProductView({ product }: { product: ProductDetail }) {
+  const groups = getOptionGroups(product.variants);
+  const [selection, setSelection] = useState(() => initialSelection(groups));
+  const selected = findSelectedVariant(product.variants, groups, selection);
+  const discount = discountPercent(product.priceCents, product.promoPriceCents);
+
+  function handleSelect(key: Dimension, value: string) {
+    setSelection((current) => selectOption(product.variants, current, key, value));
+  }
+
+  const missing = groups
+    .filter((group) => !selection[group.key])
+    .map((group) => group.label.toLowerCase());
+
+  return (
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-10">
+      <PageTitle title={product.name} />
+      <meta name="description" content={product.description.slice(0, 160)} />
+
+      {/* Trilha: Início › Brincos › Brinco Gota Cristal */}
+      <nav aria-label="Você está em" className="mb-4 text-sm text-stone-500">
+        <ol className="flex flex-wrap items-center gap-1">
+          <li>
+            <Link to="/" className="hover:text-brand-700">
+              Início
+            </Link>
+          </li>
+          <li aria-hidden="true">›</li>
+          <li>
+            <Link
+              to={`/produtos?categoria=${product.category.slug}`}
+              className="hover:text-brand-700"
+            >
+              {product.category.name}
+            </Link>
+          </li>
+          <li aria-hidden="true">›</li>
+          <li aria-current="page" className="truncate text-stone-700">
+            {product.name}
+          </li>
+        </ol>
+      </nav>
+
+      <div className="grid gap-8 md:grid-cols-2 md:gap-12">
+        <ProductGallery images={product.images} name={product.name} />
+
+        <div className="flex flex-col">
+          <h1 className="text-2xl font-bold text-stone-900 sm:text-3xl">{product.name}</h1>
+
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <PriceTag
+              priceCents={product.priceCents}
+              promoPriceCents={product.promoPriceCents}
+              size="lg"
+            />
+            {discount !== null && (
+              <span className="rounded-full bg-brand-600 px-3 py-1 text-sm font-semibold text-white">
+                -{discount}%
+              </span>
+            )}
+          </div>
+
+          {!product.inStock ? (
+            <div className="mt-6">
+              <Alert variant="info">Este produto está esgotado no momento.</Alert>
+            </div>
+          ) : (
+            <>
+              {groups.length > 0 && (
+                <div className="mt-6">
+                  <VariantSelector
+                    variants={product.variants}
+                    groups={groups}
+                    selection={selection}
+                    onSelect={handleSelect}
+                  />
+                </div>
+              )}
+
+              <div className="mt-6 flex flex-col gap-3">
+                <StockStatus selected={selected} missing={missing} />
+                {/* O carrinho chega na próxima etapa: ele vai usar selected.id (a variação) */}
+                <Button disabled className="w-full sm:w-auto">
+                  Adicionar à sacola
+                </Button>
+                <p className="text-xs text-stone-500">
+                  As compras pelo site chegam em breve. Por enquanto, a vitrine é só para conhecer
+                  as peças.
+                </p>
+              </div>
+            </>
+          )}
+
+          <section className="mt-8 border-t border-brand-100 pt-6">
+            <h2 className="font-bold text-stone-900">Descrição</h2>
+            {/* whitespace-pre-line: respeita as quebras de linha que o admin digitou */}
+            <p className="mt-2 whitespace-pre-line text-stone-700">{product.description}</p>
+          </section>
+        </div>
+      </div>
+
+      <RelatedProducts product={product} />
+    </div>
+  );
+}
+
+function StockStatus({
+  selected,
+  missing,
+}: {
+  selected: ProductDetail['variants'][number] | null;
+  missing: string[];
+}) {
+  // aria-live: o leitor de tela anuncia a mudança quando a pessoa escolhe outra opção
+  let content;
+  if (!selected) {
+    content = (
+      <span className="text-stone-600">
+        Escolha {missing.join(' e ')} para ver a disponibilidade.
+      </span>
+    );
+  } else if (!selected.inStock) {
+    content = <span className="font-semibold text-red-700">Esgotado nesta opção</span>;
+  } else if (selected.lowStock) {
+    content = <span className="font-semibold text-amber-700">Últimas unidades!</span>;
+  } else {
+    content = <span className="font-semibold text-emerald-700">Disponível</span>;
+  }
+  return (
+    <p className="text-sm" aria-live="polite">
+      {content}
+    </p>
+  );
+}
+
+/** Outros produtos da mesma categoria. */
+function RelatedProducts({ product }: { product: ProductDetail }) {
+  const related = useProducts({ category: product.category.slug, pageSize: 5 });
+  const items = related.data?.items.filter((p) => p.id !== product.id).slice(0, 4) ?? [];
+  if (items.length === 0) return null;
+
+  return (
+    <section className="mt-12 border-t border-brand-100 pt-8">
+      <h2 className="text-xl font-bold text-stone-900">Você também pode gostar</h2>
+      <div className="mt-4">
+        <ProductGrid products={items} />
+      </div>
+    </section>
+  );
+}

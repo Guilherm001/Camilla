@@ -13,7 +13,10 @@ export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = () => setMenuOpen(false);
 
-  const items: NavItem[] = [{ to: '/', label: 'Início' }];
+  const items: NavItem[] = [
+    { to: '/', label: 'Início' },
+    { to: '/produtos', label: 'Produtos' },
+  ];
   if (user) items.push({ to: '/minha-conta', label: 'Minha conta' });
   if (isAdmin) items.push({ to: '/admin', label: 'Painel admin' });
 
