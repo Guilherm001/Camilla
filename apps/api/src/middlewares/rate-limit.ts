@@ -33,3 +33,9 @@ export const orderRateLimit = rateLimit({
   limit: 10,
   keyGenerator: (req) => req.user!.id, // a rota exige login, então sempre há usuário
 });
+
+/**
+ * Sacola: rota pública que consulta o banco. O limite é folgado (cada mudança na
+ * sacola faz uma consulta), mas impede que um robô a chame sem parar.
+ */
+export const cartRateLimit = rateLimit({ ...common, limit: 300 });

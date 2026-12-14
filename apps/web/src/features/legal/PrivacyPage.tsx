@@ -23,6 +23,11 @@ export function PrivacyPage() {
               <strong>Se você quiser, no seu perfil:</strong> CPF, data de nascimento e endereços de
               entrega.
             </li>
+            <li>
+              <strong>Ao fazer um pedido:</strong> o CPF (obrigatório para a nota fiscal), o
+              endereço de entrega e os produtos comprados. O pedido guarda uma cópia desses dados
+              como estavam no momento da compra.
+            </li>
           </ul>
         </section>
 
@@ -44,6 +49,10 @@ export function PrivacyPage() {
             Usamos apenas um cookie essencial, que mantém você conectada à sua conta. Não usamos
             cookies de rastreamento ou de anúncios.
           </p>
+          <p className="mt-2">
+            A sua sacola fica guardada no próprio navegador (armazenamento local), para não se
+            perder se você fechar a página. Ela contém só os produtos e as quantidades escolhidas.
+          </p>
         </section>
 
         <section>
@@ -52,6 +61,11 @@ export function PrivacyPage() {
             Você pode ver e corrigir seus dados a qualquer momento em “Minha conta”. Em “Minha conta
             › Segurança” você também pode excluir sua conta: seus dados pessoais e endereços são
             apagados na hora.
+          </p>
+          <p className="mt-2">
+            Os pedidos já feitos são uma exceção: eles continuam registrados, com o nome, o CPF e o
+            endereço da compra, pelo prazo exigido pela legislação fiscal (em geral, 5 anos). Isso é
+            permitido pela LGPD para o cumprimento de obrigação legal.
           </p>
         </section>
       </div>

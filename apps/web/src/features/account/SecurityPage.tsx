@@ -155,6 +155,10 @@ function DeleteAccountSection() {
         Seus dados pessoais e endereços serão apagados e você não conseguirá mais entrar com esta
         conta. Esta ação não pode ser desfeita.
       </p>
+      <p className="mt-2 text-sm text-stone-600">
+        Os pedidos já feitos continuam registrados (com nome, CPF e endereço da compra), porque a
+        lei exige que a loja guarde os documentos fiscais.
+      </p>
 
       <form onSubmit={onSubmit} noValidate className="mt-5 flex flex-col gap-4">
         {errors.root?.server && <Alert>{errors.root.server.message}</Alert>}

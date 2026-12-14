@@ -2,8 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, Navigate, useNavigate } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { cpfSchema, MAX_ADDRESSES, type Address, type CartQuote } from '@loja/shared';
-import { ApiRequestError } from '../../api/client';
+import { MAX_ADDRESSES, type Address, type CartQuote } from '@loja/shared';
 import { Alert } from '../../components/ui/Alert';
 import { Button, ButtonLink } from '../../components/ui/Button';
 import { PageTitle } from '../../components/ui/PageTitle';
@@ -18,6 +17,7 @@ import { useSession } from '../auth/use-session';
 import { CartSummary } from '../cart/components/CartSummary';
 import { cartActions, useCartItems, useCartQuote } from '../cart/use-cart';
 import { useCreateOrder } from '../orders/use-orders';
+import { checkCpf, describeCheckoutError, pickAddress } from './checkout-rules';
 
 /**
  * /finalizar — só para quem está logado.
@@ -56,8 +56,7 @@ export function CheckoutPage() {
 
   const cart = quote.data;
   const list = addresses.data;
-  const address =
-    list.find((a) => a.id === chosenAddressId) ?? list.find((a) => a.isDefault) ?? list[0];
+  const address = pickAddress(list, chosenAddressId);
   const needsCpf = !user?.cpf;
   const showAddressForm = addingAddress || list.length === 0;
   // Enquanto uma sacola nova está sendo conferida, ou se tem problema, não dá para confirmar.
@@ -70,12 +69,12 @@ export function CheckoutPage() {
 
     let cpfDigits: string | undefined;
     if (needsCpf) {
-      const parsed = cpfSchema.safeParse(cpf);
-      if (!parsed.success) {
-        setCpfError(cpf.trim() ? 'CPF inválido' : 'Informe seu CPF para emitirmos a nota fiscal');
+      const checked = checkCpf(cpf);
+      if ('error' in checked) {
+        setCpfError(checked.error);
         return;
       }
-      cpfDigits = parsed.data;
+      cpfDigits = checked.cpf;
     }
     if (!address) {
       setError('Escolha o endereço de entrega.');
@@ -95,20 +94,11 @@ export function CheckoutPage() {
       cartActions.clear();
       navigate(`/pedido-confirmado/${order.number}`, { replace: true });
     } catch (err) {
-      if (!(err instanceof ApiRequestError)) {
-        setError('Algo deu errado. Tente novamente.');
-        return;
-      }
-      if (err.fields?.cpf) setCpfError(err.fields.cpf[0]);
-      else if (err.fields?.addressId) {
-        setError(err.fields.addressId[0]);
-        void addresses.refetch();
-      } else setError(err.message);
-
-      // Preço ou estoque mudou: confere a sacola de novo para mostrar os valores atuais
-      if (err.status === 409 && !err.fields) {
-        void queryClient.invalidateQueries({ queryKey: ['cart', 'quote'] });
-      }
+      const view = describeCheckoutError(err);
+      setCpfError(view.cpfError);
+      setError(view.message);
+      if (view.refreshAddresses) void addresses.refetch();
+      if (view.refreshCart) void queryClient.invalidateQueries({ queryKey: ['cart', 'quote'] });
     }
   }
 

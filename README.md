@@ -309,29 +309,41 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 
 ## Segurança e LGPD
 
-| Risco                             | Como o projeto se protege                                                                                         |
-| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Vazamento de senha                | Hash argon2id; o `passwordHash` nunca é nem buscado nas consultas que vão para o front (`select` fixo)            |
-| Força bruta no login              | Limite de tentativas por IP; mensagem igual para e-mail inexistente e senha errada; tempo de resposta igual       |
-| Roubo de sessão por XSS           | JWT em cookie `httpOnly` (o JavaScript não lê); React escapa todo texto; nenhum `innerHTML`                       |
-| CSRF (outro site agindo por você) | Cookie `SameSite=Lax` + a API recusa alterações com `Origin` diferente do site                                    |
-| Acesso indevido                   | `requireAuth`/`requireRole` conferem usuário e perfil no banco a cada pedido; `/api/admin` protegido num lugar só |
-| Dados de outra pessoa             | O id do usuário vem sempre da sessão, nunca do corpo do pedido                                                    |
-| Dados inválidos ou extras         | Tudo validado com Zod no back-end; campos desconhecidos (como `role`) são descartados                             |
-| Upload malicioso                  | Conteúdo real conferido com sharp, convertido para WebP, nome aleatório, sem metadados (GPS)                      |
-| Cache de dados pessoais           | `Cache-Control: no-store` em `/api/auth`, `/api/me` e `/api/admin`                                                |
-| Cabeçalhos HTTP                   | helmet (CSP, `nosniff`, sem `X-Powered-By` etc.)                                                                  |
-| Segredos                          | Só em variáveis de ambiente, validadas ao iniciar; em produção, o segredo de exemplo é recusado                   |
+| Risco                             | Como o projeto se protege                                                                                                   |
+| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Vazamento de senha                | Hash argon2id; o `passwordHash` nunca é nem buscado nas consultas que vão para o front (`select` fixo)                      |
+| Força bruta no login              | Limite de tentativas por IP; mensagem igual para e-mail inexistente e senha errada; tempo de resposta igual                 |
+| Roubo de sessão por XSS           | JWT em cookie `httpOnly` (o JavaScript não lê); React escapa todo texto; nenhum `innerHTML`                                 |
+| CSRF (outro site agindo por você) | Cookie `SameSite=Lax` + a API recusa alterações com `Origin` diferente do site                                              |
+| Acesso indevido                   | `requireAuth`/`requireRole` conferem usuário e perfil no banco a cada pedido; `/api/admin` protegido num lugar só           |
+| Dados de outra pessoa             | O id do usuário vem sempre da sessão, nunca do corpo do pedido                                                              |
+| Dados inválidos ou extras         | Tudo validado com Zod no back-end; campos desconhecidos (como `role`) são descartados                                       |
+| Upload malicioso                  | Conteúdo real conferido com sharp, convertido para WebP, nome aleatório, sem metadados (GPS)                                |
+| Preço adulterado no navegador     | O front nunca envia preço: a API busca tudo no banco e recusa o pedido se o total for diferente do que o cliente viu        |
+| Vender a mesma peça duas vezes    | Baixa de estoque com `UPDATE ... WHERE stock >= quantidade` dentro da transação do pedido (testado com compras simultâneas) |
+| Abuso de rotas públicas           | Limites: sacola 300 consultas e pedidos 10 por 15 minutos (pedidos contados por cliente, não por IP)                        |
+| Cache de dados pessoais           | `Cache-Control: no-store` em `/api/auth`, `/api/me`, `/api/orders` e `/api/admin`                                           |
+| Cabeçalhos HTTP                   | helmet (CSP, `nosniff`, sem `X-Powered-By` etc.)                                                                            |
+| Segredos                          | Só em variáveis de ambiente, validadas ao iniciar; em produção, o segredo de exemplo é recusado                             |
 
 **LGPD:** o cadastro pede só nome, e-mail, senha e celular; CPF e nascimento são opcionais. O
 cliente vê, corrige e exclui os próprios dados em "Minha conta". O admin vê os clientes só para
 consulta, com CPF mascarado e sem endereço completo. A vitrine nunca mostra o estoque exato.
 
-**Pendência conhecida:** o `npm audit` aponta uma falha no pacote `effect`, usado apenas pela
-ferramenta de linha de comando do Prisma (`prisma migrate`, `prisma generate`). Ela não roda
-dentro da API nem recebe dados dos visitantes, então não é explorável aqui. Será resolvida ao
-atualizar o Prisma quando ele adotar a versão corrigida (forçar com `npm audit fix --force`
-voltaria o Prisma para a versão 6, quebrando o projeto).
+O CPF passa a ser obrigatório só na hora da compra (para a nota fiscal). Cada pedido guarda uma
+cópia do nome, CPF e endereço; ao excluir a conta, o cadastro é apagado, mas os pedidos ficam
+registrados pelo prazo da legislação fiscal (base legal: cumprimento de obrigação legal). A tela de
+exclusão de conta e a política de privacidade avisam isso.
+
+**Pendências conhecidas:**
+
+- Pedidos "Aguardando pagamento" seguram o estoque sem prazo. Na etapa de pagamento, pedidos não
+  pagos serão cancelados automaticamente e o estoque devolvido.
+- O `npm audit` aponta uma falha no pacote `effect`, usado apenas pela ferramenta de linha de
+  comando do Prisma (`prisma migrate`, `prisma generate`). Ela não roda dentro da API nem recebe
+  dados dos visitantes, então não é explorável aqui. Será resolvida ao atualizar o Prisma quando
+  ele adotar a versão corrigida (forçar com `npm audit fix --force` voltaria o Prisma para a
+  versão 6, quebrando o projeto).
 
 ## Colocando em produção (checklist)
 
@@ -345,13 +357,20 @@ voltaria o Prisma para a versão 6, quebrando o projeto).
       persistente — em muitas hospedagens o disco é apagado a cada deploy
 - [ ] Servir o front (`apps/web/dist`) com HTTPS e encaminhar `/api` e `/uploads` para a API
 - [ ] Revisar a política de privacidade (`/privacidade`), que é um modelo
+- [ ] Conferir o frete provisório (R$ 15,00, grátis a partir de R$ 199,00) em
+      `packages/shared/src/schemas/cart.ts`, até a etapa de frete
 
 ## Testes
 
 Os testes da API ficam em `apps/api/tests` e usam **Vitest** + **Supertest** (que faz requisições
 HTTP para a API sem precisar subir o servidor). Eles rodam num banco separado, `loja_test`,
 criado automaticamente no mesmo PostgreSQL do Docker — seus dados de desenvolvimento não são tocados.
-No front, o Vitest testa as funções delicadas, como a conversão de dinheiro e a escolha de variação (arquivos `*.test.ts` em `apps/web/src`).
+No front, o Vitest testa as funções delicadas: conversão de dinheiro, escolha de variação, regras
+da sacola e do checkout (arquivos `*.test.ts` em `apps/web/src`).
+
+Alguns testes importantes: compras simultâneas da última unidade (só uma passa e o estoque nunca
+fica negativo), pedido recusado quando o preço muda, cliente sem acesso ao pedido de outra pessoa
+e CPF sempre mascarado no painel.
 
 ```bash
 npm run db:up   # o banco precisa estar rodando
