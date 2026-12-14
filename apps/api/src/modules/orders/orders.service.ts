@@ -8,6 +8,7 @@ import type {
 import type { z } from 'zod';
 import { Prisma } from '../../generated/prisma/client.js';
 import { badRequest, conflict, notFound } from '../../lib/errors.js';
+import { env } from '../../config/env.js';
 import { prisma } from '../../lib/prisma.js';
 import { priceCart } from '../cart/cart.service.js';
 import { paginate } from '../products/products.service.js';
@@ -77,6 +78,7 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
       const order = await tx.order.create({
         data: {
           userId,
+          expiresAt: new Date(Date.now() + env.ORDER_PAYMENT_WINDOW_HOURS * 60 * 60 * 1000),
           subtotalCents: cart.subtotalCents,
           shippingCents: cart.shippingCents,
           totalCents: cart.totalCents,

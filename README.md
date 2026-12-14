@@ -118,6 +118,12 @@ O schema fica em [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma
   removida ou a conta for excluída, o pedido continua mostrando exatamente o que foi comprado.
 - Status do pedido: `AWAITING_PAYMENT` (aguardando pagamento) → `PAID` → `PREPARING` →
   `SHIPPED` → `DELIVERED`, ou `CANCELED`.
+- Cada pedido tem um **prazo para pagar** (`expiresAt`, 24 horas por padrão, configurável em
+  `ORDER_PAYMENT_WINDOW_HOURS`). Também guarda quando foi pago (`paidAt`) ou cancelado
+  (`canceledAt`).
+- **Payment** (pagamento) pertence a um **Order**: cada tentativa de pagamento no Mercado Pago
+  vira um registro (um cartão recusado e depois um Pix aprovado são dois). O número do pagamento
+  no Mercado Pago é único, então um aviso repetido nunca grava o mesmo pagamento duas vezes.
 - Produto que já foi vendido **não pode ser excluído** (só desativado), para o histórico de
   vendas não perder a referência.
 

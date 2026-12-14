@@ -174,11 +174,19 @@ model Order {
   shipCity       String
   shipState      String      @db.Char(2)
   items          OrderItem[]
+  payments       Payment[]
+  // Prazo para pagar: depois dele, o pedido não pago é cancelado e o estoque volta.
+  // null = sem prazo (pedidos criados antes da etapa de pagamento)
+  expiresAt      DateTime?
+  paidAt         DateTime?
+  canceledAt     DateTime?
   createdAt      DateTime    @default(now())
   updatedAt      DateTime    @updatedAt
 
   @@index([userId, createdAt])
   @@index([status, createdAt])
+  // Para achar rápido os pedidos vencidos (status = AWAITING_PAYMENT e expiresAt < agora)
+  @@index([status, expiresAt])
 }
 
 model OrderItem {
@@ -206,8 +214,44 @@ model OrderItem {
   @@index([variantId])
 }
 
+enum PaymentProvider {
+  MERCADO_PAGO
+}
+
+// Situação do pagamento (traduzida a partir da situação que o Mercado Pago informa)
+enum PaymentStatus {
+  PENDING // esperando: Pix gerado e não pago, cartão em análise
+  APPROVED
+  REJECTED
+  CANCELED
+  REFUNDED // devolvido à cliente
+  CHARGED_BACK // contestado no cartão (chargeback)
+}
+
+// Cada tentativa de pagamento de um pedido (a cliente pode tentar um cartão, ser
+// recusada e depois pagar com Pix: são dois registros). Os dados vêm SEMPRE da
+// consulta à API do Mercado Pago, nunca direto do aviso (webhook) recebido.
+model Payment {
+  id                String          @id @default(uuid())
+  orderId           String
+  order             Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  provider          PaymentProvider @default(MERCADO_PAGO)
+  // Número do pagamento no Mercado Pago (para conferir lá e para o atendimento)
+  providerPaymentId String
+  status            PaymentStatus
+  statusDetail      String? // motivo detalhado, ex.: "cc_rejected_insufficient_amount"
+  method            String? // "pix", "credit_card", "debit_card"...
+  amountCents       Int
+  approvedAt        DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  // O mesmo pagamento nunca é gravado duas vezes, mesmo que o aviso chegue repetido
+  @@unique([provider, providerPaymentId])
+  @@index([orderId])
+}
+
 // ---------------------------------------------------------------------------
 // Próximas etapas (ainda não implementadas) — entram como novas migrations:
-// Payment (Pix/cartão), Coupon, Review, e peso/dimensões no Product para o
-// cálculo de frete.
+// Coupon, Review, e peso/dimensões no Product para o cálculo de frete.
 // ---------------------------------------------------------------------------

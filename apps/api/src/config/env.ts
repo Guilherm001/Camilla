@@ -18,6 +18,9 @@ export const envSchema = z
     // Sem isso, atrás de um proxy todo mundo pareceria ter o mesmo IP, e o limite
     // de tentativas de login valeria para todos os visitantes juntos.
     TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+    // Prazo (em horas) para a cliente pagar o pedido. Depois dele, o pedido não pago
+    // é cancelado e as peças voltam ao estoque. Entre 1 hora e 7 dias.
+    ORDER_PAYMENT_WINDOW_HOURS: z.coerce.number().int().min(1).max(168).default(24),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;

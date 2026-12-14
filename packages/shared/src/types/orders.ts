@@ -28,6 +28,10 @@ export type OrderItemView = {
 export type OrderDetail = Omit<OrderSummary, 'imageUrl' | 'itemCount'> & {
   subtotalCents: number;
   shippingCents: number;
+  /** Até quando dá para pagar (ISO 8601). null em pedidos antigos, sem prazo. */
+  expiresAt: string | null;
+  paidAt: string | null;
+  canceledAt: string | null;
   items: OrderItemView[];
   customer: { name: string; email: string; cpfMasked: string; phone: string | null };
   shippingAddress: {

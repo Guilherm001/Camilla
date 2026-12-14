@@ -97,6 +97,14 @@ describe('POST /api/orders (checkout)', () => {
     // A resposta não traz o CPF inteiro
     expect(JSON.stringify(res.body)).not.toContain(VALID_CPF);
 
+    // Prazo para pagar: 24 horas a partir da criação
+    const { createdAt, expiresAt, paidAt } = res.body.order;
+    expect(new Date(expiresAt).getTime() - new Date(createdAt).getTime()).toBeCloseTo(
+      24 * 60 * 60 * 1000,
+      -4, // tolerância de alguns segundos
+    );
+    expect(paidAt).toBeNull();
+
     expect(await stockOf(dourado)).toBe(3);
     const saved = await prisma.user.findUniqueOrThrow({ where: { id: user.id } });
     expect(saved.cpf).toBe(VALID_CPF);
