@@ -32,6 +32,10 @@ export function PrivacyPage() {
             Para manter sua conta, entregar seus pedidos, emitir documentos fiscais e falar com você
             sobre suas compras. Não vendemos nem compartilhamos seus dados para publicidade.
           </p>
+          <p className="mt-2">
+            Ao digitar um CEP, consultamos o serviço público ViaCEP para preencher o endereço
+            automaticamente. Só o CEP é enviado — nenhum outro dado seu.
+          </p>
         </section>
 
         <section>
@@ -45,8 +49,9 @@ export function PrivacyPage() {
         <section>
           <h2 className="text-lg font-bold text-stone-900">Seus direitos</h2>
           <p className="mt-2">
-            Você pode ver e corrigir seus dados a qualquer momento em “Minha conta”, e também pode
-            pedir a exclusão da sua conta.
+            Você pode ver e corrigir seus dados a qualquer momento em “Minha conta”. Em “Minha conta
+            › Segurança” você também pode excluir sua conta: seus dados pessoais e endereços são
+            apagados na hora.
           </p>
         </section>
       </div>

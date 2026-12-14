@@ -35,7 +35,7 @@ export function Header() {
         {/* Menu do computador (md = telas a partir de 768px) */}
         <nav className="hidden items-center gap-1 md:flex" aria-label="Menu principal">
           {items.map((item) => (
-            <NavLink key={item.to} to={item.to} end className={linkClass}>
+            <NavLink key={item.to} to={item.to} end={item.to === '/'} className={linkClass}>
               {item.label}
             </NavLink>
           ))}
@@ -87,7 +87,7 @@ export function Header() {
               <li key={item.to}>
                 <NavLink
                   to={item.to}
-                  end
+                  end={item.to === '/'}
                   onClick={closeMenu}
                   className={({ isActive }) =>
                     `block rounded-xl px-4 py-3 text-base font-semibold ${

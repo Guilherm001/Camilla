@@ -1,7 +1,6 @@
 import type { Request, Response } from 'express';
 import type { LoginInput, RegisterData } from '@loja/shared';
-import { signSessionToken } from '../../lib/jwt.js';
-import { clearSessionCookie, setSessionCookie } from '../../lib/session-cookie.js';
+import { clearSessionCookie, startSession } from '../../lib/session-cookie.js';
 import * as authService from './auth.service.js';
 
 // O "controller" traduz HTTP <-> service: lê o que precisa do req,
@@ -9,13 +8,13 @@ import * as authService from './auth.service.js';
 
 export async function register(req: Request, res: Response) {
   const user = await authService.register(req.body as RegisterData);
-  setSessionCookie(res, await signSessionToken(user.id)); // já entra logado após o cadastro
+  await startSession(res, user.id); // já entra logado após o cadastro
   res.status(201).json({ user });
 }
 
 export async function login(req: Request, res: Response) {
   const user = await authService.login(req.body as LoginInput);
-  setSessionCookie(res, await signSessionToken(user.id));
+  await startSession(res, user.id);
   res.json({ user });
 }
 

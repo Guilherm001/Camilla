@@ -1,6 +1,9 @@
 import { createBrowserRouter } from 'react-router';
 import { RootLayout } from '../components/layout/RootLayout';
-import { AccountPage } from '../features/account/AccountPage';
+import { AccountLayout } from '../features/account/AccountLayout';
+import { AddressesPage } from '../features/account/AddressesPage';
+import { ProfilePage } from '../features/account/ProfilePage';
+import { SecurityPage } from '../features/account/SecurityPage';
 import { AdminHomePage } from '../features/admin/AdminHomePage';
 import { LoginPage } from '../features/auth/LoginPage';
 import { RegisterPage } from '../features/auth/RegisterPage';
@@ -31,7 +34,17 @@ export const router = createBrowserRouter([
       // Só para quem está logado
       {
         element: <RequireAuth />,
-        children: [{ path: 'minha-conta', element: <AccountPage /> }],
+        children: [
+          {
+            path: 'minha-conta',
+            element: <AccountLayout />,
+            children: [
+              { index: true, element: <ProfilePage /> },
+              { path: 'enderecos', element: <AddressesPage /> },
+              { path: 'seguranca', element: <SecurityPage /> },
+            ],
+          },
+        ],
       },
 
       // Só para admins

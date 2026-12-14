@@ -5,22 +5,25 @@ import { verifySessionToken } from '../lib/jwt.js';
 import { prisma } from '../lib/prisma.js';
 import { SESSION_COOKIE } from '../lib/session-cookie.js';
 
+const SESSION_EXPIRED = 'Sessão inválida ou expirada. Faça login novamente.';
+
 /** Exige um usuário logado. Preenche `req.user` com { id, role }. */
 export async function requireAuth(req: Request, _res: Response, next: NextFunction) {
   const token: unknown = req.cookies?.[SESSION_COOKIE];
   if (typeof token !== 'string') throw unauthorized();
 
-  const userId = await verifySessionToken(token);
-  if (!userId) throw unauthorized('Sessão inválida ou expirada. Faça login novamente.');
+  const claims = await verifySessionToken(token);
+  if (!claims) throw unauthorized(SESSION_EXPIRED);
 
-  // Confere no banco: a conta pode ter sido excluída depois que o token foi emitido.
+  // Confere no banco: a conta pode ter sido excluída, ou a senha trocada
+  // (versão de sessão diferente), depois que o token foi emitido.
   const user = await prisma.user.findFirst({
-    where: { id: userId, deletedAt: null },
-    select: { id: true, role: true },
+    where: { id: claims.userId, deletedAt: null },
+    select: { id: true, role: true, sessionVersion: true },
   });
-  if (!user) throw unauthorized('Sessão inválida ou expirada. Faça login novamente.');
+  if (!user || user.sessionVersion !== claims.version) throw unauthorized(SESSION_EXPIRED);
 
-  req.user = user;
+  req.user = { id: user.id, role: user.role };
   next();
 }
 

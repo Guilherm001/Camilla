@@ -105,23 +105,47 @@ Todas as respostas de erro têm o formato `{ "error": { "message": "...", "field
 **Como funciona a sessão:** no login, a API devolve um JWT dentro de um cookie `httpOnly`
 (o JavaScript da página não consegue lê-lo, o que protege contra roubo por XSS) com
 `SameSite=Lax` (não é enviado em requisições vindas de outros sites, o que protege contra CSRF).
-O token guarda só o id do usuário; o perfil (`CUSTOMER`/`ADMIN`) é conferido no banco a cada
-requisição pelos middlewares `requireAuth` e `requireRole`.
+O token guarda só o id do usuário e uma "versão de sessão"; o perfil (`CUSTOMER`/`ADMIN`) e
+a versão são conferidos no banco a cada requisição pelos middlewares `requireAuth` e
+`requireRole`. Ao trocar a senha ou excluir a conta, a versão muda e **todos os tokens antigos
+deixam de valer** (em qualquer aparelho).
 
 **Segurança no login:** senhas com hash argon2id; mensagem de erro igual para e-mail
 inexistente e senha errada; no máximo 10 tentativas erradas de login (e 10 cadastros)
 a cada 15 minutos por IP.
 
+### Minha conta (todas exigem login)
+
+| Método | Rota                    | O que faz                                                |
+| ------ | ----------------------- | -------------------------------------------------------- |
+| PATCH  | `/api/me`               | Atualiza nome, celular, CPF e data de nascimento         |
+| PATCH  | `/api/me/email`         | Troca o e-mail (pede a senha atual)                      |
+| PATCH  | `/api/me/password`      | Troca a senha (pede a atual) e derruba as outras sessões |
+| DELETE | `/api/me`               | Exclui a conta (pede a senha atual) — LGPD               |
+| GET    | `/api/me/addresses`     | Lista os endereços (o padrão primeiro)                   |
+| POST   | `/api/me/addresses`     | Cria um endereço (máx. 10; o primeiro vira padrão)       |
+| PUT    | `/api/me/addresses/:id` | Edita um endereço                                        |
+| DELETE | `/api/me/addresses/:id` | Apaga um endereço (se era o padrão, outro assume)        |
+
+O id do usuário sempre vem da sessão, nunca do corpo da requisição: ninguém consegue alterar
+dados de outra pessoa. Endereço de outra pessoa responde `404`, como se não existisse.
+
+**Exclusão de conta:** os dados pessoais são apagados ou anonimizados (nome vira
+"Conta excluída", e-mail aleatório, CPF/celular/nascimento removidos, endereços apagados).
+A linha do usuário continua existindo para que pedidos futuros não fiquem sem dono.
+
 ## Front-end
 
-| Página         | Acesso       | O que tem                                 |
-| -------------- | ------------ | ----------------------------------------- |
-| `/`            | Público      | Página inicial                            |
-| `/entrar`      | Só deslogado | Login                                     |
-| `/cadastro`    | Só deslogado | Cadastro de cliente                       |
-| `/minha-conta` | Logado       | Dados do cliente                          |
-| `/admin`       | Admin        | Painel administrativo                     |
-| `/privacidade` | Público      | Política de privacidade (modelo — revise) |
+| Página                   | Acesso       | O que tem                                      |
+| ------------------------ | ------------ | ---------------------------------------------- |
+| `/`                      | Público      | Página inicial                                 |
+| `/entrar`                | Só deslogado | Login                                          |
+| `/cadastro`              | Só deslogado | Cadastro de cliente                            |
+| `/minha-conta`           | Logado       | Meus dados (perfil)                            |
+| `/minha-conta/enderecos` | Logado       | Endereços, com preenchimento pelo CEP (ViaCEP) |
+| `/minha-conta/seguranca` | Logado       | Trocar e-mail e senha, excluir conta           |
+| `/admin`                 | Admin        | Painel administrativo                          |
+| `/privacidade`           | Público      | Política de privacidade (modelo — revise)      |
 
 - **Rotas protegidas:** `RequireAuth`, `RequireAdmin` e `GuestOnly` (em `src/routes/guards.tsx`)
   redirecionam quem não pode ver a página. Isso é só conforto visual — a proteção real está na API.

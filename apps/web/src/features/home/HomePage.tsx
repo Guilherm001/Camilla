@@ -1,3 +1,5 @@
+import { useLocation } from 'react-router';
+import { Alert } from '../../components/ui/Alert';
 import { ButtonLink } from '../../components/ui/Button';
 import { HeartIcon, ShieldIcon, SparkleIcon } from '../../components/ui/icons';
 import { PageTitle } from '../../components/ui/PageTitle';
@@ -23,10 +25,19 @@ const highlights = [
 
 export function HomePage() {
   const { user } = useSession();
+  const location = useLocation();
+  const accountDeleted = (location.state as { accountDeleted?: boolean } | null)?.accountDeleted;
 
   return (
     <>
       <PageTitle />
+      {accountDeleted && (
+        <div className="mx-auto w-full max-w-6xl px-4 pt-6">
+          <Alert variant="success">
+            Sua conta foi excluída e seus dados pessoais foram apagados. Sentiremos sua falta!
+          </Alert>
+        </div>
+      )}
       {/* Destaque principal */}
       <section className="bg-linear-to-b from-brand-50 via-brand-50 to-white">
         <div className="mx-auto flex max-w-6xl flex-col items-center px-4 py-16 text-center sm:py-24">

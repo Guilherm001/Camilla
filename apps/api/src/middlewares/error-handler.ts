@@ -26,7 +26,7 @@ export function errorHandler(err: unknown, _req: Request, res: Response, _next: 
   }
 
   if (err instanceof AppError) {
-    return send(res, err.status, { message: err.message });
+    return send(res, err.status, { message: err.message, fields: err.fields });
   }
 
   // JSON mal formado ou corpo grande demais (erros do express.json)

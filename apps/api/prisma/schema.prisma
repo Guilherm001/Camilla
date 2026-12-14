@@ -20,20 +20,23 @@ enum Role {
 }
 
 model User {
-  id           String    @id @default(uuid())
-  name         String
-  email        String    @unique
-  passwordHash String
-  role         Role      @default(CUSTOMER)
-  phone        String? // só dígitos, com DDD
-  cpf          String?   @unique // só dígitos; obrigatório apenas no checkout (etapa futura)
-  birthDate    DateTime? @db.Date
+  id             String    @id @default(uuid())
+  name           String
+  email          String    @unique
+  passwordHash   String
+  role           Role      @default(CUSTOMER)
+  phone          String? // só dígitos, com DDD
+  cpf            String?   @unique // só dígitos; obrigatório apenas no checkout (etapa futura)
+  birthDate      DateTime? @db.Date
   // Quando o cliente exclui a conta, os dados pessoais são apagados/anonimizados
   // e esta data é preenchida. A linha continua existindo para os pedidos futuros.
-  deletedAt    DateTime?
-  addresses    Address[]
-  createdAt    DateTime  @default(now())
-  updatedAt    DateTime  @updatedAt
+  deletedAt      DateTime?
+  // Vai dentro do token de sessão. Ao trocar a senha (ou excluir a conta) o número
+  // aumenta, e todos os tokens antigos — em qualquer aparelho — deixam de valer.
+  sessionVersion Int       @default(0)
+  addresses      Address[]
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
 }
 
 model Address {
