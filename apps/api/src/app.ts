@@ -5,6 +5,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
+import { noStore, sameOriginOnly } from './middlewares/security.js';
 import { accountRouter } from './modules/account/account.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
@@ -12,6 +13,10 @@ import { publicCategoriesRouter } from './modules/categories/categories.routes.j
 import { publicProductsRouter } from './modules/products/products.routes.js';
 
 export const app = express();
+
+// Atrás de um proxy (hospedagem), usa o IP real do visitante que o proxy informa.
+// Fica em 0 (desligado) em desenvolvimento: confiar sem proxy deixaria qualquer um forjar o IP.
+app.set('trust proxy', env.TRUST_PROXY);
 
 app.use(helmet()); // cabeçalhos HTTP de segurança
 app.use(cors({ origin: env.WEB_ORIGIN, credentials: true })); // só o nosso front pode chamar a API
@@ -34,11 +39,13 @@ app.get('/api/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
 
-app.use('/api/auth', authRouter);
-app.use('/api/me', accountRouter);
+app.use('/api', sameOriginOnly);
+
+app.use('/api/auth', noStore, authRouter);
+app.use('/api/me', noStore, accountRouter);
 app.use('/api/categories', publicCategoriesRouter);
 app.use('/api/products', publicProductsRouter);
-app.use('/api/admin', adminRouter);
+app.use('/api/admin', noStore, adminRouter);
 
 app.use('/api', notFoundHandler);
 app.use(errorHandler); // sempre por último

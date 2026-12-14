@@ -2,15 +2,30 @@
  * Seed: popula o banco com dados de exemplo para desenvolvimento.
  * Rode com `npm run db:seed` (na raiz). Pode rodar várias vezes sem duplicar nada:
  * o que já existe (pelo e-mail ou pelo slug) é mantido como está.
+ *
+ * Em PRODUÇÃO (NODE_ENV=production) cria só o admin: nada de cliente com senha
+ * conhecida nem produtos de mentira na loja de verdade.
  */
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { hash } from '@node-rs/argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
+import { passwordSchema } from '@loja/shared';
 import { PrismaClient } from '../src/generated/prisma/client.js';
 
 const { DATABASE_URL, SEED_ADMIN_EMAIL, SEED_ADMIN_PASSWORD } = process.env;
 if (!DATABASE_URL || !SEED_ADMIN_EMAIL || !SEED_ADMIN_PASSWORD) {
   throw new Error('Defina DATABASE_URL, SEED_ADMIN_EMAIL e SEED_ADMIN_PASSWORD no apps/api/.env');
+}
+
+const isProduction = process.env.NODE_ENV === 'production';
+const EXAMPLE_ADMIN_PASSWORD = 'Admin@12345';
+
+// A senha do admin segue as mesmas regras do cadastro; em produção, não pode ser a de exemplo.
+if (!passwordSchema.safeParse(SEED_ADMIN_PASSWORD).success) {
+  throw new Error('SEED_ADMIN_PASSWORD fraca: use 8+ caracteres, com letras e números');
+}
+if (isProduction && SEED_ADMIN_PASSWORD === EXAMPLE_ADMIN_PASSWORD) {
+  throw new Error('Em produção, troque a SEED_ADMIN_PASSWORD de exemplo por uma senha forte');
 }
 
 const prisma = new PrismaClient({ adapter: new PrismaPg({ connectionString: DATABASE_URL }) });
@@ -252,6 +267,11 @@ async function main() {
     },
   });
   console.log(`👤 Admin: ${admin.email}`);
+
+  if (isProduction) {
+    console.log('ℹ️  Produção: dados de exemplo (cliente e produtos) não foram criados');
+    return;
+  }
 
   // 2. Um cliente de exemplo, para a lista de clientes do admin não ficar vazia
   await prisma.user.upsert({

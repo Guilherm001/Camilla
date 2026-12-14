@@ -3,6 +3,28 @@
 E-commerce de acessórios feito com React, Node.js, TypeScript e PostgreSQL.
 Projeto de portfólio construído em etapas.
 
+## Funcionalidades (etapa 1 — MVP)
+
+**Cliente**
+
+- Cadastro e login (sessão em cookie seguro)
+- Minha conta: dados pessoais, vários endereços com preenchimento pelo CEP (ViaCEP), troca de
+  e-mail e senha, exclusão da conta (LGPD)
+- Vitrine: busca, filtro por categoria, ordenação, página do produto com fotos e escolha de
+  cor / tamanho / modelo com a disponibilidade de cada opção
+
+**Administração**
+
+- Produtos com preço promocional, variações com estoque próprio, várias fotos (envio, ordem e
+  exclusão) e ativo/inativo
+- Categorias
+- Lista de clientes (só leitura, com CPF mascarado)
+
+**Próximas etapas** (a arquitetura já está preparada): carrinho e checkout, pagamento (Pix e
+cartão), frete, pedidos e status, cupons, avaliações. Por exemplo: o estoque já fica na variação
+que o carrinho vai usar, os preços já estão em centavos e o CPF já tem lugar no perfil para ser
+exigido no checkout.
+
 ## Stack
 
 | Camada   | Tecnologias                                                |
@@ -220,12 +242,51 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 - **Visual:** Tailwind com as cores da marca em `src/index.css` (`brand-50` … `brand-900`) e fontes
   servidas pelo próprio site (sem Google Fonts).
 
+## Segurança e LGPD
+
+| Risco                             | Como o projeto se protege                                                                                         |
+| --------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| Vazamento de senha                | Hash argon2id; o `passwordHash` nunca é nem buscado nas consultas que vão para o front (`select` fixo)            |
+| Força bruta no login              | Limite de tentativas por IP; mensagem igual para e-mail inexistente e senha errada; tempo de resposta igual       |
+| Roubo de sessão por XSS           | JWT em cookie `httpOnly` (o JavaScript não lê); React escapa todo texto; nenhum `innerHTML`                       |
+| CSRF (outro site agindo por você) | Cookie `SameSite=Lax` + a API recusa alterações com `Origin` diferente do site                                    |
+| Acesso indevido                   | `requireAuth`/`requireRole` conferem usuário e perfil no banco a cada pedido; `/api/admin` protegido num lugar só |
+| Dados de outra pessoa             | O id do usuário vem sempre da sessão, nunca do corpo do pedido                                                    |
+| Dados inválidos ou extras         | Tudo validado com Zod no back-end; campos desconhecidos (como `role`) são descartados                             |
+| Upload malicioso                  | Conteúdo real conferido com sharp, convertido para WebP, nome aleatório, sem metadados (GPS)                      |
+| Cache de dados pessoais           | `Cache-Control: no-store` em `/api/auth`, `/api/me` e `/api/admin`                                                |
+| Cabeçalhos HTTP                   | helmet (CSP, `nosniff`, sem `X-Powered-By` etc.)                                                                  |
+| Segredos                          | Só em variáveis de ambiente, validadas ao iniciar; em produção, o segredo de exemplo é recusado                   |
+
+**LGPD:** o cadastro pede só nome, e-mail, senha e celular; CPF e nascimento são opcionais. O
+cliente vê, corrige e exclui os próprios dados em "Minha conta". O admin vê os clientes só para
+consulta, com CPF mascarado e sem endereço completo. A vitrine nunca mostra o estoque exato.
+
+**Pendência conhecida:** o `npm audit` aponta uma falha no pacote `effect`, usado apenas pela
+ferramenta de linha de comando do Prisma (`prisma migrate`, `prisma generate`). Ela não roda
+dentro da API nem recebe dados dos visitantes, então não é explorável aqui. Será resolvida ao
+atualizar o Prisma quando ele adotar a versão corrigida (forçar com `npm audit fix --force`
+voltaria o Prisma para a versão 6, quebrando o projeto).
+
+## Colocando em produção (checklist)
+
+- [ ] `NODE_ENV=production` — ativa o cookie `secure` e as checagens extras
+- [ ] `JWT_SECRET` aleatório e longo (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`)
+- [ ] `WEB_ORIGIN` com o endereço `https://` do site
+- [ ] `TRUST_PROXY=1` se a API estiver atrás de um proxy (Render, Railway, Nginx...)
+- [ ] `SEED_ADMIN_PASSWORD` forte; em produção o seed cria **só o admin** (sem dados de exemplo)
+- [ ] `npm run db:deploy -w @loja/api` para aplicar as migrations (nunca `db:migrate`/`db:reset`)
+- [ ] Fotos: trocar o `LocalStorage` por um serviço de arquivos (Cloudinary, S3) ou usar um disco
+      persistente — em muitas hospedagens o disco é apagado a cada deploy
+- [ ] Servir o front (`apps/web/dist`) com HTTPS e encaminhar `/api` e `/uploads` para a API
+- [ ] Revisar a política de privacidade (`/privacidade`), que é um modelo
+
 ## Testes
 
 Os testes da API ficam em `apps/api/tests` e usam **Vitest** + **Supertest** (que faz requisições
 HTTP para a API sem precisar subir o servidor). Eles rodam num banco separado, `loja_test`,
 criado automaticamente no mesmo PostgreSQL do Docker — seus dados de desenvolvimento não são tocados.
-No front, o Vitest testa as funções delicadas, como a conversão de dinheiro e a escolha de variação (`apps/web/src/lib/*.test.ts`).
+No front, o Vitest testa as funções delicadas, como a conversão de dinheiro e a escolha de variação (arquivos `*.test.ts` em `apps/web/src`).
 
 ```bash
 npm run db:up   # o banco precisa estar rodando

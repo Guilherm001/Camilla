@@ -2,12 +2,6 @@ import { createBrowserRouter } from 'react-router';
 import { RootLayout } from '../components/layout/RootLayout';
 import { CatalogPage } from '../features/catalog/CatalogPage';
 import { ProductPage } from '../features/catalog/ProductPage';
-import { AccountLayout } from '../features/account/AccountLayout';
-import { AddressesPage } from '../features/account/AddressesPage';
-import { ProfilePage } from '../features/account/ProfilePage';
-import { SecurityPage } from '../features/account/SecurityPage';
-import { LoginPage } from '../features/auth/LoginPage';
-import { RegisterPage } from '../features/auth/RegisterPage';
 import { HomePage } from '../features/home/HomePage';
 import { PrivacyPage } from '../features/legal/PrivacyPage';
 import { ErrorPage, NotFoundPage } from './ErrorPages';
@@ -15,10 +9,17 @@ import { GuestOnly, RequireAdmin, RequireAuth } from './guards';
 
 // Mapa de páginas do site. As rotas "sem path" (só com element) servem para
 // aplicar um layout ou uma guarda a um grupo de páginas.
-// O painel admin é carregado sob demanda (vira um arquivo .js separado no build).
+//
+// Carregamento sob demanda (lazy): o painel admin e as telas de conta viram arquivos
+// .js separados no build, baixados só quando alguém abre essas páginas.
+// A vitrine, que é o que a maioria dos visitantes vê, fica leve.
 type AdminPages = typeof import('../features/admin/admin-pages');
 const adminPage = (name: keyof AdminPages) => async () => ({
   Component: (await import('../features/admin/admin-pages'))[name],
+});
+type AccountPages = typeof import('../features/account/account-pages');
+const accountPage = (name: keyof AccountPages) => async () => ({
+  Component: (await import('../features/account/account-pages'))[name],
 });
 
 export const router = createBrowserRouter([
@@ -35,8 +36,8 @@ export const router = createBrowserRouter([
       {
         element: <GuestOnly />,
         children: [
-          { path: 'entrar', element: <LoginPage /> },
-          { path: 'cadastro', element: <RegisterPage /> },
+          { path: 'entrar', lazy: accountPage('LoginPage') },
+          { path: 'cadastro', lazy: accountPage('RegisterPage') },
         ],
       },
 
@@ -46,11 +47,11 @@ export const router = createBrowserRouter([
         children: [
           {
             path: 'minha-conta',
-            element: <AccountLayout />,
+            lazy: accountPage('AccountLayout'),
             children: [
-              { index: true, element: <ProfilePage /> },
-              { path: 'enderecos', element: <AddressesPage /> },
-              { path: 'seguranca', element: <SecurityPage /> },
+              { index: true, lazy: accountPage('ProfilePage') },
+              { path: 'enderecos', lazy: accountPage('AddressesPage') },
+              { path: 'seguranca', lazy: accountPage('SecurityPage') },
             ],
           },
         ],

@@ -1,16 +1,44 @@
 import { z } from 'zod';
 
+/** Valor de exemplo do .env.example: nunca pode ser usado em produção. */
+export const EXAMPLE_JWT_SECRET = 'troque-por-um-segredo-com-pelo-menos-32-caracteres';
+
 // Valida as variáveis de ambiente na inicialização.
 // Se faltar algo ou estiver errado, a API nem sobe — melhor falhar cedo do que em produção.
-const envSchema = z.object({
-  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
-  PORT: z.coerce.number().int().positive().default(3333),
-  DATABASE_URL: z.string().url(),
-  JWT_SECRET: z.string().min(32, 'JWT_SECRET deve ter pelo menos 32 caracteres'),
-  WEB_ORIGIN: z.string().url(),
-  // Pasta onde as fotos enviadas são salvas (relativa a apps/api, ou caminho absoluto)
-  UPLOADS_DIR: z.string().default('uploads'),
-});
+export const envSchema = z
+  .object({
+    NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+    PORT: z.coerce.number().int().positive().default(3333),
+    DATABASE_URL: z.url(),
+    JWT_SECRET: z.string().min(32, 'JWT_SECRET deve ter pelo menos 32 caracteres'),
+    WEB_ORIGIN: z.url(),
+    // Pasta onde as fotos enviadas são salvas (relativa a apps/api, ou caminho absoluto)
+    UPLOADS_DIR: z.string().default('uploads'),
+    // Quantos proxies (Render, Railway, Nginx...) existem na frente da API.
+    // Sem isso, atrás de um proxy todo mundo pareceria ter o mesmo IP, e o limite
+    // de tentativas de login valeria para todos os visitantes juntos.
+    TRUST_PROXY: z.coerce.number().int().min(0).max(5).default(0),
+  })
+  .superRefine((env, ctx) => {
+    if (env.NODE_ENV !== 'production') return;
+    // Regras extras para produção
+    if (env.JWT_SECRET === EXAMPLE_JWT_SECRET) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['JWT_SECRET'],
+        message: 'Em produção, troque o JWT_SECRET de exemplo por um segredo aleatório',
+      });
+    }
+    if (!env.WEB_ORIGIN.startsWith('https://')) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['WEB_ORIGIN'],
+        message: 'Em produção, o site precisa usar HTTPS (o cookie de login é "secure")',
+      });
+    }
+  });
+
+export type Env = z.output<typeof envSchema>;
 
 const parsed = envSchema.safeParse(process.env);
 
@@ -20,4 +48,4 @@ if (!parsed.success) {
   process.exit(1);
 }
 
-export const env = parsed.data;
+export const env: Env = parsed.data;
