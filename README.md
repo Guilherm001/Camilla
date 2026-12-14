@@ -64,6 +64,7 @@ imagens de exemplo. Pode ser rodado várias vezes sem duplicar dados.
 | `npm run db:seed`    | Popula o banco com dados de exemplo                        |
 | `npm run db:reset`   | ⚠️ Apaga o banco, recria do zero e roda o seed             |
 | `npm run db:studio`  | Abre o Prisma Studio para ver e editar os dados            |
+| `npm test`           | Roda os testes automatizados da API                        |
 | `npm run typecheck`  | Verifica os tipos de todos os pacotes                      |
 | `npm run lint`       | Roda o ESLint                                              |
 | `npm run format`     | Formata o código com Prettier                              |
@@ -86,3 +87,38 @@ O schema fica em [`apps/api/prisma/schema.prisma`](apps/api/prisma/schema.prisma
   **ProductVariant** (cor / tamanho / modelo). **O estoque fica na variante.**
   Um produto sem variações tem uma única variante "padrão".
 - Preços são guardados em **centavos** (`4990` = R$ 49,90) para evitar erros de arredondamento.
+
+## API
+
+Todas as respostas de erro têm o formato `{ "error": { "message": "...", "fields": { ... } } }`
+(`fields` aparece quando a validação falha, com os erros de cada campo).
+
+### Autenticação
+
+| Método | Rota                 | Acesso  | O que faz                          |
+| ------ | -------------------- | ------- | ---------------------------------- |
+| POST   | `/api/auth/register` | Público | Cadastra um cliente e já faz login |
+| POST   | `/api/auth/login`    | Público | Faz login (cliente ou admin)       |
+| POST   | `/api/auth/logout`   | Público | Encerra a sessão (apaga o cookie)  |
+| GET    | `/api/auth/me`       | Logado  | Devolve os dados do usuário logado |
+
+**Como funciona a sessão:** no login, a API devolve um JWT dentro de um cookie `httpOnly`
+(o JavaScript da página não consegue lê-lo, o que protege contra roubo por XSS) com
+`SameSite=Lax` (não é enviado em requisições vindas de outros sites, o que protege contra CSRF).
+O token guarda só o id do usuário; o perfil (`CUSTOMER`/`ADMIN`) é conferido no banco a cada
+requisição pelos middlewares `requireAuth` e `requireRole`.
+
+**Segurança no login:** senhas com hash argon2id; mensagem de erro igual para e-mail
+inexistente e senha errada; no máximo 10 tentativas erradas de login (e 10 cadastros)
+a cada 15 minutos por IP.
+
+## Testes
+
+Os testes ficam em `apps/api/tests` e usam **Vitest** + **Supertest** (que faz requisições
+HTTP para a API sem precisar subir o servidor). Eles rodam num banco separado, `loja_test`,
+criado automaticamente no mesmo PostgreSQL do Docker — seus dados de desenvolvimento não são tocados.
+
+```bash
+npm run db:up   # o banco precisa estar rodando
+npm test
+```

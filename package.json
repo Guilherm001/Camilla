@@ -17,6 +17,7 @@
     "db:reset": "npm run db:reset -w @loja/api",
     "db:studio": "npm run db:studio -w @loja/api",
     "lint": "eslint .",
+    "test": "npm run test -w @loja/api",
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
