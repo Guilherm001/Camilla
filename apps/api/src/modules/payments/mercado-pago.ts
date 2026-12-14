@@ -93,8 +93,8 @@ async function request<T>(path: string, init: { method: 'GET' | 'POST'; body?: u
       headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json',
-        // Se a mesma chamada for repetida (rede instável), o Mercado Pago não duplica
-        'X-Idempotency-Key': randomUUID(),
+        // Se a mesma criação for repetida (rede instável), o Mercado Pago não duplica
+        ...(init.method === 'POST' && { 'X-Idempotency-Key': randomUUID() }),
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
       signal: AbortSignal.timeout(TIMEOUT_MS),
@@ -133,4 +133,27 @@ export async function createPreference(input: PreferenceInput): Promise<Preferen
     throw new AppError(502, PROVIDER_UNAVAILABLE);
   }
   return { id: data.id, url };
+}
+
+/** Os campos do pagamento do Mercado Pago que usamos. */
+export type MercadoPagoPayment = {
+  id: number | string;
+  status: string; // pending, approved, authorized, in_process, in_mediation, rejected, cancelled, refunded, charged_back
+  status_detail?: string | null;
+  payment_method_id?: string | null; // "pix", "visa", "master"...
+  payment_type_id?: string | null; // "bank_transfer" (Pix), "credit_card", "debit_card"...
+  transaction_amount: number | string; // em reais
+  currency_id?: string | null;
+  date_approved?: string | null;
+  external_reference?: string | null; // o id do nosso pedido
+};
+
+/**
+ * Busca um pagamento direto no Mercado Pago. É SEMPRE daqui que tiramos a situação
+ * do pagamento: o conteúdo do aviso (webhook) serve só para saber QUAL pagamento consultar.
+ */
+export function getPayment(paymentId: string) {
+  return request<MercadoPagoPayment>(`/v1/payments/${encodeURIComponent(paymentId)}`, {
+    method: 'GET',
+  });
 }

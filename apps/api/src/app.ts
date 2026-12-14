@@ -11,6 +11,7 @@ import { adminRouter } from './modules/admin/admin.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
 import { cartRouter } from './modules/cart/cart.routes.js';
 import { ordersRouter } from './modules/orders/orders.routes.js';
+import { webhooksRouter } from './modules/payments/webhooks.routes.js';
 import { publicCategoriesRouter } from './modules/categories/categories.routes.js';
 import { publicProductsRouter } from './modules/products/products.routes.js';
 
@@ -50,6 +51,7 @@ app.use('/api/products', publicProductsRouter);
 app.use('/api/cart', cartRouter);
 app.use('/api/orders', noStore, ordersRouter);
 app.use('/api/admin', noStore, adminRouter);
+app.use('/api/webhooks', webhooksRouter);
 
 app.use('/api', notFoundHandler);
 app.use(errorHandler); // sempre por último

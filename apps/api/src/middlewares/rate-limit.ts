@@ -46,3 +46,6 @@ export const paymentRateLimit = rateLimit({
   limit: 20,
   keyGenerator: (req) => req.user!.id,
 });
+
+/** Avisos do Mercado Pago: limite folgado, só para conter abuso de quem chama a rota à toa. */
+export const webhookRateLimit = rateLimit({ ...common, limit: 600 });

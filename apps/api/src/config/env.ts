@@ -3,6 +3,13 @@ import { z } from 'zod';
 /** Valor de exemplo do .env.example: nunca pode ser usado em produção. */
 export const EXAMPLE_JWT_SECRET = 'troque-por-um-segredo-com-pelo-menos-32-caracteres';
 
+/** Variável opcional: linha vazia no .env conta como "não configurada". */
+const optional = <T extends z.ZodType>(schema: T) =>
+  z.preprocess(
+    (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
+    schema.optional(),
+  );
+
 // Valida as variáveis de ambiente na inicialização.
 // Se faltar algo ou estiver errado, a API nem sobe — melhor falhar cedo do que em produção.
 export const envSchema = z
@@ -23,11 +30,12 @@ export const envSchema = z
     ORDER_PAYMENT_WINDOW_HOURS: z.coerce.number().int().min(1).max(168).default(24),
     // Mercado Pago: "Access Token" das credenciais (de teste ou de produção).
     // Sem ele, a loja funciona, mas o pagamento online fica desligado.
-    // (linha vazia no .env conta como "não configurado")
-    MERCADO_PAGO_ACCESS_TOKEN: z.preprocess(
-      (value) => (typeof value === 'string' && value.trim() === '' ? undefined : value),
-      z.string().trim().min(10).optional(),
-    ),
+    MERCADO_PAGO_ACCESS_TOKEN: optional(z.string().trim().min(10)),
+    // Assinatura secreta dos avisos (webhooks) do Mercado Pago. Sem ela, os avisos são recusados.
+    MERCADO_PAGO_WEBHOOK_SECRET: optional(z.string().trim().min(10)),
+    // Endereço público da API (https), para o Mercado Pago saber onde mandar os avisos.
+    // Ex.: https://api.mylla.com.br. Em localhost não é usado (o Mercado Pago não alcança).
+    API_PUBLIC_URL: optional(z.url()),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== 'production') return;

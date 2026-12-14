@@ -32,4 +32,5 @@ export const testEnv = {
   UPLOADS_DIR: TEST_UPLOADS_DIR,
   // Credencial FALSA: nos testes o Mercado Pago é simulado e nunca é chamado de verdade
   MERCADO_PAGO_ACCESS_TOKEN: 'TEST-credencial-falsa-somente-para-testes',
+  MERCADO_PAGO_WEBHOOK_SECRET: 'segredo-falso-dos-avisos-para-testes',
 };

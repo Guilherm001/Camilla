@@ -241,6 +241,21 @@ de fora, porque leva dias para compensar). Os dados do cartão nunca passam pela
   cliente volta sozinha para o pedido depois de pagar.
 - Limite de 20 links pedidos a cada 15 minutos por cliente.
 
+**Avisos de pagamento (webhook)** — `POST /api/webhooks/mercadopago`:
+
+1. Confere a **assinatura** (`x-signature`): HMAC-SHA256 com a assinatura secreta
+   (`MERCADO_PAGO_WEBHOOK_SECRET`) do texto `id:<data.id>;request-id:<x-request-id>;ts:<ts>;`. Sem
+   assinatura válida, 401. Sem o segredo configurado, todos os avisos são recusados.
+2. **Consulta o pagamento na API do Mercado Pago** (`GET /v1/payments/:id`). O conteúdo do aviso só
+   diz qual pagamento consultar; a situação vem sempre da consulta.
+3. Grava a tentativa em `Payment` (uma linha por pagamento) e, se **aprovado** com o **valor certo**,
+   muda o pedido para **Pago**. Avisos repetidos não mudam nada.
+4. Casos para o admin olhar (ficam registrados, o pedido não muda sozinho): valor pago diferente do
+   pedido e pagamento aprovado depois de o pedido ser cancelado.
+
+Os avisos só chegam com a API num endereço público (`API_PUBLIC_URL`, https). Em localhost eles não
+chegam; a conferência na volta da cliente chega no passo de front.
+
 ### Administração (exigem perfil ADMIN)
 
 Todas as rotas em `/api/admin` passam por `requireAuth` + `requireRole('ADMIN')` num único lugar
@@ -337,22 +352,23 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 
 ## Segurança e LGPD
 
-| Risco                             | Como o projeto se protege                                                                                                   |
-| --------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Vazamento de senha                | Hash argon2id; o `passwordHash` nunca é nem buscado nas consultas que vão para o front (`select` fixo)                      |
-| Força bruta no login              | Limite de tentativas por IP; mensagem igual para e-mail inexistente e senha errada; tempo de resposta igual                 |
-| Roubo de sessão por XSS           | JWT em cookie `httpOnly` (o JavaScript não lê); React escapa todo texto; nenhum `innerHTML`                                 |
-| CSRF (outro site agindo por você) | Cookie `SameSite=Lax` + a API recusa alterações com `Origin` diferente do site                                              |
-| Acesso indevido                   | `requireAuth`/`requireRole` conferem usuário e perfil no banco a cada pedido; `/api/admin` protegido num lugar só           |
-| Dados de outra pessoa             | O id do usuário vem sempre da sessão, nunca do corpo do pedido                                                              |
-| Dados inválidos ou extras         | Tudo validado com Zod no back-end; campos desconhecidos (como `role`) são descartados                                       |
-| Upload malicioso                  | Conteúdo real conferido com sharp, convertido para WebP, nome aleatório, sem metadados (GPS)                                |
-| Preço adulterado no navegador     | O front nunca envia preço: a API busca tudo no banco e recusa o pedido se o total for diferente do que o cliente viu        |
-| Vender a mesma peça duas vezes    | Baixa de estoque com `UPDATE ... WHERE stock >= quantidade` dentro da transação do pedido (testado com compras simultâneas) |
-| Abuso de rotas públicas           | Limites: sacola 300 consultas e pedidos 10 por 15 minutos (pedidos contados por cliente, não por IP)                        |
-| Cache de dados pessoais           | `Cache-Control: no-store` em `/api/auth`, `/api/me`, `/api/orders` e `/api/admin`                                           |
-| Cabeçalhos HTTP                   | helmet (CSP, `nosniff`, sem `X-Powered-By` etc.)                                                                            |
-| Segredos                          | Só em variáveis de ambiente, validadas ao iniciar; em produção, o segredo de exemplo é recusado                             |
+| Risco                             | Como o projeto se protege                                                                                                                              |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Vazamento de senha                | Hash argon2id; o `passwordHash` nunca é nem buscado nas consultas que vão para o front (`select` fixo)                                                 |
+| Força bruta no login              | Limite de tentativas por IP; mensagem igual para e-mail inexistente e senha errada; tempo de resposta igual                                            |
+| Roubo de sessão por XSS           | JWT em cookie `httpOnly` (o JavaScript não lê); React escapa todo texto; nenhum `innerHTML`                                                            |
+| CSRF (outro site agindo por você) | Cookie `SameSite=Lax` + a API recusa alterações com `Origin` diferente do site                                                                         |
+| Acesso indevido                   | `requireAuth`/`requireRole` conferem usuário e perfil no banco a cada pedido; `/api/admin` protegido num lugar só                                      |
+| Dados de outra pessoa             | O id do usuário vem sempre da sessão, nunca do corpo do pedido                                                                                         |
+| Dados inválidos ou extras         | Tudo validado com Zod no back-end; campos desconhecidos (como `role`) são descartados                                                                  |
+| Upload malicioso                  | Conteúdo real conferido com sharp, convertido para WebP, nome aleatório, sem metadados (GPS)                                                           |
+| Preço adulterado no navegador     | O front nunca envia preço: a API busca tudo no banco e recusa o pedido se o total for diferente do que o cliente viu                                   |
+| Vender a mesma peça duas vezes    | Baixa de estoque com `UPDATE ... WHERE stock >= quantidade` dentro da transação do pedido (testado com compras simultâneas)                            |
+| Abuso de rotas públicas           | Limites: sacola 300 consultas e pedidos 10 por 15 minutos (pedidos contados por cliente, não por IP)                                                   |
+| Aviso de pagamento falso          | Assinatura HMAC conferida em todo aviso; a situação do pagamento é sempre consultada na API do Mercado Pago; o pedido só vira "Pago" com o valor exato |
+| Cache de dados pessoais           | `Cache-Control: no-store` em `/api/auth`, `/api/me`, `/api/orders` e `/api/admin`                                                                      |
+| Cabeçalhos HTTP                   | helmet (CSP, `nosniff`, sem `X-Powered-By` etc.)                                                                                                       |
+| Segredos                          | Só em variáveis de ambiente, validadas ao iniciar; em produção, o segredo de exemplo é recusado                                                        |
 
 **LGPD:** o cadastro pede só nome, e-mail, senha e celular; CPF e nascimento são opcionais. O
 cliente vê, corrige e exclui os próprios dados em "Minha conta". O admin vê os clientes só para

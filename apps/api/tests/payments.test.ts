@@ -201,6 +201,23 @@ describe('POST /api/orders/:number/payment', () => {
   });
 });
 
+describe('Endereço dos avisos (webhook)', () => {
+  it('vai no link só quando a API tem endereço público', async () => {
+    const fetchMock = mockMercadoPago();
+    const { agent, order } = await setup();
+    const original = env.API_PUBLIC_URL;
+    env.API_PUBLIC_URL = 'https://api.mylla.com.br/';
+    try {
+      await agent.post(`/api/orders/${order.number}/payment`);
+    } finally {
+      env.API_PUBLIC_URL = original;
+    }
+    expect(sentTo(fetchMock).body.notification_url).toBe(
+      'https://api.mylla.com.br/api/webhooks/mercadopago',
+    );
+  });
+});
+
 describe('Regras do link de pagamento', () => {
   it('com o site no ar, inclui o endereço de volta e a foto', () => {
     const body = buildPreferenceBody({
