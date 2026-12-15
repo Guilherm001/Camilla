@@ -13,6 +13,7 @@ import { TrackingCard } from '../../orders/components/TrackingCard';
 import { useAdminOrder } from '../use-admin';
 import { OrderStatusActions } from './OrderStatusActions';
 import { SetShippingCard } from './SetShippingCard';
+import { CustomerWhatsAppCard } from './CustomerWhatsAppCard';
 import { isWaitingShipping } from '../../orders/components/ShippingPendingBadge';
 
 /** /admin/pedidos/:number — detalhe de um pedido, com os botões para mudar a situação. */
@@ -65,6 +66,11 @@ export function OrderPage() {
 
       {isWaitingShipping(data) && <SetShippingCard order={data} />}
       <OrderStatusActions order={data} />
+      {/* key: ao mudar a situação, a mensagem sugerida acompanha */}
+      <CustomerWhatsAppCard
+        key={`${data.status}-${data.shippingPending}-${data.trackingCode ?? ''}`}
+        order={data}
+      />
       <TrackingCard order={data} />
       <OrderTimeline order={data} />
 
