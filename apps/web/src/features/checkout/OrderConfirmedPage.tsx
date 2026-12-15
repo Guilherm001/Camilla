@@ -4,6 +4,7 @@ import { ButtonLink } from '../../components/ui/Button';
 import { PageTitle } from '../../components/ui/PageTitle';
 import { PageSpinner } from '../../components/ui/Spinner';
 import { OrderDetailView } from '../orders/components/OrderDetailView';
+import { ShippingPendingNotice } from '../orders/components/ShippingPendingNotice';
 import { useMyOrder } from '../orders/use-orders';
 
 /** /pedido-confirmado/:number — aparece logo depois de finalizar a compra. */
@@ -38,6 +39,10 @@ export function OrderConfirmedPage() {
           Ele está <strong>aguardando pagamento</strong>. Você pode acompanhar a situação em “Meus
           pedidos”.
         </p>
+      </div>
+
+      <div className="mt-6 empty:hidden">
+        <ShippingPendingNotice order={data} />
       </div>
 
       <div className="mt-6">

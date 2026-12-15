@@ -3,6 +3,7 @@ import type { ShippingOption } from '@loja/shared';
 import {
   cleanCep,
   formatDays,
+  isFreeShipping,
   pickShippingOption,
   shippingName,
   shippingPrice,
@@ -33,6 +34,12 @@ describe('frete na tela', () => {
     expect(shippingPrice(pac)).toMatch(/R\$\s22,40/);
     expect(shippingPrice({ priceCents: 0, priceToBeAgreed: false })).toBe('Grátis');
     expect(shippingPrice({ priceCents: 0, priceToBeAgreed: true })).toBe('A combinar');
+  });
+
+  it('motoboy "a combinar" não conta como grátis', () => {
+    expect(isFreeShipping({ priceCents: 0, priceToBeAgreed: false })).toBe(true);
+    expect(isFreeShipping({ priceCents: 0, priceToBeAgreed: true })).toBe(false);
+    expect(isFreeShipping(pac)).toBe(false);
   });
 
   it('escolhe a opção marcada ou a mais barata', () => {

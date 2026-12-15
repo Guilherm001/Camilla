@@ -189,12 +189,21 @@ export function CheckoutPage() {
                   {formatCep(address.cep)}…
                 </p>
               ) : (
-                <ShippingOptions
-                  name="frete-checkout"
-                  options={shippingQuote.data.options}
-                  selectedId={shippingOption?.id}
-                  onSelect={(id) => shippingChoice.choose(address.cep, id)}
-                />
+                <div className="flex flex-col gap-3">
+                  <ShippingOptions
+                    name="frete-checkout"
+                    options={shippingQuote.data.options}
+                    selectedId={shippingOption?.id}
+                    onSelect={(id) => shippingChoice.choose(address.cep, id)}
+                  />
+                  {shippingOption?.priceToBeAgreed && (
+                    <Alert variant="info">
+                      A loja vai calcular a corrida até o seu endereço e informar o valor do frete
+                      em <strong>Meus pedidos</strong>. Você só paga depois disso, já com o frete
+                      incluído.
+                    </Alert>
+                  )}
+                </div>
               )}
             </Step>
           )}

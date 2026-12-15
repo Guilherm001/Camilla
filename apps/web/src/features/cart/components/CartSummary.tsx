@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { CartQuote, ShippingOption } from '@loja/shared';
 import { formatMoney } from '../../../lib/money';
-import { shippingPrice } from '../../shipping/shipping-rules';
+import { isFreeShipping, shippingPrice } from '../../shipping/shipping-rules';
 
 type CartSummaryProps = {
   cart: CartQuote;
@@ -47,7 +47,7 @@ export function CartSummary({
             {cart.subtotalCents === 0 ? (
               '—'
             ) : shipping ? (
-              <span className={shipping.priceCents === 0 ? 'text-emerald-700' : ''}>
+              <span className={isFreeShipping(shipping) ? 'text-emerald-700' : ''}>
                 {shippingPrice(shipping)}
               </span>
             ) : (
@@ -77,7 +77,11 @@ export function CartSummary({
 
       <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-brand-100 pt-4">
         <span className="font-bold text-stone-900">
-          Total{!shipping && <span className="font-normal text-stone-500"> (sem frete)</span>}
+          Total
+          {!shipping && <span className="font-normal text-stone-500"> (sem frete)</span>}
+          {shipping?.priceToBeAgreed && (
+            <span className="font-normal text-stone-500"> (+ frete a combinar)</span>
+          )}
         </span>
         <span className="text-2xl font-bold text-stone-900">{formatMoney(totalCents)}</span>
       </div>

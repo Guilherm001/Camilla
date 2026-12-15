@@ -12,6 +12,9 @@ import type {
   Paginated,
   ProductImage,
   ProductInput,
+  SetOrderShippingInput,
+  StoreSettings,
+  StoreSettingsInput,
   UpdateOrderStatusInput,
 } from '@loja/shared';
 import { api, toQueryString } from './client';
@@ -103,4 +106,28 @@ export async function updateOrderStatus({
       body: input,
     })
   ).order;
+}
+
+/** Valor do frete por motoboy/Uber, informado depois do pedido. */
+export async function setOrderShipping({
+  number,
+  ...input
+}: SetOrderShippingInput & { number: number }) {
+  return (
+    await api<{ order: OrderDetail }>(`/admin/orders/${number}/shipping`, {
+      method: 'PATCH',
+      body: input,
+    })
+  ).order;
+}
+
+// ----- Configurações da loja -----
+
+export async function getSettings() {
+  return (await api<{ settings: StoreSettings }>('/admin/settings')).settings;
+}
+
+export async function saveSettings(input: StoreSettingsInput) {
+  return (await api<{ settings: StoreSettings }>('/admin/settings', { method: 'PUT', body: input }))
+    .settings;
 }

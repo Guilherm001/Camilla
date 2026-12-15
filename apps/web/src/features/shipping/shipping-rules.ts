@@ -15,6 +15,11 @@ export function shippingName(option: Pick<ShippingOption, 'name' | 'carrier'>) {
   return option.carrier ? `${option.carrier} ${option.name}` : option.name;
 }
 
+/** Sai de graça de verdade (o motoboy "a combinar" também vem com 0, mas não é grátis). */
+export function isFreeShipping(option: Pick<ShippingOption, 'priceCents' | 'priceToBeAgreed'>) {
+  return option.priceCents === 0 && !option.priceToBeAgreed;
+}
+
 /** "A combinar" (motoboy), "Grátis" ou "R$ 22,40". */
 export function shippingPrice(option: Pick<ShippingOption, 'priceCents' | 'priceToBeAgreed'>) {
   if (option.priceToBeAgreed) return 'A combinar';

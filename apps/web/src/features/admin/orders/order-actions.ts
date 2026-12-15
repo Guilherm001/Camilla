@@ -61,16 +61,23 @@ const PAID_STATUSES: readonly OrderStatus[] = ['PAID', 'PREPARING'];
  * As ações disponíveis para um pedido nesta situação, na ordem em que devem
  * aparecer (a que avança o pedido primeiro, cancelar por último).
  */
-export function orderActionsFor(status: OrderStatus): OrderAction[] {
-  return ORDER_TRANSITIONS[status]
-    .filter((to): to is keyof typeof actions => to !== 'AWAITING_PAYMENT')
-    .map((to) => {
-      const action = { to, ...actions[to] };
-      if (to === 'CANCELED' && PAID_STATUSES.includes(status)) {
-        action.description +=
-          ' A cliente já pagou: lembre-se de devolver o dinheiro pelo Mercado Pago (o site não faz o reembolso sozinho).';
-      }
-      return action;
-    })
-    .sort((a, b) => Number(a.danger) - Number(b.danger));
+export function orderActionsFor(
+  status: OrderStatus,
+  { shippingPending = false }: { shippingPending?: boolean } = {},
+): OrderAction[] {
+  return (
+    ORDER_TRANSITIONS[status]
+      .filter((to): to is keyof typeof actions => to !== 'AWAITING_PAYMENT')
+      // Motoboy sem valor: a loja precisa informar o frete antes de receber.
+      .filter((to) => !(shippingPending && to === 'PAID'))
+      .map((to) => {
+        const action = { to, ...actions[to] };
+        if (to === 'CANCELED' && PAID_STATUSES.includes(status)) {
+          action.description +=
+            ' A cliente já pagou: lembre-se de devolver o dinheiro pelo Mercado Pago (o site não faz o reembolso sozinho).';
+        }
+        return action;
+      })
+      .sort((a, b) => Number(a.danger) - Number(b.danger))
+  );
 }

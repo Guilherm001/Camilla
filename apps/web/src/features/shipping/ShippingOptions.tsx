@@ -1,5 +1,5 @@
 import type { ShippingOption } from '@loja/shared';
-import { formatDays, shippingName, shippingPrice } from './shipping-rules';
+import { formatDays, isFreeShipping, shippingName, shippingPrice } from './shipping-rules';
 
 /** As opções de entrega como "botões de rádio" grandes (fáceis de tocar no celular). */
 export function ShippingOptions({
@@ -37,11 +37,15 @@ export function ShippingOptions({
             <span className="min-w-0 flex-1 text-sm">
               <span className="block font-semibold text-stone-900">{shippingName(option)}</span>
               <span className="block text-stone-600">
-                {days ? `Entrega em ${days}` : 'Prazo combinado com a loja'}
+                {option.priceToBeAgreed
+                  ? 'Valor e prazo combinados pela loja depois do pedido'
+                  : days
+                    ? `Entrega em ${days}`
+                    : 'Prazo combinado com a loja'}
               </span>
             </span>
             <span
-              className={`text-sm font-bold ${option.priceCents === 0 ? 'text-emerald-700' : 'text-stone-900'}`}
+              className={`text-sm font-bold ${isFreeShipping(option) ? 'text-emerald-700' : 'text-stone-900'}`}
             >
               {shippingPrice(option)}
             </span>

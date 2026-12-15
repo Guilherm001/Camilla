@@ -9,3 +9,4 @@ export { OrderPage } from './orders/OrderPage';
 export { OrdersPage } from './orders/OrdersPage';
 export { ProductFormPage } from './products/ProductFormPage';
 export { ProductsPage } from './products/ProductsPage';
+export { SettingsPage } from './settings/SettingsPage';

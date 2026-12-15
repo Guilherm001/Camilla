@@ -23,7 +23,7 @@ export function OrderStatusActions({ order }: { order: OrderDetail }) {
   const [trackingCode, setTrackingCode] = useState('');
   const [trackingError, setTrackingError] = useState<string>();
 
-  const actions = orderActionsFor(order.status);
+  const actions = orderActionsFor(order.status, { shippingPending: order.shippingPending });
 
   function open(next: OrderAction) {
     update.reset();

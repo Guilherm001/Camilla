@@ -5,6 +5,7 @@ import { PageSpinner } from '../../components/ui/Spinner';
 import { ArrowLeftIcon } from '../../components/ui/icons';
 import { ApiRequestError } from '../../api/client';
 import { OrderDetailView, orderDateFormat } from './components/OrderDetailView';
+import { ShippingPendingNotice } from './components/ShippingPendingNotice';
 import { OrderStatusBadge } from './components/OrderStatusBadge';
 import { useMyOrder } from './use-orders';
 
@@ -55,6 +56,7 @@ export function MyOrderPage() {
           Feito em {orderDateFormat.format(new Date(data.createdAt))}
         </p>
       </div>
+      <ShippingPendingNotice order={data} />
       <OrderDetailView order={data} />
     </div>
   );

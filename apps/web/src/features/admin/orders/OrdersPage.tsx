@@ -132,6 +132,11 @@ function OrderRow({ order }: { order: AdminOrderSummary }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="font-bold text-stone-900">#{order.number}</p>
             <OrderStatusBadge status={order.status} />
+            {order.shippingPending && order.status === 'AWAITING_PAYMENT' && (
+              <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-orange-900">
+                Frete a definir
+              </span>
+            )}
             <p className="text-sm text-stone-500">{dateFormat.format(new Date(order.createdAt))}</p>
           </div>
           <p className="mt-1 truncate text-sm text-stone-700">

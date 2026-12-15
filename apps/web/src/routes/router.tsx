@@ -79,6 +79,7 @@ export const router = createBrowserRouter([
               { path: 'pedidos', lazy: adminPage('OrdersPage') },
               { path: 'pedidos/:number', lazy: adminPage('OrderPage') },
               { path: 'clientes', lazy: adminPage('CustomersPage') },
+              { path: 'configuracoes', lazy: adminPage('SettingsPage') },
             ],
           },
         ],

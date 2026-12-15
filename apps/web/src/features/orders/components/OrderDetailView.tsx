@@ -80,14 +80,21 @@ export function OrderDetailView({ order }: { order: OrderDetail }) {
           <dl className="flex flex-col gap-1.5 text-sm">
             <Row label="Subtotal">{formatMoney(order.subtotalCents)}</Row>
             <Row label="Frete">
-              {order.shippingCents === 0 ? (
+              {order.shippingPending ? (
+                <span className="text-stone-500">A combinar</span>
+              ) : order.shippingCents === 0 ? (
                 <span className="text-emerald-700">Grátis</span>
               ) : (
                 formatMoney(order.shippingCents)
               )}
             </Row>
             <div className="mt-1 flex justify-between gap-4 border-t border-brand-100 pt-2">
-              <dt className="font-bold text-stone-900">Total</dt>
+              <dt className="font-bold text-stone-900">
+                Total
+                {order.shippingPending && (
+                  <span className="font-normal text-stone-500"> (sem frete)</span>
+                )}
+              </dt>
               <dd className="font-bold text-stone-900">{formatMoney(order.totalCents)}</dd>
             </div>
           </dl>

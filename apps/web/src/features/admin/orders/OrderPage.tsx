@@ -11,6 +11,7 @@ import { OrderStatusBadge } from '../../orders/components/OrderStatusBadge';
 import { OrderTimeline } from '../../orders/components/OrderTimeline';
 import { useAdminOrder } from '../use-admin';
 import { OrderStatusActions } from './OrderStatusActions';
+import { SetShippingCard } from './SetShippingCard';
 
 /** /admin/pedidos/:number — detalhe de um pedido, com os botões para mudar a situação. */
 export function OrderPage() {
@@ -60,6 +61,9 @@ export function OrderPage() {
         </p>
       </div>
 
+      {data.shippingPending && data.status === 'AWAITING_PAYMENT' && (
+        <SetShippingCard order={data} />
+      )}
       <OrderStatusActions order={data} />
       <OrderTimeline order={data} />
 

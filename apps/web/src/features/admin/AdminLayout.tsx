@@ -8,6 +8,7 @@ const tabs: Tab[] = [
   { to: '/admin/produtos', label: 'Produtos' },
   { to: '/admin/categorias', label: 'Categorias' },
   { to: '/admin/clientes', label: 'Clientes' },
+  { to: '/admin/configuracoes', label: 'Configurações' },
 ];
 
 /** Moldura do painel: título + abas das seções. Cada seção é uma rota filha (Outlet). */

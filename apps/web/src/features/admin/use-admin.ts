@@ -12,6 +12,7 @@ export const adminKeys = {
   customers: (query: CustomerListQuery) => ['admin', 'customers', query] as const,
   orderList: (query: AdminOrderListQuery) => ['admin', 'orders', 'list', query] as const,
   order: (number: number) => ['admin', 'orders', 'detail', number] as const,
+  settings: ['admin', 'settings'] as const,
 };
 
 // ----- Categorias -----
@@ -156,5 +157,32 @@ export function useUpdateOrderStatus() {
     onError: (_error, { number }) =>
       // 409 = o pedido mudou por outro caminho (ex.: o pagamento chegou): busca de novo
       queryClient.invalidateQueries({ queryKey: adminKeys.order(number) }),
+  });
+}
+
+export function useSetOrderShipping() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.setOrderShipping,
+    onSuccess: (order) => {
+      queryClient.setQueryData(adminKeys.order(order.number), order);
+      return queryClient.invalidateQueries({ queryKey: ['admin', 'orders', 'list'] });
+    },
+    onError: (_error, { number }) =>
+      queryClient.invalidateQueries({ queryKey: adminKeys.order(number) }),
+  });
+}
+
+// ----- Configurações -----
+
+export function useAdminSettings() {
+  return useQuery({ queryKey: adminKeys.settings, queryFn: adminApi.getSettings });
+}
+
+export function useSaveSettings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.saveSettings,
+    onSuccess: (settings) => queryClient.setQueryData(adminKeys.settings, settings),
   });
 }

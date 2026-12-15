@@ -138,6 +138,24 @@ describe('quoteMessage', () => {
     expect(text).not.toContain('Esgotado');
   });
 
+  it('motoboy: frete a combinar e total sem frete', () => {
+    const text = quoteMessage(cart([item({})], 4990), {
+      cep: '09571010',
+      option: {
+        id: 'motoboy',
+        name: 'Motoboy / Uber',
+        carrier: null,
+        priceCents: 0,
+        priceToBeAgreed: true,
+        days: null,
+        isFree: false,
+      },
+    });
+    expect(plain(text)).toContain(
+      'Frete (Motoboy / Uber, CEP 09571-010): A combinar\n*Total sem frete: R$ 49,90*',
+    );
+  });
+
   it('sem o frete calculado, avisa que falta calcular', () => {
     const text = quoteMessage(cart([item({})], 4990));
     expect(plain(text)).toContain('Frete: a calcular\n*Total sem frete: R$ 49,90*');

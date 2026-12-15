@@ -13,10 +13,11 @@ Projeto de portfólio construído em etapas.
 - Vitrine: busca, filtro por categoria, ordenação, página do produto com fotos e escolha de
   cor / tamanho / modelo com a disponibilidade de cada opção
 - Sacola (guardada no navegador) com preços e estoque conferidos pela API e "Calcular frete" pelo
-  CEP (PAC e SEDEX dos Correios pelo Melhor Envio, ou o frete fixo enquanto ele não está ligado)
+  CEP (PAC e SEDEX dos Correios pelo Melhor Envio, ou o frete fixo enquanto ele não está ligado),
+  mais "Motoboy / Uber — a combinar" nas cidades atendidas pela loja
 - Checkout: escolha do endereço e da forma de entrega, CPF para a nota fiscal, pedido com número a
   partir de #1001
-- Meus pedidos: lista e detalhe de cada pedido
+- Meus pedidos: lista e detalhe de cada pedido (com aviso quando a loja ainda vai informar o frete do motoboy)
 - WhatsApp do vendedor: enviar o orçamento da sacola, pedir um produto direto da página dele ou
   só conversar (botão flutuante em todas as páginas da loja)
 
@@ -29,10 +30,14 @@ Projeto de portfólio construído em etapas.
 - Pedidos: busca, filtro por situação, detalhe e botões para mudar a situação (pago, em
   preparação, enviado com código de rastreio, entregue ou cancelado), com o histórico de cada
   mudança
+- Pedidos com motoboy: etiqueta "Frete a definir" na lista e cartão para informar o valor da
+  corrida (só depois disso o pedido pode ser pago)
+- Configurações: frete grátis (ligar/desligar e a partir de quanto), valor do frete fixo e entrega
+  por motoboy/Uber com as cidades atendidas
 
-**Próximas etapas:** pagamento (Pix e cartão), frete real calculado pelo CEP, cupons e
-avaliações. Os pedidos já nascem com a situação "Aguardando pagamento" e guardam uma cópia dos
-dados da compra, prontos para essas etapas.
+**Próximas etapas:** pagamento (Pix e cartão) na tela, cupons e avaliações. Os pedidos já
+nascem com a situação "Aguardando pagamento" e guardam uma cópia dos dados da compra, prontos
+para essas etapas.
 
 ## Stack
 
@@ -410,6 +415,7 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 | `/admin/pedidos`             | Admin        | Pedidos: busca por número, nome ou e-mail e filtro por situação                   |
 | `/admin/pedidos/:number`     | Admin        | Detalhe do pedido: mudar a situação, andamento, cliente, itens, entrega e valores |
 | `/admin/clientes`            | Admin        | Lista de clientes (só leitura)                                                    |
+| `/admin/configuracoes`       | Admin        | Frete grátis, frete fixo e motoboy/Uber com as cidades atendidas                  |
 | `/privacidade`               | Público      | Política de privacidade (modelo — revise)                                         |
 
 - **Rotas protegidas:** `RequireAuth`, `RequireAdmin` e `GuestOnly` (em `src/routes/guards.tsx`)

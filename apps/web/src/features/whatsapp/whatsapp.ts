@@ -56,7 +56,9 @@ export function quoteMessage(cart: CartQuote, shipping?: { option: ShippingOptio
   const totals = shipping
     ? [
         `Frete (${shippingName(shipping.option)}, CEP ${formatCep(shipping.cep)}): ${shippingPrice(shipping.option)}`,
-        `*Total: ${formatMoney(cart.subtotalCents + shipping.option.priceCents)}*`,
+        shipping.option.priceToBeAgreed
+          ? `*Total sem frete: ${formatMoney(cart.subtotalCents)}*`
+          : `*Total: ${formatMoney(cart.subtotalCents + shipping.option.priceCents)}*`,
       ]
     : ['Frete: a calcular', `*Total sem frete: ${formatMoney(cart.subtotalCents)}*`];
 

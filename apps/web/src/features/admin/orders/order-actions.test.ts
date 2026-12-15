@@ -27,4 +27,9 @@ describe('orderActionsFor', () => {
     expect(cancelOf('PREPARING').description).toMatch(/devolver o dinheiro/);
     expect(cancelOf('PAID').danger).toBe(true);
   });
+
+  it('motoboy sem valor: não deixa marcar como pago, mas deixa cancelar', () => {
+    const pending = orderActionsFor('AWAITING_PAYMENT', { shippingPending: true });
+    expect(pending.map((a) => a.to)).toEqual(['CANCELED']);
+  });
 });
