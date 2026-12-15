@@ -26,6 +26,10 @@ export const CART_CHANGED =
   'Alguns itens da sua sacola mudaram (preço ou estoque). Confira a sacola e tente de novo.';
 const CPF_IN_USE = 'Este CPF já está cadastrado em outra conta';
 const CPF_REQUIRED = 'Informe seu CPF para emitirmos a nota fiscal';
+/** Até quando dá para pagar um pedido feito (ou com o frete informado) agora. */
+export const paymentDeadline = () =>
+  new Date(Date.now() + env.ORDER_PAYMENT_WINDOW_HOURS * 60 * 60 * 1000);
+
 export const SHIPPING_REQUIRED = 'Escolha uma opção de frete';
 export const SHIPPING_CHANGED =
   'A opção de frete escolhida não está mais disponível. Escolha o frete de novo.';
@@ -35,13 +39,21 @@ export const SHIPPING_CHANGED =
  * cota para o CEP do endereço escolhido e procura a opção que a cliente escolheu.
  * Sem o Melhor Envio, a única opção é o frete fixo, então a escolha pode vir vazia.
  */
-async function chooseShipping(cep: string, items: CheckoutData['items'], chosenId?: string) {
+async function chooseShipping(
+  address: { cep: string; city: string; state: string },
+  items: CheckoutData['items'],
+  chosenId?: string,
+) {
   const cart = await priceCart(items);
   if (cart.hasIssues) throw conflict(CART_CHANGED);
 
   const optionId = chosenId ?? (realShippingEnabled() ? undefined : 'fixo');
   if (!optionId) throw badRequest(SHIPPING_REQUIRED, { shippingOptionId: [SHIPPING_REQUIRED] });
-  const { options } = await quoteShipping({ cep, items });
+  // A cidade do endereço já é conhecida: o motoboy é conferido sem consultar o ViaCEP
+  const { options } = await quoteShipping(
+    { cep: address.cep, items },
+    { city: address.city, state: address.state },
+  );
   const option = options.find((o) => o.id === optionId);
   if (!option) throw conflict(SHIPPING_CHANGED);
   return option;
@@ -73,7 +85,7 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
   }
 
   // Fora da transação: a cotação pode consultar a internet (Melhor Envio)
-  const shipping = await chooseShipping(address.cep, data.items, data.shippingOptionId);
+  const shipping = await chooseShipping(address, data.items, data.shippingOptionId);
 
   try {
     const orderId = await prisma.$transaction(async (tx) => {
@@ -104,7 +116,9 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
       const order = await tx.order.create({
         data: {
           userId,
-          expiresAt: new Date(Date.now() + env.ORDER_PAYMENT_WINDOW_HOURS * 60 * 60 * 1000),
+          // Motoboy a combinar: o prazo para pagar só começa quando a loja informar o frete
+          expiresAt: shipping.priceToBeAgreed ? null : paymentDeadline(),
+          shippingPending: shipping.priceToBeAgreed,
           subtotalCents: cart.subtotalCents,
           shippingCents: shipping.priceCents,
           totalCents,
@@ -124,7 +138,14 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
           shipDistrict: address.district,
           shipCity: address.city,
           shipState: address.state,
-          events: { create: { status: 'AWAITING_PAYMENT', note: 'Pedido recebido.' } },
+          events: {
+            create: {
+              status: 'AWAITING_PAYMENT',
+              note: shipping.priceToBeAgreed
+                ? 'Pedido recebido. A loja vai informar o valor da entrega por motoboy.'
+                : 'Pedido recebido.',
+            },
+          },
           items: {
             create: cart.lines.map((line) => ({
               productId: line.productId!,

@@ -15,6 +15,7 @@ const pac: ShippingOption = {
   priceCents: 2240,
   days: { min: 6, max: 9 },
   isFree: false,
+  priceToBeAgreed: false,
 };
 const sedex: ShippingOption = { ...pac, id: 'me-2', name: 'SEDEX', priceCents: 4190 };
 
@@ -30,7 +31,8 @@ describe('frete na tela', () => {
     expect(shippingName(pac)).toBe('Correios PAC');
     expect(shippingName({ name: 'Frete padrão', carrier: null })).toBe('Frete padrão');
     expect(shippingPrice(pac)).toMatch(/R\$\s22,40/);
-    expect(shippingPrice({ priceCents: 0 })).toBe('Grátis');
+    expect(shippingPrice({ priceCents: 0, priceToBeAgreed: false })).toBe('Grátis');
+    expect(shippingPrice({ priceCents: 0, priceToBeAgreed: true })).toBe('A combinar');
   });
 
   it('escolhe a opção marcada ou a mais barata', () => {

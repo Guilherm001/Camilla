@@ -45,6 +45,18 @@ export async function adminGet(req: Request<{ number: string }>, res: Response) 
 }
 
 /** PATCH /api/admin/orders/:number/status -> o admin muda a situação do pedido */
+/** PATCH /api/admin/orders/:number/shipping -> o admin informa o valor do frete por motoboy */
+export async function adminSetShipping(req: Request<{ number: string }>, res: Response) {
+  const { shippingCents } = req.body as { shippingCents: number };
+  res.json({
+    order: await adminService.setOrderShipping(
+      req.user!.id,
+      parseNumber(req.params.number),
+      shippingCents,
+    ),
+  });
+}
+
 export async function adminUpdateStatus(req: Request<{ number: string }>, res: Response) {
   const number = parseNumber(req.params.number);
   res.json({

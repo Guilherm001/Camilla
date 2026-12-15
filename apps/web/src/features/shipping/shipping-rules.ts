@@ -15,8 +15,9 @@ export function shippingName(option: Pick<ShippingOption, 'name' | 'carrier'>) {
   return option.carrier ? `${option.carrier} ${option.name}` : option.name;
 }
 
-/** "Grátis" ou "R$ 22,40". */
-export function shippingPrice(option: Pick<ShippingOption, 'priceCents'>) {
+/** "A combinar" (motoboy), "Grátis" ou "R$ 22,40". */
+export function shippingPrice(option: Pick<ShippingOption, 'priceCents' | 'priceToBeAgreed'>) {
+  if (option.priceToBeAgreed) return 'A combinar';
   return option.priceCents === 0 ? 'Grátis' : formatMoney(option.priceCents);
 }
 

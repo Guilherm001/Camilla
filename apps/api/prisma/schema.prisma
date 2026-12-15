@@ -167,6 +167,9 @@ model Order {
   shippingService String?
   shippingDaysMin Int?
   shippingDaysMax Int?
+  // Motoboy/Uber: o valor do frete ainda vai ser informado pelo admin. Enquanto for
+  // true, o pedido não pode ser pago e não vence (expiresAt fica vazio).
+  shippingPending Boolean   @default(false)
   totalCents          Int
   // Cópia dos dados do cliente (exigidos para emitir a nota fiscal)
   customerName        String

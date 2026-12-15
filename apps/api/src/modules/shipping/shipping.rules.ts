@@ -1,4 +1,10 @@
-import { freeShippingFrom, type ShippingOption, type StoreSettings } from '@loja/shared';
+import {
+  freeShippingFrom,
+  normalizeCity,
+  type ShippingOption,
+  type StoreSettings,
+} from '@loja/shared';
+import type { CepLocation } from './viacep.js';
 
 // Regras de frete da loja (só cálculo, sem banco nem internet: fácil de testar).
 
@@ -39,6 +45,7 @@ export function toShippingOptions(quotes: CarrierQuote[]): ShippingOption[] {
       priceCents: q.priceCents,
       days: q.days && { min: q.days.min + HANDLING_DAYS, max: q.days.max + HANDLING_DAYS },
       isFree: false,
+      priceToBeAgreed: false,
     }))
     .sort((a, b) => a.priceCents - b.priceCents || a.id.localeCompare(b.id));
 }
@@ -49,14 +56,22 @@ export function qualifiesForFreeShipping(subtotalCents: number, settings: StoreS
   return from !== null && subtotalCents >= from;
 }
 
-/** Frete grátis vale para TODAS as opções (Correios e motoboy): a loja paga. */
+/**
+ * Frete grátis vale para TODAS as opções (Correios e motoboy): a loja paga. O
+ * motoboy grátis deixa de ser "a combinar": não há valor para esperar.
+ */
 export function applyFreeShipping(
   options: ShippingOption[],
   subtotalCents: number,
   settings: StoreSettings,
 ): ShippingOption[] {
   if (!qualifiesForFreeShipping(subtotalCents, settings)) return options;
-  return options.map((option) => ({ ...option, priceCents: 0, isFree: true }));
+  return options.map((option) => ({
+    ...option,
+    priceCents: 0,
+    isFree: true,
+    priceToBeAgreed: false,
+  }));
 }
 
 /** Sem o Melhor Envio configurado: o frete fixo (valor definido pelo admin). */
@@ -68,5 +83,30 @@ export function fixedShippingOption(settings: StoreSettings): ShippingOption {
     priceCents: settings.flatShippingCents,
     days: null,
     isFree: settings.flatShippingCents === 0,
+    priceToBeAgreed: false,
+  };
+}
+
+export const LOCAL_DELIVERY_ID = 'motoboy';
+
+/** A cidade está na lista do motoboy (ignorando maiúsculas e acentos)? */
+export function deliversLocally(settings: StoreSettings, location: CepLocation | null) {
+  if (!settings.localDeliveryEnabled || !location) return false;
+  const city = normalizeCity(location.city);
+  return settings.localDeliveryCities.some(
+    (c) => c.state === location.state && normalizeCity(c.city) === city,
+  );
+}
+
+/** Motoboy/Uber: o vendedor calcula o valor depois e informa no pedido. */
+export function localDeliveryOption(): ShippingOption {
+  return {
+    id: LOCAL_DELIVERY_ID,
+    name: 'Motoboy / Uber',
+    carrier: null,
+    priceCents: 0,
+    days: null,
+    isFree: false,
+    priceToBeAgreed: true,
   };
 }

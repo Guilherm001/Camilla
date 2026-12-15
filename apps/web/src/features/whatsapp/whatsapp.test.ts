@@ -94,6 +94,7 @@ describe('quoteMessage', () => {
           priceCents: 2240,
           days: { min: 6, max: 9 },
           isFree: false,
+          priceToBeAgreed: false,
         },
       },
     );
@@ -127,6 +128,7 @@ describe('quoteMessage', () => {
           name: 'PAC',
           carrier: 'Correios',
           priceCents: 0,
+          priceToBeAgreed: false,
           days: null,
           isFree: true,
         },

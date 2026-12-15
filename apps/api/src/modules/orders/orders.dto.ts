@@ -31,6 +31,7 @@ export const orderDetailSelect = {
   shippingService: true,
   shippingDaysMin: true,
   shippingDaysMax: true,
+  shippingPending: true,
   totalCents: true,
   createdAt: true,
   expiresAt: true,
@@ -84,6 +85,7 @@ export function toOrderDetail(o: DetailRow): OrderDetail {
       o.shippingDaysMin !== null && o.shippingDaysMax !== null
         ? { min: o.shippingDaysMin, max: o.shippingDaysMax }
         : null,
+    shippingPending: o.shippingPending,
     totalCents: o.totalCents,
     createdAt: o.createdAt.toISOString(),
     expiresAt: o.expiresAt?.toISOString() ?? null,

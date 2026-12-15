@@ -6,6 +6,8 @@ import { createPreference, getPayment, type MercadoPagoPayment } from './mercado
 
 export const NOT_AWAITING_PAYMENT = 'Este pedido não está aguardando pagamento.';
 export const PAYMENT_EXPIRED = 'O prazo para pagar este pedido terminou. Faça um novo pedido.';
+export const SHIPPING_PENDING =
+  'A loja ainda vai informar o valor da entrega por motoboy. Depois disso, você poderá pagar.';
 
 /**
  * O Mercado Pago não aceita endereços locais (localhost) para a volta da cliente.
@@ -27,6 +29,7 @@ export async function startPayment(userId: string, number: number): Promise<{ ur
   });
   if (!order) throw notFound('Pedido não encontrado');
   if (order.status !== 'AWAITING_PAYMENT') throw conflict(NOT_AWAITING_PAYMENT);
+  if (order.shippingPending) throw conflict(SHIPPING_PENDING);
   if (order.expiresAt && order.expiresAt <= new Date()) throw conflict(PAYMENT_EXPIRED);
 
   // Já existe um link válido: usa o mesmo (não cria outro a cada clique)

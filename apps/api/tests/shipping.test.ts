@@ -182,6 +182,7 @@ describe('POST /api/shipping/quote', () => {
           priceCents: 1500,
           days: null,
           isFree: false,
+          priceToBeAgreed: false,
         },
       ],
     });
@@ -204,6 +205,7 @@ describe('POST /api/shipping/quote', () => {
           priceCents: 2240,
           days: { min: 6, max: 9 },
           isFree: false,
+          priceToBeAgreed: false,
         },
         {
           id: 'me-2',
@@ -212,6 +214,7 @@ describe('POST /api/shipping/quote', () => {
           priceCents: 4190,
           days: { min: 3, max: 4 },
           isFree: false,
+          priceToBeAgreed: false,
         },
       ]);
 

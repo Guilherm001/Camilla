@@ -101,3 +101,17 @@ export const updateOrderStatusSchema = z.object({
 });
 export type UpdateOrderStatusInput = z.input<typeof updateOrderStatusSchema>;
 export type UpdateOrderStatusData = z.output<typeof updateOrderStatusSchema>;
+
+// ---------------------------------------------------------------------------
+// Valor do frete por motoboy/Uber, informado pelo admin depois do pedido
+// ---------------------------------------------------------------------------
+
+export const setOrderShippingSchema = z.object({
+  shippingCents: z
+    .number({ error: 'Informe o valor do frete' })
+    .int('Valor inválido')
+    .min(0, 'O valor não pode ser negativo')
+    .max(100_000, 'Valor muito alto'),
+});
+
+export type SetOrderShippingInput = z.input<typeof setOrderShippingSchema>;

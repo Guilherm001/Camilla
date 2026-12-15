@@ -234,6 +234,15 @@ pessoa física, cotar é grátis, e os preços costumam ser menores que os do ba
   "Frete padrão" com o valor definido pelo admin (padrão R$ 15,00). Se o Melhor Envio estiver fora do ar,
   a rota responde 502 com uma mensagem amigável.
 
+**Motoboy / Uber (entrega local):** ligado no painel, aparece como "Motoboy / Uber — a combinar",
+sempre por último, só quando a cidade do CEP está na lista de cidades atendidas (comparando sem
+acentos e maiúsculas). Na sacola a cidade vem do **ViaCEP** (guardada por 1 dia; se o ViaCEP não
+responder, o motoboy só não aparece); no checkout vem do endereço escolhido. O pedido com motoboy
+nasce com frete R$ 0 e `shippingPending: true`: **não vence** (sem prazo) e **não pode ser pago**
+até o admin informar o valor em `PATCH /api/admin/orders/:number/shipping`. Aí o total é
+atualizado, o prazo para pagar começa e o histórico registra o valor. Com frete grátis, o motoboy
+já sai grátis e não fica pendente.
+
 **Configurar:** crie uma conta em https://melhorenvio.com.br (para testar, use
 https://sandbox.melhorenvio.com.br, que tem conta separada), gere um token de acesso no painel
 (menu Integrações, com a permissão de cotação de fretes) e preencha no `apps/api/.env`:
@@ -333,6 +342,7 @@ Todas as rotas em `/api/admin` passam por `requireAuth` + `requireRole('ADMIN')`
 | GET    | `/api/admin/orders`                       | Pedidos (`search` = número, nome ou e-mail; `status`; `page`)         |
 | GET    | `/api/admin/orders/:number`               | Detalhe de um pedido (CPF mascarado)                                  |
 | PATCH  | `/api/admin/orders/:number/status`        | Muda a situação (`status`, `note` opcional; `trackingCode` ao enviar) |
+| PATCH  | `/api/admin/orders/:number/shipping`      | Informa o valor do frete por motoboy (`{ shippingCents }`)            |
 | GET    | `/api/admin/settings`                     | Configurações da loja (valores padrão enquanto nada foi salvo)        |
 | PUT    | `/api/admin/settings`                     | Salva as configurações (todas de uma vez)                             |
 

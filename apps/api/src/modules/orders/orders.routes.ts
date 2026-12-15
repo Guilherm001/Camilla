@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { checkoutSchema, updateOrderStatusSchema } from '@loja/shared';
+import { checkoutSchema, setOrderShippingSchema, updateOrderStatusSchema } from '@loja/shared';
 import { requireAuth } from '../../middlewares/auth.js';
 import { orderRateLimit, paymentRateLimit } from '../../middlewares/rate-limit.js';
 import { validateBody } from '../../middlewares/validate.js';
@@ -30,4 +30,9 @@ adminOrdersRouter.patch(
   '/:number/status',
   validateBody(updateOrderStatusSchema),
   controller.adminUpdateStatus,
+);
+adminOrdersRouter.patch(
+  '/:number/shipping',
+  validateBody(setOrderShippingSchema),
+  controller.adminSetShipping,
 );

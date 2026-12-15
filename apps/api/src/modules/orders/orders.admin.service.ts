@@ -13,6 +13,7 @@ import { prisma } from '../../lib/prisma.js';
 import { expirePreference } from '../payments/mercado-pago.js';
 import { paginate } from '../products/products.service.js';
 import { cancelInTransaction } from './orders.cancel.js';
+import { paymentDeadline } from './orders.service.js';
 import {
   orderDetailSelect,
   orderSummarySelect,
@@ -26,6 +27,7 @@ const adminSummarySelect = {
   ...orderSummarySelect,
   customerName: true,
   customerEmail: true,
+  shippingPending: true,
 } satisfies Prisma.OrderSelect;
 
 /**
@@ -61,10 +63,11 @@ export async function listOrders(
     }),
   ]);
 
-  const items = rows.map(({ customerName, customerEmail, ...row }) => ({
+  const items = rows.map(({ customerName, customerEmail, shippingPending, ...row }) => ({
     ...toOrderSummary(row),
     customerName,
     customerEmail,
+    shippingPending,
   }));
   return paginate(items, total, query.page, query.pageSize);
 }
@@ -90,12 +93,15 @@ export async function updateOrderStatus(
 ): Promise<OrderDetail> {
   const order = await prisma.order.findUnique({
     where: { number },
-    select: { id: true, status: true, paymentPreferenceId: true },
+    select: { id: true, status: true, paymentPreferenceId: true, shippingPending: true },
   });
   if (!order) throw notFound('Pedido não encontrado');
 
   const from = order.status;
   if (from === status) throw conflict(`O pedido já está como "${ORDER_STATUS_LABELS[status]}".`);
+  if (status === 'PAID' && order.shippingPending) {
+    throw conflict('Informe o valor do frete por motoboy antes de marcar o pedido como pago.');
+  }
   if (!canChangeOrderStatus(from, status)) {
     throw conflict(
       `Não dá para mudar de "${ORDER_STATUS_LABELS[from]}" para "${ORDER_STATUS_LABELS[status]}".`,
@@ -141,6 +147,59 @@ export async function updateOrderStatus(
   if ((status === 'PAID' || status === 'CANCELED') && order.paymentPreferenceId) {
     await expirePreference(order.paymentPreferenceId);
   }
+
+  return getOrder(number);
+}
+
+export const SHIPPING_ALREADY_SET = 'O valor do frete deste pedido já foi informado.';
+
+/**
+ * O admin informa o valor do frete por motoboy/Uber. O total do pedido é
+ * atualizado e, a partir de agora, corre o prazo para a cliente pagar.
+ */
+export async function setOrderShipping(
+  adminId: string,
+  number: number,
+  shippingCents: number,
+): Promise<OrderDetail> {
+  const order = await prisma.order.findUnique({
+    where: { number },
+    select: { id: true, status: true, shippingPending: true, subtotalCents: true },
+  });
+  if (!order) throw notFound('Pedido não encontrado');
+  if (!order.shippingPending) throw conflict(SHIPPING_ALREADY_SET);
+  if (order.status !== 'AWAITING_PAYMENT') {
+    throw conflict('Só dá para informar o frete de um pedido aguardando pagamento.');
+  }
+
+  await prisma.$transaction(async (tx) => {
+    // "shippingPending: true" no WHERE: dois cliques (ou duas abas) não valem duas vezes
+    const { count } = await tx.order.updateMany({
+      where: { id: order.id, shippingPending: true, status: 'AWAITING_PAYMENT' },
+      data: {
+        shippingCents,
+        totalCents: order.subtotalCents + shippingCents,
+        shippingPending: false,
+        expiresAt: paymentDeadline(),
+      },
+    });
+    if (count === 0) throw conflict(ORDER_CHANGED);
+
+    const value =
+      shippingCents === 0
+        ? 'grátis'
+        : new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(
+            shippingCents / 100,
+          );
+    await tx.orderEvent.create({
+      data: {
+        orderId: order.id,
+        status: 'AWAITING_PAYMENT',
+        note: `Frete por motoboy: ${value}. O pedido já pode ser pago.`,
+        actorId: adminId,
+      },
+    });
+  });
 
   return getOrder(number);
 }

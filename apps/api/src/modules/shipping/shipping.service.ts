@@ -10,10 +10,13 @@ import { badRequest } from '../../lib/errors.js';
 import { priceCart } from '../cart/cart.service.js';
 import { getStoreSettings } from '../settings/settings.service.js';
 import { calculate, type PackageInput } from './melhor-envio.js';
+import { lookupCep, type CepLocation } from './viacep.js';
 import {
   PACKAGE_BOX,
   applyFreeShipping,
+  deliversLocally,
   fixedShippingOption,
+  localDeliveryOption,
   packageWeightGrams,
   toShippingOptions,
   type CarrierQuote,
@@ -69,15 +72,28 @@ async function deliveryOptions(
 
 /**
  * POST /api/shipping/quote — opções de entrega para a sacola neste CEP.
- * O peso e o valor são calculados aqui, com os dados do banco; o frete grátis e
- * o frete fixo seguem as configurações da loja.
+ * O peso e o valor são calculados aqui, com os dados do banco; o frete grátis, o
+ * frete fixo e o motoboy seguem as configurações da loja.
+ *
+ * `location`: a cidade, quando já é conhecida (o endereço do checkout). Sem ela,
+ * a cidade do CEP é consultada no ViaCEP, só se o motoboy estiver ligado.
  */
-export async function quoteShipping({ cep, items }: ShippingQuoteData): Promise<ShippingQuote> {
+export async function quoteShipping(
+  { cep, items }: ShippingQuoteData,
+  location?: CepLocation,
+): Promise<ShippingQuote> {
   const cart = await priceCart(items);
   if (cart.itemCount === 0) throw badRequest(NO_ITEMS);
 
   const settings = await getStoreSettings();
   const options = await deliveryOptions(cep, cart, settings);
+
+  // Motoboy/Uber: só nas cidades marcadas no painel, sempre por último na lista
+  if (settings.localDeliveryEnabled && settings.localDeliveryCities.length > 0) {
+    if (deliversLocally(settings, location ?? (await lookupCep(cep)))) {
+      options.push(localDeliveryOption());
+    }
+  }
   if (options.length === 0) throw badRequest(NO_DELIVERY, { cep: [NO_DELIVERY] });
 
   return {

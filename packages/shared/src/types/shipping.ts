@@ -11,6 +11,8 @@ export type ShippingOption = {
   days: { min: number; max: number } | null;
   /** A loja paga este frete (frete grátis a partir de um valor) */
   isFree: boolean;
+  /** Motoboy/Uber: o valor ainda será informado pela loja (priceCents fica 0) */
+  priceToBeAgreed: boolean;
 };
 
 /** Resposta de POST /api/shipping/quote: opções da mais barata para a mais cara. */
