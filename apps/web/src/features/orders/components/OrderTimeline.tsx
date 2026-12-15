@@ -3,21 +3,12 @@ import { orderDateFormat } from './OrderDetailView';
 
 /**
  * Histórico do pedido: cada mudança de situação, da mais antiga para a mais
- * recente, com a observação (se houver) e o código de rastreio depois do envio.
+ * recente, com a observação (se houver). O rastreio fica no TrackingCard.
  */
-export function OrderTimeline({ order }: { order: OrderDetail }) {
+export function OrderTimeline({ order }: { order: Pick<OrderDetail, 'events'> }) {
   return (
     <section className="rounded-2xl border border-brand-100 bg-white p-5">
-      <h2 className="mb-3 font-bold text-stone-900">Andamento</h2>
-
-      {order.trackingCode && (
-        <p className="mb-4 rounded-xl bg-brand-50 px-4 py-3 text-sm text-stone-700">
-          Código de rastreio:{' '}
-          <span className="font-mono font-semibold break-all text-stone-900 select-all">
-            {order.trackingCode}
-          </span>
-        </p>
-      )}
+      <h2 className="mb-3 font-bold text-stone-900">Histórico</h2>
 
       {order.events.length === 0 ? (
         <p className="text-sm text-stone-500">Nenhuma mudança registrada ainda.</p>

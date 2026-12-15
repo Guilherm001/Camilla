@@ -9,6 +9,7 @@ import { formatPhone } from '../../../lib/format';
 import { OrderDetailView, orderDateFormat } from '../../orders/components/OrderDetailView';
 import { OrderStatusBadge } from '../../orders/components/OrderStatusBadge';
 import { OrderTimeline } from '../../orders/components/OrderTimeline';
+import { TrackingCard } from '../../orders/components/TrackingCard';
 import { useAdminOrder } from '../use-admin';
 import { OrderStatusActions } from './OrderStatusActions';
 import { SetShippingCard } from './SetShippingCard';
@@ -64,6 +65,7 @@ export function OrderPage() {
 
       {isWaitingShipping(data) && <SetShippingCard order={data} />}
       <OrderStatusActions order={data} />
+      <TrackingCard order={data} />
       <OrderTimeline order={data} />
 
       <section className="rounded-2xl border border-brand-100 bg-white p-5">

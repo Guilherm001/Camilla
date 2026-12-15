@@ -7,6 +7,9 @@ import { ApiRequestError } from '../../api/client';
 import { OrderDetailView, orderDateFormat } from './components/OrderDetailView';
 import { ShippingPendingNotice } from './components/ShippingPendingNotice';
 import { OrderStatusBadge } from './components/OrderStatusBadge';
+import { OrderProgress } from './components/OrderProgress';
+import { OrderTimeline } from './components/OrderTimeline';
+import { TrackingCard } from './components/TrackingCard';
 import { useMyOrder } from './use-orders';
 
 /** /minha-conta/pedidos/:number */
@@ -57,7 +60,11 @@ export function MyOrderPage() {
         </p>
       </div>
       <ShippingPendingNotice order={data} />
+      <OrderProgress order={data} />
+      <TrackingCard order={data} />
       <OrderDetailView order={data} />
+      {/* Mudanças de situação e observações da loja; some enquanto não houver nenhuma */}
+      {data.events.length > 0 && <OrderTimeline order={data} />}
     </div>
   );
 }
