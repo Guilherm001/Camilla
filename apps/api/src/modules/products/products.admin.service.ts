@@ -166,6 +166,12 @@ async function assignSkus(productSlug: string, variants: VariantData[], productI
   });
 }
 
+/**
+ * Variações criadas juntas teriam o mesmo horário (o banco usa o início da transação)
+ * e a ordem entre elas se perderia. Somar 1 ms por posição mantém a ordem digitada.
+ */
+const orderedDate = (index: number, base = Date.now()) => new Date(base + index);
+
 function handleUniqueSku(error: unknown): never {
   if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {
     const message = 'Algum código (SKU) já está em uso. Tente novamente.';
@@ -189,7 +195,12 @@ export async function createProduct(data: ProductData) {
         ...productFields(data),
         slug,
         collections: { connect: data.collectionIds.map((id) => ({ id })) },
-        variants: { create: variants.map(({ id: _id, ...variant }) => variant) },
+        variants: {
+          create: variants.map(({ id: _id, ...variant }, index) => ({
+            ...variant,
+            createdAt: orderedDate(index),
+          })),
+        },
       },
       select: adminProductSelect,
     });
@@ -235,11 +246,14 @@ export async function updateProduct(id: string, data: ProductData) {
   try {
     await prisma.$transaction(async (tx) => {
       await tx.productVariant.deleteMany({ where: { productId: id, id: { notIn: keepIds } } });
+      let newIndex = 0;
       for (const { id: variantId, ...fields } of variants) {
         if (variantId) {
           await tx.productVariant.update({ where: { id: variantId }, data: fields });
         } else {
-          await tx.productVariant.create({ data: { ...fields, productId: id } });
+          await tx.productVariant.create({
+            data: { ...fields, productId: id, createdAt: orderedDate(newIndex++) },
+          });
         }
       }
       await tx.product.update({

@@ -50,7 +50,7 @@ export const detailSelect = {
   images: { select: imageSelect, orderBy: imageOrder },
   variants: {
     where: { isActive: true },
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    orderBy: [{ createdAt: 'asc' }, { sku: 'asc' }],
     select: { id: true, color: true, size: true, model: true, stock: true },
   },
 } satisfies Prisma.ProductSelect;
@@ -84,7 +84,7 @@ export const adminRowSelect = {
   category: { select: { id: true, name: true } },
   images: { select: imageSelect, orderBy: imageOrder, take: 1 },
   variants: {
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    orderBy: [{ createdAt: 'asc' }, { sku: 'asc' }],
     select: { id: true, color: true, size: true, model: true, stock: true, isActive: true },
   },
 } satisfies Prisma.ProductSelect;
@@ -124,7 +124,7 @@ export const adminProductSelect = {
   updatedAt: true,
   images: { select: imageSelect, orderBy: imageOrder },
   variants: {
-    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    orderBy: [{ createdAt: 'asc' }, { sku: 'asc' }],
     select: {
       id: true,
       sku: true,
