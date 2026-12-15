@@ -11,6 +11,8 @@ import { badRequest, conflict, notFound } from '../../lib/errors.js';
 import { env } from '../../config/env.js';
 import { prisma } from '../../lib/prisma.js';
 import { priceCart } from '../cart/cart.service.js';
+import { fixedShippingOption } from '../shipping/shipping.rules.js';
+import { quoteShipping, realShippingEnabled } from '../shipping/shipping.service.js';
 import { paginate } from '../products/products.service.js';
 import {
   orderDetailSelect,
@@ -25,6 +27,30 @@ export const CART_CHANGED =
   'Alguns itens da sua sacola mudaram (preço ou estoque). Confira a sacola e tente de novo.';
 const CPF_IN_USE = 'Este CPF já está cadastrado em outra conta';
 const CPF_REQUIRED = 'Informe seu CPF para emitirmos a nota fiscal';
+export const SHIPPING_REQUIRED = 'Escolha uma opção de frete';
+export const SHIPPING_CHANGED =
+  'A opção de frete escolhida não está mais disponível. Escolha o frete de novo.';
+
+/**
+ * O frete do pedido, conferido de novo aqui (o preço nunca vem do navegador).
+ * Com o Melhor Envio ligado, cota para o CEP do endereço escolhido e procura a
+ * opção que a cliente escolheu; sem ele, vale o frete fixo.
+ */
+async function chooseShipping(cep: string, items: CheckoutData['items'], optionId?: string) {
+  const cart = await priceCart(items);
+  if (cart.hasIssues) throw conflict(CART_CHANGED);
+
+  if (!realShippingEnabled()) {
+    if (optionId && optionId !== 'fixo') throw conflict(SHIPPING_CHANGED);
+    return fixedShippingOption(cart.subtotalCents);
+  }
+
+  if (!optionId) throw badRequest(SHIPPING_REQUIRED, { shippingOptionId: [SHIPPING_REQUIRED] });
+  const { options } = await quoteShipping({ cep, items });
+  const option = options.find((o) => o.id === optionId);
+  if (!option) throw conflict(SHIPPING_CHANGED);
+  return option;
+}
 
 /**
  * Cria o pedido. Tudo acontece numa TRANSAÇÃO: ou dá tudo certo (estoque baixado,
@@ -51,11 +77,16 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
     throw badRequest('Endereço não encontrado', { addressId: ['Escolha um endereço da lista'] });
   }
 
+  // Fora da transação: a cotação pode consultar a internet (Melhor Envio)
+  const shipping = await chooseShipping(address.cep, data.items, data.shippingOptionId);
+
   try {
     const orderId = await prisma.$transaction(async (tx) => {
       // 1. Preços e estoque conferidos DENTRO da transação
       const cart = await priceCart(data.items, tx);
-      if (cart.hasIssues || cart.totalCents !== data.expectedTotalCents) {
+      // O total que a cliente viu precisa bater: itens + o frete escolhido
+      const totalCents = cart.subtotalCents + shipping.priceCents;
+      if (cart.hasIssues || totalCents !== data.expectedTotalCents) {
         throw conflict(CART_CHANGED);
       }
 
@@ -80,8 +111,13 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
           userId,
           expiresAt: new Date(Date.now() + env.ORDER_PAYMENT_WINDOW_HOURS * 60 * 60 * 1000),
           subtotalCents: cart.subtotalCents,
-          shippingCents: cart.shippingCents,
-          totalCents: cart.totalCents,
+          shippingCents: shipping.priceCents,
+          totalCents,
+          shippingService: shipping.carrier
+            ? `${shipping.carrier} ${shipping.name}`
+            : shipping.name,
+          shippingDaysMin: shipping.days?.min ?? null,
+          shippingDaysMax: shipping.days?.max ?? null,
           customerName: user.name,
           customerEmail: user.email,
           customerCpf: cpf,

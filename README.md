@@ -238,13 +238,13 @@ chamada). O token é um segredo: só no `.env`, nunca no GitHub.
 
 ### Pedidos (todas exigem login)
 
-| Método | Rota                          | O que faz                                                            |
-| ------ | ----------------------------- | -------------------------------------------------------------------- |
-| POST   | `/api/orders`                 | Finaliza a compra: `{ items, addressId, cpf?, expectedTotalCents }`  |
-| GET    | `/api/orders`                 | "Meus pedidos", do mais novo para o mais antigo (`?page=`)           |
-| GET    | `/api/orders/:number`         | Detalhe de um pedido do próprio cliente (de outra pessoa: 404)       |
-| POST   | `/api/orders/:number/payment` | Gera (ou reaproveita) o link de pagamento no Mercado Pago: `{ url }` |
-| POST   | `/api/orders/:number/cancel`  | A cliente cancela um pedido ainda não pago (o estoque volta)         |
+| Método | Rota                          | O que faz                                                                              |
+| ------ | ----------------------------- | -------------------------------------------------------------------------------------- |
+| POST   | `/api/orders`                 | Finaliza a compra: `{ items, addressId, cpf?, shippingOptionId?, expectedTotalCents }` |
+| GET    | `/api/orders`                 | "Meus pedidos", do mais novo para o mais antigo (`?page=`)                             |
+| GET    | `/api/orders/:number`         | Detalhe de um pedido do próprio cliente (de outra pessoa: 404)                         |
+| POST   | `/api/orders/:number/payment` | Gera (ou reaproveita) o link de pagamento no Mercado Pago: `{ url }`                   |
+| POST   | `/api/orders/:number/cancel`  | A cliente cancela um pedido ainda não pago (o estoque volta)                           |
 
 Regras do checkout:
 
@@ -256,6 +256,11 @@ Regras do checkout:
 - Tudo é **recalculado no banco**, dentro de uma transação. Se algum item mudou (preço, estoque,
   produto desativado) ou o total não bate com `expectedTotalCents` (o total que o cliente viu na
   tela), a resposta é **409 `CART_CHANGED`** e nada é gravado.
+- **Frete:** `shippingOptionId` é a opção escolhida em `/api/shipping/quote` (ex.: `me-1`). A API
+  cota de novo para o CEP do endereço de entrega (a memória de 10 minutos mantém o mesmo preço) e
+  recusa com 409 se a opção sumiu. O `expectedTotalCents` precisa incluir esse frete. O pedido
+  guarda o serviço (ex.: "Correios PAC") e o prazo prometido. Sem o Melhor Envio configurado, vale
+  o frete fixo ("Frete padrão"), e o campo pode ficar vazio.
 - **Baixa de estoque sem vender a mesma peça duas vezes:** cada variação só é descontada se
   `stock >= quantidade` no próprio `UPDATE` (atômico). Há testes com compras simultâneas da última
   unidade: uma passa, a outra recebe 409, e o estoque nunca fica negativo.

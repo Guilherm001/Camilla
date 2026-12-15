@@ -36,6 +36,10 @@ export type OrderEventView = {
 export type OrderDetail = Omit<OrderSummary, 'imageUrl' | 'itemCount'> & {
   subtotalCents: number;
   shippingCents: number;
+  /** Frete escolhido (ex.: "Correios PAC"); null em pedidos antigos */
+  shippingService: string | null;
+  /** Prazo de entrega prometido, em dias úteis; null quando não se sabe */
+  shippingDays: { min: number; max: number } | null;
   /** Até quando dá para pagar (ISO 8601). null em pedidos antigos, sem prazo. */
   expiresAt: string | null;
   paidAt: string | null;

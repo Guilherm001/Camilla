@@ -12,6 +12,11 @@ export const checkoutSchema = z.object({
   /** Só é exigido se o cliente ainda não tem CPF no perfil (fica salvo nele). */
   cpf: cpfSchema.optional(),
   /**
+   * A opção de frete escolhida (id de POST /api/shipping/quote, ex.: "me-1").
+   * Sem ela, vale o frete fixo da loja (só enquanto o frete real não está ligado).
+   */
+  shippingOptionId: z.string().trim().min(1).max(40).optional(),
+  /**
    * O total que o cliente viu na tela. Se o preço mudar entre ver e confirmar,
    * a API recusa em vez de cobrar um valor diferente do que a pessoa aceitou.
    */
