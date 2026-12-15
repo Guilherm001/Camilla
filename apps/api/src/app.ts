@@ -70,6 +70,6 @@ app.use('/api/webhooks', webhooksRouter);
 app.use('/api', notFoundHandler);
 
 // Produção: a API também entrega o site (WEB_DIST_DIR = pasta do build do front)
-if (env.WEB_DIST_DIR) serveWebApp(app, env.WEB_DIST_DIR);
+if (env.WEB_DIST_DIR) serveWebApp(app, env.WEB_DIST_DIR, { origin: env.WEB_ORIGIN });
 
 app.use(errorHandler); // sempre por último

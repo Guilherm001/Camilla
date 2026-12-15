@@ -58,13 +58,3 @@ export function createMailer(nodeEnv: string = env.NODE_ENV): Mailer | null {
  * objeto para os testes poderem trocá-lo (ex.: simular "sem e-mail").
  */
 export const mail: { mailer: Mailer | null } = { mailer: createMailer() };
-
-/** Escapa texto para colocar dentro do HTML do e-mail. */
-export function escapeHtml(value: string) {
-  return value
-    .replaceAll('&', '&amp;')
-    .replaceAll('<', '&lt;')
-    .replaceAll('>', '&gt;')
-    .replaceAll('"', '&quot;')
-    .replaceAll("'", '&#39;');
-}

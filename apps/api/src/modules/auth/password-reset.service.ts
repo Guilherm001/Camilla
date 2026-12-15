@@ -2,7 +2,8 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { ResetPasswordInput } from '@loja/shared';
 import { env } from '../../config/env.js';
 import { AppError, badRequest } from '../../lib/errors.js';
-import { escapeHtml, mail, type MailMessage } from '../../lib/mailer.js';
+import { escapeHtml } from '../../lib/html.js';
+import { mail, type MailMessage } from '../../lib/mailer.js';
 import { hashPassword } from '../../lib/password.js';
 import { prisma } from '../../lib/prisma.js';
 

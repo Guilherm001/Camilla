@@ -8,6 +8,8 @@ Projeto de portfólio construído em etapas.
 **Cliente**
 
 - Cadastro e login (sessão em cookie seguro) e "Esqueci minha senha" com link por e-mail
+- Links bonitos no WhatsApp/Instagram: em produção a API escreve no `index.html` o título, o
+  preço, a descrição e a foto de cada produto (Open Graph, ver `apps/api/src/page-meta.ts`)
 - Minha conta: dados pessoais, vários endereços com preenchimento pelo CEP (ViaCEP), troca de
   e-mail e senha, exclusão da conta (LGPD)
 - Vitrine: busca, filtro por categoria, ordenação, página do produto com fotos e escolha de

@@ -5,11 +5,28 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#c04566" />
+    <!--
+      Entre "meta:inicio" e "meta:fim": título, descrição e a "prévia" do link
+      (WhatsApp, Instagram, Facebook). Em produção a API troca este trecho pelo da
+      página aberta (ex.: nome, preço e foto do produto). Ver apps/api/src/page-meta.ts.
+    -->
+    <!-- meta:inicio -->
+    <title>Mylla Acessórios</title>
     <meta
       name="description"
-      content="Mylla Acessórios: colares, brincos, pulseiras e anéis exclusivos."
+      content="Colares, brincos, anéis e pulseiras exclusivos. Compre online na Mylla Acessórios."
     />
-    <title>Mylla Acessórios</title>
+    <meta property="og:site_name" content="Mylla Acessórios" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Mylla Acessórios" />
+    <meta
+      property="og:description"
+      content="Colares, brincos, anéis e pulseiras exclusivos. Compre online na Mylla Acessórios."
+    />
+    <meta property="og:image" content="/compartilhar.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <!-- meta:fim -->
   </head>
   <body>
     <div id="root"></div>

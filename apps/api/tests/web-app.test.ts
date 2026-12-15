@@ -4,22 +4,39 @@ import path from 'node:path';
 import express from 'express';
 import request from 'supertest';
 import { afterAll, describe, expect, it } from 'vitest';
+import type { PageMeta } from '../src/page-meta.js';
 import { serveWebApp } from '../src/web-app.js';
+
+const ORIGIN = 'https://loja.exemplo.com';
+
+/** Prévia de mentira: o título diz qual página foi pedida. */
+async function fakeMeta(pathname: string, query: URLSearchParams): Promise<PageMeta> {
+  return {
+    title: `Página ${pathname}${query.size ? `?${query}` : ''}`,
+    description: 'Descrição',
+    url: ORIGIN + pathname,
+    image: { url: `${ORIGIN}/compartilhar.jpg`, alt: 'Mylla' },
+    type: 'website',
+  };
+}
 
 // Um "build" de mentira do site, numa pasta temporária
 const dist = mkdtempSync(path.join(tmpdir(), 'mylla-web-'));
 mkdirSync(path.join(dist, 'assets'));
-writeFileSync(path.join(dist, 'index.html'), '<!doctype html><div id="root"></div>');
+writeFileSync(
+  path.join(dist, 'index.html'),
+  '<!doctype html><head><!-- meta:inicio --><title>Padrão</title><!-- meta:fim --></head><div id="root"></div>',
+);
 writeFileSync(path.join(dist, 'assets', 'index-abc123.js'), 'console.log(1)');
 writeFileSync(path.join(dist, 'favicon.svg'), '<svg></svg>');
 
 afterAll(() => rmSync(dist, { recursive: true, force: true }));
 
-function makeApp() {
+function makeApp(resolveMeta: typeof fakeMeta = fakeMeta) {
   const app = express();
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
   app.use('/api', (_req, res) => res.status(404).json({ error: 'api' }));
-  serveWebApp(app, dist);
+  serveWebApp(app, dist, { origin: ORIGIN, resolveMeta });
   return app;
 }
 
@@ -52,6 +69,29 @@ describe('a API entrega o site', () => {
   });
 
   it('sem o build do site, avisa na hora de subir', () => {
-    expect(() => serveWebApp(express(), path.join(dist, 'nao-existe'))).toThrow(/build do site/);
+    expect(() => serveWebApp(express(), path.join(dist, 'nao-existe'), { origin: ORIGIN })).toThrow(
+      /build do site/,
+    );
+  });
+
+  it('cada página recebe a sua prévia no lugar da padrão', async () => {
+    const res = await request(makeApp()).get('/produto/colar?ref=whats');
+    expect(res.headers['content-type']).toMatch(/text\/html/);
+    expect(res.text).toContain('<title>Página /produto/colar?ref=whats</title>');
+    expect(res.text).toContain(
+      '<meta property="og:image" content="https://loja.exemplo.com/compartilhar.jpg" />',
+    );
+    expect(res.text).not.toContain('Padrão');
+    expect(res.text).toContain('<div id="root">');
+  });
+
+  it('se a prévia falhar (ex.: banco fora do ar), a página abre com a padrão', async () => {
+    const res = await request(
+      makeApp(async () => {
+        throw new Error('banco fora do ar');
+      }),
+    ).get('/produto/colar');
+    expect(res.status).toBe(200);
+    expect(res.text).toContain('<title>Padrão</title>');
   });
 });
