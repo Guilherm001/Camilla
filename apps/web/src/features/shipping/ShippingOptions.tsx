@@ -37,7 +37,7 @@ export function ShippingOptions({
             <span className="min-w-0 flex-1 text-sm">
               <span className="block font-semibold text-stone-900">{shippingName(option)}</span>
               <span className="block text-stone-600">
-                {days ? `Chega em até ${days}` : 'Prazo combinado com a loja'}
+                {days ? `Entrega em ${days}` : 'Prazo combinado com a loja'}
               </span>
             </span>
             <span
