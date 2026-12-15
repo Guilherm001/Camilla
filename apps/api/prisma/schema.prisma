@@ -168,6 +168,34 @@ enum OrderStatus {
 // O pedido guarda uma CÓPIA ("foto") dos dados do momento da compra: cliente,
 // endereço, nomes e preços. Se depois o produto mudar de preço, o endereço for
 // apagado ou a conta for excluída, o pedido continua mostrando o que foi comprado.
+enum CouponType {
+  PERCENT // porcentagem sobre as peças (value = 10 -> 10%)
+  FIXED // valor fixo em centavos (value = 1500 -> R$ 15,00)
+}
+
+// Cupom de desconto. O desconto vale sobre as peças, nunca sobre o frete.
+model Coupon {
+  id               String     @id @default(uuid())
+  // Sempre em MAIÚSCULAS ("PRIMEIRACOMPRA10"); a cliente pode digitar de qualquer jeito
+  code             String     @unique
+  // Anotação só para a loja (ex.: "Influenciadora Ana")
+  note             String?
+  type             CouponType
+  value            Int
+  // Compra mínima (valor das peças), em centavos
+  minSubtotalCents Int?
+  startsAt         DateTime?
+  endsAt           DateTime?
+  // Quantas vezes pode ser usado no total (null = sem limite)
+  maxUses          Int?
+  // Cada cliente usa uma vez só
+  onePerCustomer   Boolean    @default(true)
+  isActive         Boolean    @default(true)
+  orders           Order[]
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
 model Order {
   id                  String       @id @default(uuid())
   // Número amigável para o cliente e o atendimento (#1001, #1002...)
@@ -177,9 +205,14 @@ model Order {
   // conta anonimiza o cadastro, mas o pedido precisa existir por obrigação fiscal)
   user                User         @relation(fields: [userId], references: [id], onDelete: Restrict)
   status              OrderStatus  @default(AWAITING_PAYMENT)
-  // Valores em centavos: total = subtotal + frete
+  // Valores em centavos: total = subtotal - desconto + frete
   subtotalCents       Int
   shippingCents       Int
+  // Cupom usado (cópia do código: continua aparecendo mesmo se o cupom for excluído)
+  couponId            String?
+  coupon              Coupon?      @relation(fields: [couponId], references: [id], onDelete: SetNull)
+  couponCode          String?
+  discountCents       Int          @default(0)
   // Frete escolhido no checkout (ex.: "Correios PAC") e o prazo prometido, em dias úteis
   shippingService     String?
   shippingDaysMin     Int?
@@ -225,6 +258,7 @@ model Order {
   @@index([status, createdAt])
   // Para achar rápido os pedidos vencidos (status = AWAITING_PAYMENT e expiresAt < agora)
   @@index([status, expiresAt])
+  @@index([couponId, status])
 }
 
 model OrderItem {

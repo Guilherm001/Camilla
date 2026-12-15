@@ -166,7 +166,13 @@ export async function setOrderShipping(
 ): Promise<OrderDetail> {
   const order = await prisma.order.findUnique({
     where: { number },
-    select: { id: true, status: true, shippingPending: true, subtotalCents: true },
+    select: {
+      id: true,
+      status: true,
+      shippingPending: true,
+      subtotalCents: true,
+      discountCents: true,
+    },
   });
   if (!order) throw notFound('Pedido não encontrado');
   if (!order.shippingPending) throw conflict(SHIPPING_ALREADY_SET);
@@ -180,7 +186,7 @@ export async function setOrderShipping(
       where: { id: order.id, shippingPending: true, status: 'AWAITING_PAYMENT' },
       data: {
         shippingCents,
-        totalCents: order.subtotalCents + shippingCents,
+        totalCents: order.subtotalCents - order.discountCents + shippingCents,
         shippingPending: false,
         expiresAt: paymentDeadline(),
       },

@@ -12,6 +12,7 @@ import * as adminApi from '../../api/admin';
 export const adminKeys = {
   categories: ['admin', 'categories'] as const,
   collections: ['admin', 'collections'] as const,
+  coupons: ['admin', 'coupons'] as const,
   products: ['admin', 'products'] as const,
   productList: (query: AdminProductListQuery) => ['admin', 'products', 'list', query] as const,
   product: (id: string) => ['admin', 'products', 'detail', id] as const,
@@ -66,6 +67,28 @@ function useCollectionMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
 
 export const useSaveCollection = () => useCollectionMutation(adminApi.saveCollection);
 export const useDeleteCollection = () => useCollectionMutation(adminApi.deleteCollection);
+
+// ----- Cupons -----
+
+export function useAdminCoupons() {
+  return useQuery({ queryKey: adminKeys.coupons, queryFn: adminApi.listCoupons });
+}
+
+export function useSaveCoupon() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.saveCoupon,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.coupons }),
+  });
+}
+
+export function useDeleteCoupon() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.deleteCoupon,
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.coupons }),
+  });
+}
 
 // ----- Produtos -----
 

@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { useQueryClient } from '@tanstack/react-query';
+import { keepPreviousData, useQuery, useQueryClient } from '@tanstack/react-query';
 import { MAX_ADDRESSES, type Address, type CartQuote } from '@loja/shared';
 import { Alert } from '../../components/ui/Alert';
 import { Button, ButtonLink } from '../../components/ui/Button';
@@ -16,7 +16,10 @@ import { useAddresses } from '../account/use-account';
 import { useSession } from '../auth/use-session';
 import { CartSummary } from '../cart/components/CartSummary';
 import { cartActions, useCartItems, useCartQuote } from '../cart/use-cart';
+import { checkCoupon } from '../../api/orders';
+import { ApiRequestError } from '../../api/client';
 import { useCreateOrder } from '../orders/use-orders';
+import { CouponField } from './CouponField';
 import { ShippingOptions } from '../shipping/ShippingOptions';
 import { pickShippingOption } from '../shipping/shipping-rules';
 import {
@@ -50,6 +53,23 @@ export function CheckoutPage() {
   // Depois de comprar, a sacola é esvaziada: isso não pode mandar a pessoa para /sacola
   const [placed, setPlaced] = useState(false);
 
+  // Cupom: conferido na API sempre que a sacola muda (o desconto depende do valor)
+  const [couponCode, setCouponCode] = useState<string | null>(null);
+  const couponQuery = useQuery({
+    queryKey: ['coupon', couponCode, items],
+    queryFn: () => checkCoupon({ code: couponCode!, items }),
+    enabled: couponCode !== null && items.length > 0,
+    retry: false,
+    placeholderData: keepPreviousData,
+  });
+  const coupon = couponCode && !couponQuery.isPlaceholderData ? couponQuery.data : undefined;
+  const couponError =
+    couponQuery.error instanceof ApiRequestError
+      ? (couponQuery.error.fields?.couponCode?.[0] ?? couponQuery.error.message)
+      : couponQuery.error
+        ? 'Não foi possível conferir o cupom. Tente novamente.'
+        : undefined;
+
   // Frete: cotado para o CEP do endereço escolhido. Se a pessoa já escolheu uma
   // opção na sacola para este mesmo CEP, ela vem marcada.
   const address = addresses.data ? pickAddress(addresses.data, chosenAddressId) : undefined;
@@ -80,7 +100,10 @@ export function CheckoutPage() {
   const showAddressForm = addingAddress || list.length === 0;
   // Enquanto a sacola ou o frete estão sendo conferidos, ou se tem problema, não dá para
   // confirmar. (Se mesmo assim o total mudar no meio do caminho, a API recusa e mostramos o novo.)
-  const cartReady = !cart.hasIssues && !quote.isPlaceholderData && shippingOption !== undefined;
+  // Com cupom digitado, só confirma depois que ele foi aceito (ou removido)
+  const couponReady = couponCode === null || coupon !== undefined;
+  const cartReady =
+    !cart.hasIssues && !quote.isPlaceholderData && shippingOption !== undefined && couponReady;
   const steps = { address: 1, shipping: 2, cpf: 3, items: needsCpf ? 4 : 3 };
 
   async function confirm() {
@@ -111,8 +134,10 @@ export function CheckoutPage() {
         addressId: address.id,
         cpf: cpfDigits,
         shippingOptionId: shippingOption.id,
+        couponCode: coupon?.code,
         // O total que a pessoa está vendo: se a API calcular outro, ela recusa
-        expectedTotalCents: cart.subtotalCents + shippingOption.priceCents,
+        expectedTotalCents:
+          cart.subtotalCents - (coupon?.discountCents ?? 0) + shippingOption.priceCents,
       });
       // Marca como "comprado" ANTES de esvaziar a sacola (flushSync aplica na hora)
       flushSync(() => setPlaced(true));
@@ -123,6 +148,7 @@ export function CheckoutPage() {
       setCpfError(view.cpfError);
       setError(view.message);
       if (view.refreshAddresses) void addresses.refetch();
+      if (view.refreshCoupon) void queryClient.invalidateQueries({ queryKey: ['coupon'] });
       if (view.refreshCart) {
         void queryClient.invalidateQueries({ queryKey: ['cart', 'quote'] });
         void queryClient.invalidateQueries({ queryKey: shippingKeys.all });
@@ -230,7 +256,20 @@ export function CheckoutPage() {
           </Step>
         </div>
 
-        <CartSummary cart={cart} shipping={shippingOption} shippingPlaceholder="Escolha o frete">
+        <CartSummary
+          cart={cart}
+          shipping={shippingOption}
+          shippingPlaceholder="Escolha o frete"
+          coupon={coupon}
+        >
+          <CouponField
+            code={couponCode}
+            coupon={coupon}
+            isChecking={couponCode !== null && couponQuery.isFetching}
+            error={couponError}
+            onApply={setCouponCode}
+            onRemove={() => setCouponCode(null)}
+          />
           <Button
             onClick={() => void confirm()}
             isLoading={createOrder.isPending}

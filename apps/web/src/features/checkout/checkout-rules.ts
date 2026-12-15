@@ -30,6 +30,8 @@ export type CheckoutErrorView = {
   refreshCart: boolean;
   /** O endereço escolhido não existe mais: buscar a lista de novo */
   refreshAddresses: boolean;
+  /** O cupom deixou de valer (esgotou, expirou...): conferir de novo */
+  refreshCoupon?: boolean;
 };
 
 export function describeCheckoutError(error: unknown): CheckoutErrorView {
@@ -42,6 +44,9 @@ export function describeCheckoutError(error: unknown): CheckoutErrorView {
     return { ...view, message: error.fields.addressId[0], refreshAddresses: true };
   }
   if (error.fields?.shippingOptionId) return { ...view, message: error.fields.shippingOptionId[0] };
+  if (error.fields?.couponCode) {
+    return { ...view, message: error.fields.couponCode[0], refreshCoupon: true };
+  }
   // 409 sem campo = a sacola ou o frete mudou: confere os dois de novo
   return { ...view, message: error.message, refreshCart: error.status === 409 };
 }

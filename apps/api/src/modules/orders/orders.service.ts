@@ -13,6 +13,7 @@ import { prisma } from '../../lib/prisma.js';
 import { priceCart } from '../cart/cart.service.js';
 import { quoteShipping, realShippingEnabled } from '../shipping/shipping.service.js';
 import { paginate } from '../products/products.service.js';
+import { applyCoupon } from '../coupons/coupons.service.js';
 import {
   orderDetailSelect,
   orderSummarySelect,
@@ -91,11 +92,17 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
     const orderId = await prisma.$transaction(async (tx) => {
       // 1. Preços e estoque conferidos DENTRO da transação
       const cart = await priceCart(data.items, tx);
-      // O total que a cliente viu precisa bater: itens + o frete escolhido
-      const totalCents = cart.subtotalCents + shipping.priceCents;
-      if (cart.hasIssues || totalCents !== data.expectedTotalCents) {
-        throw conflict(CART_CHANGED);
-      }
+      if (cart.hasIssues) throw conflict(CART_CHANGED);
+
+      // Cupom: conferido de novo aqui, com o cupom travado (limite de usos)
+      const coupon = data.couponCode
+        ? await applyCoupon(tx, userId, data.couponCode, cart.subtotalCents, { lock: true })
+        : null;
+      const discountCents = coupon?.discountCents ?? 0;
+
+      // O total que a cliente viu precisa bater: itens - desconto + o frete escolhido
+      const totalCents = cart.subtotalCents - discountCents + shipping.priceCents;
+      if (totalCents !== data.expectedTotalCents) throw conflict(CART_CHANGED);
 
       // 2. Baixa no estoque. O "stock >= quantidade" no WHERE é o que impede vender a
       //    mesma peça duas vezes: se duas compras chegam juntas, o banco faz uma
@@ -121,6 +128,9 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
           shippingPending: shipping.priceToBeAgreed,
           subtotalCents: cart.subtotalCents,
           shippingCents: shipping.priceCents,
+          couponId: coupon?.coupon.id ?? null,
+          couponCode: coupon?.coupon.code ?? null,
+          discountCents,
           totalCents,
           shippingService: shipping.carrier
             ? `${shipping.carrier} ${shipping.name}`

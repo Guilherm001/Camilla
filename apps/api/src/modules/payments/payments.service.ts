@@ -18,6 +18,48 @@ export function isPublicOrigin(origin: string) {
   return !['localhost', '127.0.0.1', '[::1]'].includes(hostname);
 }
 
+type OrderForPayment = {
+  number: number;
+  subtotalCents: number;
+  discountCents: number;
+  couponCode: string | null;
+  items: {
+    sku: string;
+    productName: string;
+    variantLabel: string | null;
+    quantity: number;
+    unitPriceCents: number;
+    imageUrl: string | null;
+  }[];
+};
+
+/**
+ * Itens enviados ao Mercado Pago. Com cupom, vai uma linha só com o valor das peças
+ * já com desconto (o Mercado Pago não aceita item com valor negativo); assim o
+ * total cobrado é exatamente o total do pedido.
+ */
+export function paymentItems(order: OrderForPayment, site?: string) {
+  if (order.discountCents > 0) {
+    const units = order.items.reduce((sum, item) => sum + item.quantity, 0);
+    return [
+      {
+        id: `pedido-${order.number}`,
+        title: `Pedido #${order.number} (${units} ${units === 1 ? 'peça' : 'peças'}, cupom ${order.couponCode})`,
+        quantity: 1,
+        unitPriceCents: order.subtotalCents - order.discountCents,
+      },
+    ];
+  }
+  return order.items.map((item) => ({
+    id: item.sku,
+    title: item.variantLabel ? `${item.productName} (${item.variantLabel})` : item.productName,
+    quantity: item.quantity,
+    unitPriceCents: item.unitPriceCents,
+    // Foto só com o site no ar (o Mercado Pago precisa conseguir baixá-la)
+    ...(site && item.imageUrl && { pictureUrl: `${site}${item.imageUrl}` }),
+  }));
+}
+
 /**
  * Gera (ou reaproveita) o link de pagamento do pedido no Mercado Pago.
  * Só a dona do pedido, só enquanto ele aguarda pagamento e dentro do prazo.
@@ -41,14 +83,7 @@ export async function startPayment(userId: string, number: number): Promise<{ ur
 
   const preference = await createPreference({
     externalReference: order.id,
-    items: order.items.map((item) => ({
-      id: item.sku,
-      title: item.variantLabel ? `${item.productName} (${item.variantLabel})` : item.productName,
-      quantity: item.quantity,
-      unitPriceCents: item.unitPriceCents,
-      // Foto só com o site no ar (o Mercado Pago precisa conseguir baixá-la)
-      ...(site && item.imageUrl && { pictureUrl: `${site}${item.imageUrl}` }),
-    })),
+    items: paymentItems(order, site),
     shippingCents: order.shippingCents,
     payer: { name: order.customerName, email: order.customerEmail, cpf: order.customerCpf },
     expiresAt,

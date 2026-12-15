@@ -38,6 +38,9 @@ export type OrderEventView = {
 export type OrderDetail = Omit<OrderSummary, 'imageUrl' | 'itemCount'> & {
   subtotalCents: number;
   shippingCents: number;
+  /** Cupom usado no pedido (null = sem cupom) e o desconto que ele deu */
+  couponCode: string | null;
+  discountCents: number;
   /** Frete escolhido (ex.: "Correios PAC"); null em pedidos antigos */
   shippingService: string | null;
   /** Prazo de entrega prometido, em dias úteis; null quando não se sabe */

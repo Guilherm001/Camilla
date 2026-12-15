@@ -9,6 +9,8 @@ type CartSummaryProps = {
   shipping?: ShippingOption;
   /** O que aparece no lugar do valor do frete enquanto não há escolha */
   shippingPlaceholder?: string;
+  /** Cupom aplicado (só no checkout) */
+  coupon?: { code: string; discountCents: number };
   children?: ReactNode;
 };
 
@@ -17,13 +19,15 @@ export function CartSummary({
   cart,
   shipping,
   shippingPlaceholder = 'Calcule pelo CEP',
+  coupon,
   children,
 }: CartSummaryProps) {
   // Frete grátis desligado no painel (null): não mostra a meta
   const freeFrom = cart.freeShippingFromCents;
   const missingForFree = freeFrom === null ? 0 : freeFrom - cart.subtotalCents;
   const progress = freeFrom ? Math.min(100, (cart.subtotalCents / freeFrom) * 100) : 0;
-  const totalCents = cart.subtotalCents + (shipping?.priceCents ?? 0);
+  const discountCents = coupon?.discountCents ?? 0;
+  const totalCents = cart.subtotalCents - discountCents + (shipping?.priceCents ?? 0);
 
   return (
     <section
@@ -41,6 +45,12 @@ export function CartSummary({
           </dt>
           <dd className="font-semibold text-stone-900">{formatMoney(cart.subtotalCents)}</dd>
         </div>
+        {coupon && (
+          <div className="flex justify-between gap-4">
+            <dt className="text-stone-600">Cupom {coupon.code}</dt>
+            <dd className="font-semibold text-emerald-700">− {formatMoney(discountCents)}</dd>
+          </div>
+        )}
         <div className="flex justify-between gap-4">
           <dt className="text-stone-600">Frete</dt>
           <dd className="text-right font-semibold text-stone-900">

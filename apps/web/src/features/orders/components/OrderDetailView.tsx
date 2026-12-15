@@ -79,6 +79,11 @@ export function OrderDetailView({ order }: { order: OrderDetail }) {
         <Card title="Valores">
           <dl className="flex flex-col gap-1.5 text-sm">
             <Row label="Subtotal">{formatMoney(order.subtotalCents)}</Row>
+            {order.discountCents > 0 && (
+              <Row label={`Cupom ${order.couponCode ?? ''}`.trim()}>
+                <span className="text-emerald-700">− {formatMoney(order.discountCents)}</span>
+              </Row>
+            )}
             <Row label="Frete">
               {order.shippingPending ? (
                 <span className="text-stone-500">A combinar</span>

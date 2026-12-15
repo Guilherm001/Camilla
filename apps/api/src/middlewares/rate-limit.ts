@@ -58,3 +58,14 @@ export const forgotPasswordRateLimit = rateLimit({ ...common, limit: 5 });
 
 /** Troca de senha pelo link: limite contra quem tenta "chutar" códigos. */
 export const resetPasswordRateLimit = rateLimit({ ...common, limit: 10 });
+
+/**
+ * Cupom: no máximo 15 códigos ERRADOS a cada 15 minutos por cliente, para ninguém
+ * ficar "chutando" códigos até acertar um (os que dão certo não contam).
+ */
+export const couponRateLimit = rateLimit({
+  ...common,
+  limit: 15,
+  skipSuccessfulRequests: true,
+  keyGenerator: (req) => req.user!.id,
+});

@@ -9,6 +9,8 @@ import type {
   AdminProductRow,
   CategoryInput,
   CollectionInput,
+  AdminCoupon,
+  CouponInput,
   CustomerListQuery,
   OrderDetail,
   Paginated,
@@ -64,6 +66,23 @@ export async function saveCollection({ id, ...input }: CollectionInput & { id?: 
 
 export function deleteCollection(id: string) {
   return api<void>(`/admin/collections/${id}`, { method: 'DELETE' });
+}
+
+// ----- Cupons -----
+
+export async function listCoupons() {
+  return (await api<{ coupons: AdminCoupon[] }>('/admin/coupons')).coupons;
+}
+
+export async function saveCoupon({ id, ...input }: CouponInput & { id?: string }) {
+  const { coupon } = id
+    ? await api<{ coupon: AdminCoupon }>(`/admin/coupons/${id}`, { method: 'PUT', body: input })
+    : await api<{ coupon: AdminCoupon }>('/admin/coupons', { method: 'POST', body: input });
+  return coupon;
+}
+
+export function deleteCoupon(id: string) {
+  return api<void>(`/admin/coupons/${id}`, { method: 'DELETE' });
 }
 
 // ----- Produtos -----

@@ -29,6 +29,8 @@ export const orderDetailSelect = {
   status: true,
   subtotalCents: true,
   shippingCents: true,
+  couponCode: true,
+  discountCents: true,
   shippingService: true,
   shippingDaysMin: true,
   shippingDaysMax: true,
@@ -81,6 +83,8 @@ export function toOrderDetail(o: DetailRow): OrderDetail {
     status: o.status,
     subtotalCents: o.subtotalCents,
     shippingCents: o.shippingCents,
+    couponCode: o.couponCode,
+    discountCents: o.discountCents,
     shippingService: o.shippingService,
     shippingDays:
       o.shippingDaysMin !== null && o.shippingDaysMax !== null

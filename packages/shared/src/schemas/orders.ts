@@ -21,6 +21,14 @@ export const checkoutSchema = z.object({
    * a API recusa em vez de cobrar um valor diferente do que a pessoa aceitou.
    */
   expectedTotalCents: z.number().int().min(0),
+  /** Cupom de desconto (opcional). A API confere de novo na hora de criar o pedido. */
+  couponCode: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .max(30)
+    .optional()
+    .transform((v) => v || undefined),
 });
 
 export type CheckoutInput = z.input<typeof checkoutSchema>;
