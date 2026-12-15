@@ -43,8 +43,8 @@ services:
       # Opcionais (deixe em branco para começar): frete real e pagamento online
       - key: MELHOR_ENVIO_TOKEN
         sync: false
-      - key: MELHOR_ENVIO_ENV
-        value: sandbox
+      - key: MELHOR_ENVIO_ENV # preços reais dos Correios (o token precisa ser da conta de produção)
+        value: production
       - key: MELHOR_ENVIO_CONTACT_EMAIL
         sync: false
       - key: STORE_CEP
