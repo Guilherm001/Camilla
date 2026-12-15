@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { parseCloudinaryUrl } from '../lib/cloudinary-storage.js';
 
 /** Valor de exemplo do .env.example: nunca pode ser usado em produção. */
 export const EXAMPLE_JWT_SECRET = 'troque-por-um-segredo-com-pelo-menos-32-caracteres';
@@ -24,6 +25,21 @@ export const envSchema = z
     // Pasta do build do site (apps/web/dist). Preenchida em produção: a API entrega o site
     // no mesmo endereço. Vazia em desenvolvimento (lá quem entrega o site é o Vite).
     WEB_DIST_DIR: optional(z.string().trim().min(1)),
+    // Cloudinary (fotos dos produtos), no formato do painel deles:
+    // cloudinary://CHAVE:SEGREDO@NOME. Sem ele, as fotos ficam na pasta UPLOADS_DIR.
+    CLOUDINARY_URL: optional(
+      z.string().transform((value, ctx) => {
+        const config = parseCloudinaryUrl(value);
+        if (!config) {
+          ctx.addIssue({
+            code: 'custom',
+            message: 'Use o formato cloudinary://CHAVE:SEGREDO@NOME',
+          });
+          return z.NEVER;
+        }
+        return config;
+      }),
+    ),
     // Quantos proxies (Render, Railway, Nginx...) existem na frente da API.
     // Sem isso, atrás de um proxy todo mundo pareceria ter o mesmo IP, e o limite
     // de tentativas de login valeria para todos os visitantes juntos.

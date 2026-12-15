@@ -494,8 +494,9 @@ exclusão de conta e a política de privacidade avisam isso.
 - [ ] `TRUST_PROXY=1` se a API estiver atrás de um proxy (Render, Railway, Nginx...)
 - [ ] `SEED_ADMIN_PASSWORD` forte; em produção o seed cria **só o admin** (sem dados de exemplo)
 - [ ] `npm run db:deploy -w @loja/api` para aplicar as migrations (nunca `db:migrate`/`db:reset`)
-- [ ] Fotos: trocar o `LocalStorage` por um serviço de arquivos (Cloudinary, S3) ou usar um disco
-      persistente — em muitas hospedagens o disco é apagado a cada deploy
+- [ ] Fotos: `CLOUDINARY_URL` (formato `cloudinary://CHAVE:SEGREDO@NOME`, copiado do painel do
+      Cloudinary). Sem ela, as fotos vão para a pasta `UPLOADS_DIR`, que em muitas hospedagens
+      (como o Render grátis) é apagada a cada deploy. Fotos antigas da pasta local não são copiadas
 - [ ] `WEB_DIST_DIR=../web/dist`: a própria API entrega o site (mesmo endereço, sem CORS). Páginas
       como `/produtos` recebem o `index.html`; `/assets` tem cache longo e o `index.html`, nenhum
 - [ ] Revisar a política de privacidade (`/privacidade`), que é um modelo

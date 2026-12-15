@@ -38,4 +38,7 @@ export const testEnv = {
   MELHOR_ENVIO_TOKEN: '',
   STORE_CEP: '',
   MELHOR_ENVIO_CONTACT_EMAIL: '',
+  // Fotos sempre na pasta temporária, mesmo que o .env tenha um Cloudinary de verdade
+  CLOUDINARY_URL: '',
+  WEB_DIST_DIR: '',
 };

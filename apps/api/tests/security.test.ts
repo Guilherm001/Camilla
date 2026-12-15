@@ -89,4 +89,23 @@ describe('variáveis de ambiente', () => {
   it('segredo curto é recusado sempre', () => {
     expect(envSchema.safeParse({ ...base, JWT_SECRET: 'curto' }).success).toBe(false);
   });
+
+  it('Cloudinary: lê o formato do painel e recusa outro formato sem mostrar o valor', () => {
+    const ok = envSchema.safeParse({
+      ...base,
+      CLOUDINARY_URL: 'cloudinary://123:segredo-xyz@mylla',
+    });
+    expect(ok.data?.CLOUDINARY_URL).toEqual({
+      apiKey: '123',
+      apiSecret: 'segredo-xyz',
+      cloudName: 'mylla',
+    });
+    expect(
+      envSchema.safeParse({ ...base, CLOUDINARY_URL: '' }).data?.CLOUDINARY_URL,
+    ).toBeUndefined();
+
+    const bad = envSchema.safeParse({ ...base, CLOUDINARY_URL: 'segredo-xyz' });
+    expect(bad.success).toBe(false);
+    expect(JSON.stringify(bad.error!.issues)).not.toContain('segredo-xyz');
+  });
 });

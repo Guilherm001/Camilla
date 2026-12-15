@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir, unlink, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { env } from '../config/env.js';
+import { CloudinaryStorage } from './cloudinary-storage.js';
 
 /**
  * Onde as fotos são guardadas. O resto da API só conhece esta interface,
@@ -47,4 +48,7 @@ export class LocalStorage implements StorageService {
   }
 }
 
-export const storage: StorageService = new LocalStorage(env.UPLOADS_DIR);
+// Com o Cloudinary configurado (produção), as fotos vão para lá; sem ele, para a pasta local.
+export const storage: StorageService = env.CLOUDINARY_URL
+  ? new CloudinaryStorage(env.CLOUDINARY_URL)
+  : new LocalStorage(env.UPLOADS_DIR);
