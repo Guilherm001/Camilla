@@ -1,36 +1,131 @@
-import type { ReactNode } from 'react';
-import { Outlet } from 'react-router';
-import { TabNav, type Tab } from '../../components/ui/TabNav';
+import { useState, type ComponentType, type ReactNode } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router';
+import { TabNav } from '../../components/ui/TabNav';
+import {
+  BagIcon,
+  ChartIcon,
+  ChevronDownIcon,
+  FolderIcon,
+  GearIcon,
+  ImageIcon,
+  ReceiptIcon,
+  SparkleIcon,
+  TicketIcon,
+  UsersIcon,
+} from '../../components/ui/icons';
 
-const tabs: Tab[] = [
-  { to: '/admin', label: 'Resumo', end: true },
-  { to: '/admin/pedidos', label: 'Pedidos' },
-  { to: '/admin/produtos', label: 'Produtos' },
-  { to: '/admin/categorias', label: 'Categorias' },
-  { to: '/admin/colecoes', label: 'Coleções' },
-  { to: '/admin/cupons', label: 'Cupons' },
-  { to: '/admin/clientes', label: 'Clientes' },
-  { to: '/admin/pagina-inicial', label: 'Página inicial' },
-  { to: '/admin/configuracoes', label: 'Configurações' },
+type Section = {
+  to: string;
+  label: string;
+  end?: boolean;
+  Icon: ComponentType<{ className?: string }>;
+};
+
+const sections: Section[] = [
+  { to: '/admin', label: 'Resumo', end: true, Icon: ChartIcon },
+  { to: '/admin/pedidos', label: 'Pedidos', Icon: ReceiptIcon },
+  { to: '/admin/produtos', label: 'Produtos', Icon: BagIcon },
+  { to: '/admin/categorias', label: 'Categorias', Icon: FolderIcon },
+  { to: '/admin/colecoes', label: 'Coleções', Icon: SparkleIcon },
+  { to: '/admin/cupons', label: 'Cupons', Icon: TicketIcon },
+  { to: '/admin/clientes', label: 'Clientes', Icon: UsersIcon },
+  { to: '/admin/pagina-inicial', label: 'Página inicial', Icon: ImageIcon },
+  { to: '/admin/configuracoes', label: 'Configurações', Icon: GearIcon },
 ];
 
-/** Moldura do painel: título + abas das seções. Cada seção é uma rota filha (Outlet). */
+/** A seção em que a pessoa está (inclui as páginas de dentro, ex.: /admin/produtos/123). */
+function currentSection(pathname: string) {
+  return (
+    sections.find((s) => (s.end ? pathname === s.to : pathname.startsWith(s.to))) ?? sections[0]!
+  );
+}
+
+/** Moldura do painel: título + seções. Cada seção é uma rota filha (Outlet). */
 export function AdminLayout() {
   return (
-    <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
+    <div className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-10">
       <p className="text-sm font-semibold tracking-wide text-brand-600 uppercase">
         Área administrativa
       </p>
       <h1 className="mt-1 text-2xl font-bold text-stone-900">Painel da loja</h1>
 
-      <div className="mt-6">
-        <TabNav tabs={tabs} label="Seções do painel" />
+      {/* Computador: abas. Celular: botão com a seção atual que abre a grade de seções. */}
+      <div className="mt-6 hidden md:block">
+        <TabNav tabs={sections} label="Seções do painel" />
       </div>
+      <MobileSectionMenu />
 
       <div className="mt-6">
         <Outlet />
       </div>
     </div>
+  );
+}
+
+/**
+ * Celular: as 9 abas não cabem numa linha. Fica um botão grande com a seção atual
+ * (preso no topo ao rolar); ao tocar, abre uma grade com todas as seções.
+ */
+function MobileSectionMenu() {
+  const { pathname } = useLocation();
+  const [open, setOpen] = useState(false);
+  // Fecha ao trocar de página (inclusive pelo voltar do navegador)
+  const [lastPath, setLastPath] = useState(pathname);
+  if (pathname !== lastPath) {
+    setLastPath(pathname);
+    setOpen(false);
+  }
+  const current = currentSection(pathname);
+
+  return (
+    <nav
+      aria-label="Seções do painel"
+      className="sticky top-18 z-20 -mx-4 mt-4 border-b border-brand-100 bg-white/95 px-4 py-2 backdrop-blur md:hidden"
+    >
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-expanded={open}
+        aria-controls="secoes-painel"
+        className="flex w-full items-center gap-3 rounded-2xl border border-brand-200 bg-white px-4 py-3 text-left"
+      >
+        <current.Icon className="size-6 shrink-0 text-brand-600" />
+        <span className="flex-1">
+          <span className="block text-xs font-semibold text-stone-500">Você está em</span>
+          <span className="block font-bold text-stone-900">{current.label}</span>
+        </span>
+        <span className="flex items-center gap-1 text-sm font-semibold text-brand-700">
+          {open ? 'Fechar' : 'Trocar'}
+          <ChevronDownIcon className={`size-5 transition-transform ${open ? 'rotate-180' : ''}`} />
+        </span>
+      </button>
+
+      {open && (
+        <ul id="secoes-painel" className="grid grid-cols-3 gap-2 pt-3 pb-2">
+          {sections.map((section) => {
+            const active = section === current;
+            return (
+              <li key={section.to}>
+                <NavLink
+                  to={section.to}
+                  end={section.end}
+                  onClick={() => setOpen(false)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`flex h-full min-h-20 flex-col items-center justify-center gap-1.5 rounded-2xl border px-1 py-3 text-center text-xs font-semibold ${
+                    active
+                      ? 'border-brand-600 bg-brand-600 text-white'
+                      : 'border-brand-100 bg-brand-50/60 text-stone-700 active:bg-brand-100'
+                  }`}
+                >
+                  <section.Icon className="size-6" />
+                  {section.label}
+                </NavLink>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </nav>
   );
 }
 
