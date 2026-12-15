@@ -17,6 +17,6 @@ export type ShippingOption = {
 export type ShippingQuote = {
   cep: string;
   options: ShippingOption[];
-  /** Pedidos a partir deste valor têm a opção mais barata grátis */
-  freeShippingFromCents: number;
+  /** A partir deste valor todas as opções são grátis; null quando o frete grátis está desligado */
+  freeShippingFromCents: number | null;
 };

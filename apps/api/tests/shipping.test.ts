@@ -1,10 +1,12 @@
 import request from 'supertest';
+import { DEFAULT_STORE_SETTINGS } from '@loja/shared';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { app } from '../src/app.js';
 import { env } from '../src/config/env.js';
 import { parseCalculateResponse } from '../src/modules/shipping/melhor-envio.js';
 import { clearShippingCache } from '../src/modules/shipping/shipping.service.js';
 import {
+  applyFreeShipping,
   fixedShippingOption,
   packageWeightGrams,
   toShippingOptions,
@@ -111,26 +113,33 @@ describe('regras do frete', () => {
       },
     ];
 
-    const normal = toShippingOptions(quotes, 10_000);
+    const normal = toShippingOptions(quotes);
     expect(normal.map((o) => [o.id, o.priceCents, o.days, o.isFree])).toEqual([
       ['me-1', 2240, { min: 6, max: 9 }, false],
       ['me-2', 4190, { min: 3, max: 4 }, false],
     ]);
 
-    const free = toShippingOptions(quotes, 19_900);
+    // Frete grátis vale para todas as opções (a loja paga)
+    expect(applyFreeShipping(normal, 19_899, DEFAULT_STORE_SETTINGS)).toEqual(normal);
+    const free = applyFreeShipping(normal, 19_900, DEFAULT_STORE_SETTINGS);
     expect(free.map((o) => [o.id, o.priceCents, o.isFree])).toEqual([
       ['me-1', 0, true],
-      ['me-2', 4190, false],
+      ['me-2', 0, true],
     ]);
+    // Frete grátis desligado no painel: ninguém ganha
+    const off = { ...DEFAULT_STORE_SETTINGS, freeShippingEnabled: false };
+    expect(applyFreeShipping(normal, 1_000_000, off)).toEqual(normal);
   });
 
   it('frete fixo quando o Melhor Envio não está configurado', () => {
-    expect(fixedShippingOption(10_000)).toMatchObject({
+    expect(fixedShippingOption(DEFAULT_STORE_SETTINGS)).toMatchObject({
       id: 'fixo',
       priceCents: 1500,
       isFree: false,
     });
-    expect(fixedShippingOption(19_900)).toMatchObject({ priceCents: 0, isFree: true });
+    expect(
+      fixedShippingOption({ ...DEFAULT_STORE_SETTINGS, flatShippingCents: 990 }),
+    ).toMatchObject({ priceCents: 990 });
   });
 
   it('ignora serviços com erro, sem preço ou resposta estranha', () => {
@@ -232,12 +241,12 @@ describe('POST /api/shipping/quote', () => {
     });
   });
 
-  it('a partir de R$ 199 a opção mais barata é grátis', async () => {
+  it('a partir de R$ 199 todas as opções são grátis', async () => {
     const variant = await createVariant({ priceCents: 10_000 });
     await withMelhorEnvio(async () => {
       mockMelhorEnvio([sedex, pac]);
       const res = await quote({ cep: '20040020', items: [{ variantId: variant.id, quantity: 2 }] });
-      expect(res.body.options.map((o: { priceCents: number }) => o.priceCents)).toEqual([0, 4190]);
+      expect(res.body.options.map((o: { priceCents: number }) => o.priceCents)).toEqual([0, 0]);
     });
   });
 

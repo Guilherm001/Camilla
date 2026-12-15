@@ -1,7 +1,6 @@
 import {
-  FREE_SHIPPING_FROM_CENTS,
   MAX_QUANTITY_PER_ITEM,
-  calculateShippingCents,
+  freeShippingFrom,
   variantLabel,
   type CartInput,
   type CartQuote,
@@ -10,6 +9,7 @@ import {
 import type { Prisma, PrismaClient } from '../../generated/prisma/client.js';
 import { prisma } from '../../lib/prisma.js';
 import { imageOrder } from '../products/products.dto.js';
+import { getStoreSettings } from '../settings/settings.service.js';
 
 /** Funciona com o prisma normal ou dentro de uma transação ($transaction). */
 type Db = PrismaClient | Prisma.TransactionClient;
@@ -82,14 +82,10 @@ export async function priceCart(items: CartInput['items'], db: Db = prisma) {
   });
 
   const subtotalCents = lines.reduce((sum, line) => sum + line.totalCents, 0);
-  const shippingCents = calculateShippingCents(subtotalCents);
-
   return {
     lines,
     itemCount: lines.reduce((sum, line) => sum + line.quantity, 0),
     subtotalCents,
-    shippingCents,
-    totalCents: subtotalCents + shippingCents,
     hasIssues: lines.some((line) => line.status !== 'ok'),
   };
 }
@@ -100,6 +96,6 @@ export async function quoteCart(items: CartInput['items']): Promise<CartQuote> {
   return {
     items: lines.map(({ productId: _productId, sku: _sku, weightGrams: _weight, ...item }) => item),
     ...totals,
-    freeShippingFromCents: FREE_SHIPPING_FROM_CENTS,
+    freeShippingFromCents: freeShippingFrom(await getStoreSettings()),
   };
 }

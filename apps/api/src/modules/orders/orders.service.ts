@@ -11,7 +11,6 @@ import { badRequest, conflict, notFound } from '../../lib/errors.js';
 import { env } from '../../config/env.js';
 import { prisma } from '../../lib/prisma.js';
 import { priceCart } from '../cart/cart.service.js';
-import { fixedShippingOption } from '../shipping/shipping.rules.js';
 import { quoteShipping, realShippingEnabled } from '../shipping/shipping.service.js';
 import { paginate } from '../products/products.service.js';
 import {
@@ -32,19 +31,15 @@ export const SHIPPING_CHANGED =
   'A opção de frete escolhida não está mais disponível. Escolha o frete de novo.';
 
 /**
- * O frete do pedido, conferido de novo aqui (o preço nunca vem do navegador).
- * Com o Melhor Envio ligado, cota para o CEP do endereço escolhido e procura a
- * opção que a cliente escolheu; sem ele, vale o frete fixo.
+ * O frete do pedido, conferido de novo aqui (o preço nunca vem do navegador):
+ * cota para o CEP do endereço escolhido e procura a opção que a cliente escolheu.
+ * Sem o Melhor Envio, a única opção é o frete fixo, então a escolha pode vir vazia.
  */
-async function chooseShipping(cep: string, items: CheckoutData['items'], optionId?: string) {
+async function chooseShipping(cep: string, items: CheckoutData['items'], chosenId?: string) {
   const cart = await priceCart(items);
   if (cart.hasIssues) throw conflict(CART_CHANGED);
 
-  if (!realShippingEnabled()) {
-    if (optionId && optionId !== 'fixo') throw conflict(SHIPPING_CHANGED);
-    return fixedShippingOption(cart.subtotalCents);
-  }
-
+  const optionId = chosenId ?? (realShippingEnabled() ? undefined : 'fixo');
   if (!optionId) throw badRequest(SHIPPING_REQUIRED, { shippingOptionId: [SHIPPING_REQUIRED] });
   const { options } = await quoteShipping({ cep, items });
   const option = options.find((o) => o.id === optionId);

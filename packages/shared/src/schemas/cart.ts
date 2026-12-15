@@ -1,22 +1,14 @@
 import { z } from 'zod';
 
 // ---------------------------------------------------------------------------
-// Regras da sacola e do frete (usadas pelo front e pela API)
+// Regras da sacola (usadas pelo front e pela API). O frete fica em schemas/shipping.ts
+// e os valores do frete grátis e do frete fixo, nas configurações da loja.
 // ---------------------------------------------------------------------------
 
 /** Quantos produtos diferentes cabem na sacola. */
 export const MAX_CART_ITEMS = 30;
 /** Quantidade máxima de uma mesma variação num pedido. */
 export const MAX_QUANTITY_PER_ITEM = 10;
-
-/** Frete provisório (até a etapa de frete): R$ 15,00, grátis a partir de R$ 199,00. */
-export const SHIPPING_FLAT_CENTS = 1500;
-export const FREE_SHIPPING_FROM_CENTS = 19_900;
-
-export function calculateShippingCents(subtotalCents: number) {
-  if (subtotalCents === 0) return 0; // sacola vazia não tem frete
-  return subtotalCents >= FREE_SHIPPING_FROM_CENTS ? 0 : SHIPPING_FLAT_CENTS;
-}
 
 /** { color: 'Dourado', size: '16' } -> "Dourado · 16" (null se a variação não tem atributos) */
 export function variantLabel(variant: {

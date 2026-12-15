@@ -19,8 +19,10 @@ export function CartSummary({
   shippingPlaceholder = 'Calcule pelo CEP',
   children,
 }: CartSummaryProps) {
-  const missingForFree = cart.freeShippingFromCents - cart.subtotalCents;
-  const progress = Math.min(100, (cart.subtotalCents / cart.freeShippingFromCents) * 100);
+  // Frete grátis desligado no painel (null): não mostra a meta
+  const freeFrom = cart.freeShippingFromCents;
+  const missingForFree = freeFrom === null ? 0 : freeFrom - cart.subtotalCents;
+  const progress = freeFrom ? Math.min(100, (cart.subtotalCents / freeFrom) * 100) : 0;
   const totalCents = cart.subtotalCents + (shipping?.priceCents ?? 0);
 
   return (

@@ -1,8 +1,4 @@
-import {
-  FREE_SHIPPING_FROM_CENTS,
-  calculateShippingCents,
-  type ShippingOption,
-} from '@loja/shared';
+import { freeShippingFrom, type ShippingOption, type StoreSettings } from '@loja/shared';
 
 // Regras de frete da loja (só cálculo, sem banco nem internet: fácil de testar).
 
@@ -32,11 +28,10 @@ export type CarrierQuote = {
 
 /**
  * Transforma as cotações da transportadora nas opções que a cliente vê:
- * soma o tempo de preparo, ordena da mais barata para a mais cara e, a partir
- * do valor do frete grátis, a loja paga a opção mais barata.
+ * soma o tempo de preparo e ordena da mais barata para a mais cara.
  */
-export function toShippingOptions(quotes: CarrierQuote[], subtotalCents: number): ShippingOption[] {
-  const options = quotes
+export function toShippingOptions(quotes: CarrierQuote[]): ShippingOption[] {
+  return quotes
     .map<ShippingOption>((q) => ({
       id: `me-${q.serviceId}`,
       name: q.name,
@@ -46,22 +41,32 @@ export function toShippingOptions(quotes: CarrierQuote[], subtotalCents: number)
       isFree: false,
     }))
     .sort((a, b) => a.priceCents - b.priceCents || a.id.localeCompare(b.id));
-
-  if (subtotalCents >= FREE_SHIPPING_FROM_CENTS && options[0]) {
-    options[0] = { ...options[0], priceCents: 0, isFree: true };
-  }
-  return options;
 }
 
-/** Sem o Melhor Envio configurado: o frete fixo de sempre (R$ 15, grátis a partir de R$ 199). */
-export function fixedShippingOption(subtotalCents: number): ShippingOption {
-  const priceCents = calculateShippingCents(subtotalCents);
+/** A compra chegou ao valor do frete grátis (configurado pelo admin)? */
+export function qualifiesForFreeShipping(subtotalCents: number, settings: StoreSettings) {
+  const from = freeShippingFrom(settings);
+  return from !== null && subtotalCents >= from;
+}
+
+/** Frete grátis vale para TODAS as opções (Correios e motoboy): a loja paga. */
+export function applyFreeShipping(
+  options: ShippingOption[],
+  subtotalCents: number,
+  settings: StoreSettings,
+): ShippingOption[] {
+  if (!qualifiesForFreeShipping(subtotalCents, settings)) return options;
+  return options.map((option) => ({ ...option, priceCents: 0, isFree: true }));
+}
+
+/** Sem o Melhor Envio configurado: o frete fixo (valor definido pelo admin). */
+export function fixedShippingOption(settings: StoreSettings): ShippingOption {
   return {
     id: 'fixo',
     name: 'Frete padrão',
     carrier: null,
-    priceCents,
+    priceCents: settings.flatShippingCents,
     days: null,
-    isFree: priceCents === 0,
+    isFree: settings.flatShippingCents === 0,
   };
 }

@@ -68,12 +68,10 @@ describe('quoteMessage', () => {
     ...over,
   });
 
-  const cart = (items: CartQuoteItem[], subtotal: number, shipping: number): CartQuote => ({
+  const cart = (items: CartQuoteItem[], subtotal: number): CartQuote => ({
     items,
     itemCount: items.reduce((sum, i) => sum + i.quantity, 0),
     subtotalCents: subtotal,
-    shippingCents: shipping,
-    totalCents: subtotal + shipping,
     freeShippingFromCents: 19900,
     hasIssues: items.some((i) => i.status !== 'ok'),
   });
@@ -86,7 +84,6 @@ describe('quoteMessage', () => {
           item({ variantId: 'v2', productName: 'Brinco Gota', totalCents: 5490 }),
         ],
         15470,
-        1500,
       ),
       {
         cep: '09571010',
@@ -122,7 +119,6 @@ describe('quoteMessage', () => {
           item({ variantId: 'v2', productName: 'Esgotado', status: 'unavailable', totalCents: 0 }),
         ],
         19960,
-        0,
       ),
       {
         cep: '09571010',
@@ -141,7 +137,7 @@ describe('quoteMessage', () => {
   });
 
   it('sem o frete calculado, avisa que falta calcular', () => {
-    const text = quoteMessage(cart([item({})], 4990, 0));
+    const text = quoteMessage(cart([item({})], 4990));
     expect(plain(text)).toContain('Frete: a calcular\n*Total sem frete: R$ 49,90*');
   });
 });

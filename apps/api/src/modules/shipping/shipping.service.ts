@@ -1,11 +1,18 @@
-import type { ShippingQuote, ShippingQuoteData } from '@loja/shared';
-import { FREE_SHIPPING_FROM_CENTS } from '@loja/shared';
+import {
+  freeShippingFrom,
+  type ShippingOption,
+  type ShippingQuote,
+  type ShippingQuoteData,
+  type StoreSettings,
+} from '@loja/shared';
 import { env } from '../../config/env.js';
 import { badRequest } from '../../lib/errors.js';
 import { priceCart } from '../cart/cart.service.js';
+import { getStoreSettings } from '../settings/settings.service.js';
 import { calculate, type PackageInput } from './melhor-envio.js';
 import {
   PACKAGE_BOX,
+  applyFreeShipping,
   fixedShippingOption,
   packageWeightGrams,
   toShippingOptions,
@@ -40,18 +47,15 @@ async function cachedCalculate(input: PackageInput) {
 /** O Melhor Envio está configurado? Sem ele, vale o frete fixo. */
 export const realShippingEnabled = () => Boolean(env.MELHOR_ENVIO_TOKEN && env.STORE_CEP);
 
-/**
- * POST /api/shipping/quote — opções de entrega para a sacola neste CEP.
- * O peso e o valor são calculados aqui, com os dados do banco.
- */
-export async function quoteShipping({ cep, items }: ShippingQuoteData): Promise<ShippingQuote> {
-  const cart = await priceCart(items);
-  if (cart.itemCount === 0) throw badRequest(NO_ITEMS);
+type PricedCart = Awaited<ReturnType<typeof priceCart>>;
 
-  const base = { cep, freeShippingFromCents: FREE_SHIPPING_FROM_CENTS };
-  if (!realShippingEnabled()) {
-    return { ...base, options: [fixedShippingOption(cart.subtotalCents)] };
-  }
+/** As opções de entrega antes do frete grátis: Correios (Melhor Envio) ou o frete fixo. */
+async function deliveryOptions(
+  cep: string,
+  cart: PricedCart,
+  settings: StoreSettings,
+): Promise<ShippingOption[]> {
+  if (!realShippingEnabled()) return [fixedShippingOption(settings)];
 
   const quotes = await cachedCalculate({
     fromCep: env.STORE_CEP!,
@@ -60,7 +64,25 @@ export async function quoteShipping({ cep, items }: ShippingQuoteData): Promise<
     weightGrams: packageWeightGrams(cart.lines),
     insuranceCents: cart.subtotalCents,
   });
-  if (quotes.length === 0) throw badRequest(NO_DELIVERY, { cep: [NO_DELIVERY] });
+  return toShippingOptions(quotes);
+}
 
-  return { ...base, options: toShippingOptions(quotes, cart.subtotalCents) };
+/**
+ * POST /api/shipping/quote — opções de entrega para a sacola neste CEP.
+ * O peso e o valor são calculados aqui, com os dados do banco; o frete grátis e
+ * o frete fixo seguem as configurações da loja.
+ */
+export async function quoteShipping({ cep, items }: ShippingQuoteData): Promise<ShippingQuote> {
+  const cart = await priceCart(items);
+  if (cart.itemCount === 0) throw badRequest(NO_ITEMS);
+
+  const settings = await getStoreSettings();
+  const options = await deliveryOptions(cep, cart, settings);
+  if (options.length === 0) throw badRequest(NO_DELIVERY, { cep: [NO_DELIVERY] });
+
+  return {
+    cep,
+    freeShippingFromCents: freeShippingFrom(settings),
+    options: applyFreeShipping(options, cart.subtotalCents, settings),
+  };
 }

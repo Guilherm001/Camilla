@@ -173,7 +173,7 @@ describe('checkout com o Melhor Envio', () => {
     });
   });
 
-  it('a partir de R$ 199 a opção mais barata sai grátis', async () => {
+  it('a partir de R$ 199 o frete sai grátis (qualquer opção)', async () => {
     const { checkout } = await setup();
     await prisma.product.updateMany({ data: { priceCents: 10_000, salePriceCents: 10_000 } });
     await withMelhorEnvio(async () => {

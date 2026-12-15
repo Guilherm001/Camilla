@@ -291,3 +291,19 @@ model OrderEvent {
 // Próximas etapas (ainda não implementadas) — entram como novas migrations:
 // Coupon, Review, e peso/dimensões no Product para o cálculo de frete.
 // ---------------------------------------------------------------------------
+
+// Configurações da loja editáveis pelo admin. Uma linha só (id = 1); enquanto ela
+// não existe, a API usa os valores padrão (DEFAULT_STORE_SETTINGS no pacote shared).
+model StoreSettings {
+  id                    Int      @id @default(1)
+  // Frete grátis em qualquer opção (Correios e motoboy) a partir de um valor
+  freeShippingEnabled   Boolean  @default(true)
+  freeShippingFromCents Int      @default(19900)
+  // Frete fixo, usado enquanto o Melhor Envio não está configurado
+  flatShippingCents     Int      @default(1500)
+  // Entrega por motoboy/Uber, com valor combinado, só nas cidades da lista
+  localDeliveryEnabled  Boolean  @default(false)
+  // Lista de { city, state }, ex.: [{ "city": "Santo André", "state": "SP" }]
+  localDeliveryCities   Json     @default("[]")
+  updatedAt             DateTime @updatedAt
+}

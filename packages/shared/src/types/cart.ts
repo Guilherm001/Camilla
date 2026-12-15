@@ -35,9 +35,8 @@ export type CartQuote = {
   /** Soma das unidades que valem. */
   itemCount: number;
   subtotalCents: number;
-  shippingCents: number;
-  totalCents: number;
-  freeShippingFromCents: number;
+  /** A partir deste valor o frete é grátis; null quando o frete grátis está desligado */
+  freeShippingFromCents: number | null;
   /** Algum item foi ajustado ou está indisponível (a tela mostra um aviso). */
   hasIssues: boolean;
 };

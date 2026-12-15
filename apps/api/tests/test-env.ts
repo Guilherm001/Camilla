@@ -33,4 +33,9 @@ export const testEnv = {
   // Credencial FALSA: nos testes o Mercado Pago é simulado e nunca é chamado de verdade
   MERCADO_PAGO_ACCESS_TOKEN: 'TEST-credencial-falsa-somente-para-testes',
   MERCADO_PAGO_WEBHOOK_SECRET: 'segredo-falso-dos-avisos-para-testes',
+  // Melhor Envio DESLIGADO nos testes, mesmo que o .env tenha o token de verdade: os
+  // testes que precisam dele ligam com credenciais falsas e simulam a API deles.
+  MELHOR_ENVIO_TOKEN: '',
+  STORE_CEP: '',
+  MELHOR_ENVIO_CONTACT_EMAIL: '',
 };

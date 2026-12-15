@@ -207,8 +207,9 @@ A vitrine não revela o estoque exato: só `inStock` e `lowStock` (3 unidades ou
 A sacola fica guardada no navegador. Esta rota busca no banco o **preço atual** (o navegador
 nunca manda preço) e o estoque, e devolve cada item com um status: `ok`, `reduced` (pediu mais do
 que tem; a quantidade foi ajustada) ou `unavailable` (esgotado, desativado ou removido — não
-entra no total). Limites: 30 produtos diferentes, 10 unidades por item. O `shippingCents` desta
-rota é o frete fixo (R$ 15,00, grátis a partir de R$ 199,00); o frete real vem da rota abaixo.
+entra no total). Limites: 30 produtos diferentes, 10 unidades por item. A rota também informa
+`freeShippingFromCents` (a partir de quanto o frete é grátis, ou `null` se estiver desligado); o
+frete vem da rota abaixo.
 
 ### Frete (público)
 
@@ -224,11 +225,13 @@ pessoa física, cotar é grátis, e os preços costumam ser menores que os do ba
   (`weightGrams` de cada produto) mais 100 g de embalagem. O valor declarado (seguro) é o
   subtotal. Peso e valor vêm sempre do banco, nunca do navegador.
 - **Prazo:** o prazo da transportadora mais 1 dia útil para separar e postar.
-- **Frete grátis:** a partir de R$ 199,00, a loja paga a opção mais barata.
+- **Frete grátis:** a partir do valor definido pelo admin em `/api/admin/settings` (padrão
+  R$ 199,00), **todas** as opções saem grátis: a loja paga. O admin também pode desligar o frete
+  grátis.
 - **Memória de 10 minutos:** a mesma sacola no mesmo CEP não é cotada de novo, então o preço não
   muda entre a sacola e a confirmação do pedido.
 - **Sem o Melhor Envio configurado** (sem `MELHOR_ENVIO_TOKEN`), a loja usa o frete fixo: uma opção
-  "Frete padrão" de R$ 15,00, grátis a partir de R$ 199,00. Se o Melhor Envio estiver fora do ar,
+  "Frete padrão" com o valor definido pelo admin (padrão R$ 15,00). Se o Melhor Envio estiver fora do ar,
   a rota responde 502 com uma mensagem amigável.
 
 **Configurar:** crie uma conta em https://melhorenvio.com.br (para testar, use
@@ -330,6 +333,13 @@ Todas as rotas em `/api/admin` passam por `requireAuth` + `requireRole('ADMIN')`
 | GET    | `/api/admin/orders`                       | Pedidos (`search` = número, nome ou e-mail; `status`; `page`)         |
 | GET    | `/api/admin/orders/:number`               | Detalhe de um pedido (CPF mascarado)                                  |
 | PATCH  | `/api/admin/orders/:number/status`        | Muda a situação (`status`, `note` opcional; `trackingCode` ao enviar) |
+| GET    | `/api/admin/settings`                     | Configurações da loja (valores padrão enquanto nada foi salvo)        |
+| PUT    | `/api/admin/settings`                     | Salva as configurações (todas de uma vez)                             |
+
+**Configurações da loja** (`StoreSettings`, uma linha só): frete grátis ligado ou desligado e a
+partir de quanto, valor do frete fixo (usado sem o Melhor Envio) e a entrega por motoboy/Uber com
+a lista de cidades atendidas. Mudou no painel, vale na hora para as próximas cotações; pedidos já
+feitos não mudam.
 
 **Categorias:** o nome não pode se repetir, ignorando maiúsculas e acentos ("Anéis" e "aneis"
 são o mesmo nome).

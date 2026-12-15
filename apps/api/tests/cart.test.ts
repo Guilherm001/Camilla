@@ -37,7 +37,7 @@ async function createCatalog() {
 const quote = (items: unknown) => request(app).post('/api/cart/quote').send({ items });
 
 describe('POST /api/cart/quote', () => {
-  it('calcula com o preço do banco (promocional) e cobra frete abaixo de R$ 199', async () => {
+  it('calcula com o preço do banco (promocional) e informa a partir de quanto o frete é grátis', async () => {
     const { cristal } = await createCatalog();
     const res = await quote([{ variantId: cristal, quantity: 2 }]);
 
@@ -45,8 +45,6 @@ describe('POST /api/cart/quote', () => {
     expect(res.body.cart).toMatchObject({
       itemCount: 2,
       subtotalCents: 10980, // 2 x 54,90
-      shippingCents: 1500,
-      totalCents: 12480,
       freeShippingFromCents: 19900,
       hasIssues: false,
     });
@@ -59,12 +57,6 @@ describe('POST /api/cart/quote', () => {
       totalCents: 10980,
       maxQuantity: 10, // limite por item, mesmo com 20 em estoque
     });
-  });
-
-  it('frete grátis a partir de R$ 199', async () => {
-    const { cristal } = await createCatalog();
-    const res = await quote([{ variantId: cristal, quantity: 4 }]); // 219,60
-    expect(res.body.cart).toMatchObject({ subtotalCents: 21960, shippingCents: 0 });
   });
 
   it('ignora qualquer preço enviado pelo navegador', async () => {
@@ -103,7 +95,7 @@ describe('POST /api/cart/quote', () => {
     await prisma.product.update({ where: { id: product.id }, data: { isActive: false } });
     const res = await quote([{ variantId: cristal, quantity: 1 }]);
     expect(res.body.cart.items[0].status).toBe('unavailable');
-    expect(res.body.cart).toMatchObject({ subtotalCents: 0, shippingCents: 0 });
+    expect(res.body.cart).toMatchObject({ subtotalCents: 0 });
   });
 
   it('não revela o código interno (SKU) nem o estoque exato', async () => {
@@ -117,7 +109,7 @@ describe('POST /api/cart/quote', () => {
 
   it('sacola vazia: tudo zero, sem frete', async () => {
     const res = await quote([]);
-    expect(res.body.cart).toMatchObject({ items: [], subtotalCents: 0, shippingCents: 0 });
+    expect(res.body.cart).toMatchObject({ items: [], subtotalCents: 0 });
   });
 
   it.each([
