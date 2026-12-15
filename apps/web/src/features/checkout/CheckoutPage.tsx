@@ -6,7 +6,7 @@ import { MAX_ADDRESSES, type Address, type CartQuote } from '@loja/shared';
 import { Alert } from '../../components/ui/Alert';
 import { Button, ButtonLink } from '../../components/ui/Button';
 import { PageTitle } from '../../components/ui/PageTitle';
-import { PageSpinner } from '../../components/ui/Spinner';
+import { PageSpinner, Spinner } from '../../components/ui/Spinner';
 import { TextField } from '../../components/ui/TextField';
 import { ArrowLeftIcon, ImageIcon } from '../../components/ui/icons';
 import { formatCep, formatCpf } from '../../lib/format';
@@ -17,6 +17,14 @@ import { useSession } from '../auth/use-session';
 import { CartSummary } from '../cart/components/CartSummary';
 import { cartActions, useCartItems, useCartQuote } from '../cart/use-cart';
 import { useCreateOrder } from '../orders/use-orders';
+import { ShippingOptions } from '../shipping/ShippingOptions';
+import { pickShippingOption } from '../shipping/shipping-rules';
+import {
+  shippingChoice,
+  shippingKeys,
+  useShippingChoice,
+  useShippingQuote,
+} from '../shipping/use-shipping';
 import { checkCpf, describeCheckoutError, pickAddress } from './checkout-rules';
 
 /**
@@ -42,6 +50,18 @@ export function CheckoutPage() {
   // Depois de comprar, a sacola é esvaziada: isso não pode mandar a pessoa para /sacola
   const [placed, setPlaced] = useState(false);
 
+  // Frete: cotado para o CEP do endereço escolhido. Se a pessoa já escolheu uma
+  // opção na sacola para este mesmo CEP, ela vem marcada.
+  const address = addresses.data ? pickAddress(addresses.data, chosenAddressId) : undefined;
+  const choice = useShippingChoice();
+  const shippingQuote = useShippingQuote(address?.cep ?? null, items);
+  const shippingOption = shippingQuote.isPlaceholderData
+    ? undefined
+    : pickShippingOption(
+        shippingQuote.data?.options,
+        choice.cep === address?.cep ? choice.optionId : null,
+      );
+
   if (items.length === 0) {
     return placed ? <PageSpinner /> : <Navigate to="/sacola" replace />;
   }
@@ -56,12 +76,12 @@ export function CheckoutPage() {
 
   const cart = quote.data;
   const list = addresses.data;
-  const address = pickAddress(list, chosenAddressId);
   const needsCpf = !user?.cpf;
   const showAddressForm = addingAddress || list.length === 0;
-  // Enquanto uma sacola nova está sendo conferida, ou se tem problema, não dá para confirmar.
-  // (Se mesmo assim o total mudar no meio do caminho, a API recusa e mostramos o novo.)
-  const cartReady = !cart.hasIssues && !quote.isPlaceholderData;
+  // Enquanto a sacola ou o frete estão sendo conferidos, ou se tem problema, não dá para
+  // confirmar. (Se mesmo assim o total mudar no meio do caminho, a API recusa e mostramos o novo.)
+  const cartReady = !cart.hasIssues && !quote.isPlaceholderData && shippingOption !== undefined;
+  const steps = { address: 1, shipping: 2, cpf: 3, items: needsCpf ? 4 : 3 };
 
   async function confirm() {
     setError(undefined);
@@ -80,14 +100,19 @@ export function CheckoutPage() {
       setError('Escolha o endereço de entrega.');
       return;
     }
+    if (!shippingOption) {
+      setError('Escolha a forma de entrega.');
+      return;
+    }
 
     try {
       const order = await createOrder.mutateAsync({
         items,
         addressId: address.id,
         cpf: cpfDigits,
+        shippingOptionId: shippingOption.id,
         // O total que a pessoa está vendo: se a API calcular outro, ela recusa
-        expectedTotalCents: cart.totalCents,
+        expectedTotalCents: cart.subtotalCents + shippingOption.priceCents,
       });
       // Marca como "comprado" ANTES de esvaziar a sacola (flushSync aplica na hora)
       flushSync(() => setPlaced(true));
@@ -98,7 +123,10 @@ export function CheckoutPage() {
       setCpfError(view.cpfError);
       setError(view.message);
       if (view.refreshAddresses) void addresses.refetch();
-      if (view.refreshCart) void queryClient.invalidateQueries({ queryKey: ['cart', 'quote'] });
+      if (view.refreshCart) {
+        void queryClient.invalidateQueries({ queryKey: ['cart', 'quote'] });
+        void queryClient.invalidateQueries({ queryKey: shippingKeys.all });
+      }
     }
   }
 
@@ -117,7 +145,7 @@ export function CheckoutPage() {
             </Alert>
           )}
 
-          <Step number={1} title="Endereço de entrega">
+          <Step number={steps.address} title="Endereço de entrega">
             {showAddressForm ? (
               <AddressForm
                 onDone={(saved) => {
@@ -146,8 +174,33 @@ export function CheckoutPage() {
             )}
           </Step>
 
+          {address && !showAddressForm && (
+            <Step number={steps.shipping} title="Forma de entrega">
+              {shippingQuote.isError ? (
+                <div className="flex flex-col items-start gap-3">
+                  <Alert>{shippingQuote.error.message}</Alert>
+                  <Button variant="secondary" onClick={() => void shippingQuote.refetch()}>
+                    Tentar de novo
+                  </Button>
+                </div>
+              ) : !shippingQuote.data || shippingQuote.isPlaceholderData ? (
+                <p className="flex items-center gap-2 text-sm text-stone-600" aria-live="polite">
+                  <Spinner className="size-4" /> Calculando o frete para o CEP{' '}
+                  {formatCep(address.cep)}…
+                </p>
+              ) : (
+                <ShippingOptions
+                  name="frete-checkout"
+                  options={shippingQuote.data.options}
+                  selectedId={shippingOption?.id}
+                  onSelect={(id) => shippingChoice.choose(address.cep, id)}
+                />
+              )}
+            </Step>
+          )}
+
           {needsCpf && (
-            <Step number={2} title="CPF">
+            <Step number={steps.cpf} title="CPF">
               <TextField
                 label="CPF"
                 inputMode="numeric"
@@ -163,12 +216,12 @@ export function CheckoutPage() {
             </Step>
           )}
 
-          <Step number={needsCpf ? 3 : 2} title="Itens">
+          <Step number={steps.items} title="Itens">
             <ItemsList cart={cart} />
           </Step>
         </div>
 
-        <CartSummary cart={cart}>
+        <CartSummary cart={cart} shipping={shippingOption} shippingPlaceholder="Escolha o frete">
           <Button
             onClick={() => void confirm()}
             isLoading={createOrder.isPending}

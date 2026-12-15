@@ -88,6 +88,17 @@ describe('quoteMessage', () => {
         15470,
         1500,
       ),
+      {
+        cep: '09571010',
+        option: {
+          id: 'me-1',
+          name: 'PAC',
+          carrier: 'Correios',
+          priceCents: 2240,
+          days: { min: 6, max: 9 },
+          isFree: false,
+        },
+      },
     );
     expect(plain(text)).toBe(
       [
@@ -97,8 +108,8 @@ describe('quoteMessage', () => {
         '• 1x Brinco Gota — R$ 54,90',
         '',
         'Subtotal: R$ 154,70',
-        'Frete: R$ 15,00',
-        '*Total: R$ 169,70*',
+        'Frete (Correios PAC, CEP 09571-010): R$ 22,40',
+        '*Total: R$ 177,10*',
       ].join('\n'),
     );
   });
@@ -113,8 +124,24 @@ describe('quoteMessage', () => {
         19960,
         0,
       ),
+      {
+        cep: '09571010',
+        option: {
+          id: 'me-1',
+          name: 'PAC',
+          carrier: 'Correios',
+          priceCents: 0,
+          days: null,
+          isFree: true,
+        },
+      },
     );
-    expect(text).toContain('Frete: Grátis');
+    expect(text).toContain('Frete (Correios PAC, CEP 09571-010): Grátis');
     expect(text).not.toContain('Esgotado');
+  });
+
+  it('sem o frete calculado, avisa que falta calcular', () => {
+    const text = quoteMessage(cart([item({})], 4990, 0));
+    expect(plain(text)).toContain('Frete: a calcular\n*Total sem frete: R$ 49,90*');
   });
 });

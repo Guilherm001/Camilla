@@ -4,6 +4,7 @@ import type { OrderDetail } from '@loja/shared';
 import { ImageIcon } from '../../../components/ui/icons';
 import { formatCep } from '../../../lib/format';
 import { formatMoney } from '../../../lib/money';
+import { formatDays } from '../../shipping/shipping-rules';
 
 export const orderDateFormat = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'long',
@@ -16,6 +17,7 @@ export const orderDateFormat = new Intl.DateTimeFormat('pt-BR', {
  */
 export function OrderDetailView({ order }: { order: OrderDetail }) {
   const address = order.shippingAddress;
+  const days = formatDays(order.shippingDays);
 
   return (
     <div className="flex flex-col gap-4">
@@ -66,6 +68,12 @@ export function OrderDetailView({ order }: { order: OrderDetail }) {
             <br />
             CEP {formatCep(address.cep)}
           </address>
+          {order.shippingService && (
+            <p className="mt-3 border-t border-brand-100 pt-3 text-sm text-stone-700">
+              <span className="font-semibold text-stone-900">{order.shippingService}</span>
+              {days && <> · prazo de {days} após o pagamento</>}
+            </p>
+          )}
         </Card>
 
         <Card title="Valores">

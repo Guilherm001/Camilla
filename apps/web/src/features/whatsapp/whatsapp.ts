@@ -1,5 +1,7 @@
-import type { CartQuote } from '@loja/shared';
+import type { CartQuote, ShippingOption } from '@loja/shared';
+import { formatCep } from '../../lib/format';
 import { formatMoney } from '../../lib/money';
+import { shippingName, shippingPrice } from '../shipping/shipping-rules';
 
 // Atendimento pelo WhatsApp. A mensagem é montada aqui no navegador e o WhatsApp
 // abre com o texto pronto: a cliente revisa e decide se envia. Nada passa pela API.
@@ -40,7 +42,7 @@ export function productMessage(product: ProductInfo) {
 }
 
 /** Orçamento com tudo o que está na sacola (itens indisponíveis ficam de fora). */
-export function quoteMessage(cart: CartQuote) {
+export function quoteMessage(cart: CartQuote, shipping?: { option: ShippingOption; cep: string }) {
   const lines = cart.items
     .filter((item) => item.status !== 'unavailable' && item.productName)
     .map((item) => {
@@ -50,13 +52,20 @@ export function quoteMessage(cart: CartQuote) {
       return `• ${item.quantity}x ${name} — ${formatMoney(item.totalCents)}`;
     });
 
+  // Com o frete calculado, ele entra no total; sem ele, o vendedor calcula na conversa
+  const totals = shipping
+    ? [
+        `Frete (${shippingName(shipping.option)}, CEP ${formatCep(shipping.cep)}): ${shippingPrice(shipping.option)}`,
+        `*Total: ${formatMoney(cart.subtotalCents + shipping.option.priceCents)}*`,
+      ]
+    : ['Frete: a calcular', `*Total sem frete: ${formatMoney(cart.subtotalCents)}*`];
+
   return [
     `${GREETING} e gostaria de um orçamento:`,
     '',
     ...lines,
     '',
     `Subtotal: ${formatMoney(cart.subtotalCents)}`,
-    `Frete: ${cart.shippingCents === 0 ? 'Grátis' : formatMoney(cart.shippingCents)}`,
-    `*Total: ${formatMoney(cart.totalCents)}*`,
+    ...totals,
   ].join('\n');
 }

@@ -12,15 +12,17 @@ Projeto de portfólio construído em etapas.
   e-mail e senha, exclusão da conta (LGPD)
 - Vitrine: busca, filtro por categoria, ordenação, página do produto com fotos e escolha de
   cor / tamanho / modelo com a disponibilidade de cada opção
-- Sacola (guardada no navegador) com preços e estoque conferidos pela API e frete provisório
-- Checkout: escolha do endereço, CPF para a nota fiscal, pedido com número a partir de #1001
+- Sacola (guardada no navegador) com preços e estoque conferidos pela API e "Calcular frete" pelo
+  CEP (PAC e SEDEX dos Correios pelo Melhor Envio, ou o frete fixo enquanto ele não está ligado)
+- Checkout: escolha do endereço e da forma de entrega, CPF para a nota fiscal, pedido com número a
+  partir de #1001
 - Meus pedidos: lista e detalhe de cada pedido
 - WhatsApp do vendedor: enviar o orçamento da sacola, pedir um produto direto da página dele ou
   só conversar (botão flutuante em todas as páginas da loja)
 
 **Administração**
 
-- Produtos com preço promocional, variações com estoque próprio, várias fotos (envio, ordem e
+- Produtos com preço promocional, peso (para o frete), variações com estoque próprio, várias fotos (envio, ordem e
   exclusão) e ativo/inativo
 - Categorias
 - Lista de clientes (só leitura, com CPF mascarado)
@@ -371,8 +373,8 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 | `/`                          | Público      | Início: destaque, categorias e novidades                                          |
 | `/produtos`                  | Público      | Vitrine: busca, categorias, ordem e paginação                                     |
 | `/produto/:slug`             | Público      | Produto: fotos, escolha da variação, relacionados                                 |
-| `/sacola`                    | Público      | Sacola: quantidades, avisos de estoque, frete e total                             |
-| `/finalizar`                 | Logado       | Checkout: endereço, CPF (se faltar), itens e confirmação                          |
+| `/sacola`                    | Público      | Sacola: quantidades, avisos de estoque, calcular frete pelo CEP e total           |
+| `/finalizar`                 | Logado       | Checkout: endereço, forma de entrega, CPF (se faltar), itens e confirmação        |
 | `/pedido-confirmado/:number` | Logado       | Confirmação com o número e o resumo do pedido                                     |
 | `/entrar`                    | Só deslogado | Login                                                                             |
 | `/cadastro`                  | Só deslogado | Cadastro de cliente                                                               |

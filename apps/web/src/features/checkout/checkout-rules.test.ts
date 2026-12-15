@@ -88,3 +88,21 @@ describe('describeCheckoutError', () => {
     expect(describeCheckoutError(new Error('x')).message).toBe('Algo deu errado. Tente novamente.');
   });
 });
+
+describe('describeCheckoutError (frete)', () => {
+  it('frete não escolhido: mostra a mensagem do campo', () => {
+    const error = new ApiRequestError(400, 'Dados inválidos', {
+      shippingOptionId: ['Escolha uma opção de frete'],
+    });
+    expect(describeCheckoutError(error)).toEqual({
+      message: 'Escolha uma opção de frete',
+      refreshCart: false,
+      refreshAddresses: false,
+    });
+  });
+
+  it('opção de frete sumiu (409): confere de novo', () => {
+    const error = new ApiRequestError(409, 'Escolha o frete de novo.');
+    expect(describeCheckoutError(error).refreshCart).toBe(true);
+  });
+});

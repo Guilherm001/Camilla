@@ -26,7 +26,7 @@ export type CheckoutErrorView = {
   cpfError?: string;
   /** Mensagem no topo da página */
   message?: string;
-  /** Preço ou estoque mudou: conferir a sacola de novo para mostrar os valores atuais */
+  /** Preço, estoque ou frete mudou: conferir a sacola e o frete de novo */
   refreshCart: boolean;
   /** O endereço escolhido não existe mais: buscar a lista de novo */
   refreshAddresses: boolean;
@@ -41,6 +41,7 @@ export function describeCheckoutError(error: unknown): CheckoutErrorView {
   if (error.fields?.addressId) {
     return { ...view, message: error.fields.addressId[0], refreshAddresses: true };
   }
-  // 409 sem campo = a sacola mudou (CART_CHANGED)
+  if (error.fields?.shippingOptionId) return { ...view, message: error.fields.shippingOptionId[0] };
+  // 409 sem campo = a sacola ou o frete mudou: confere os dois de novo
   return { ...view, message: error.message, refreshCart: error.status === 409 };
 }

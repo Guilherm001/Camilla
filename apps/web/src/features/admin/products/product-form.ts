@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import {
+  DEFAULT_PRODUCT_WEIGHT_GRAMS,
+  MAX_PRODUCT_WEIGHT_GRAMS,
   MAX_VARIANTS_PER_PRODUCT,
   productSchema,
   variantKey,
@@ -49,6 +51,13 @@ export const productFormSchema = z
         'Informe um preço válido ou deixe em branco',
       ),
     categoryId: z.string().min(1, 'Escolha a categoria'),
+    weight: z
+      .string()
+      .refine((v) => /^\d+$/.test(v.trim()), 'Informe o peso em gramas, só números')
+      .refine(
+        (v) => Number(v) >= 1 && Number(v) <= MAX_PRODUCT_WEIGHT_GRAMS,
+        `Use de 1 a ${MAX_PRODUCT_WEIGHT_GRAMS} gramas`,
+      ),
     isActive: z.boolean(),
     variants: z
       .array(variantFormSchema)
@@ -117,6 +126,7 @@ export function toFormValues(product?: AdminProduct): ProductFormValues {
       price: '',
       promoPrice: '',
       categoryId: '',
+      weight: String(DEFAULT_PRODUCT_WEIGHT_GRAMS),
       isActive: true,
       variants: [emptyVariant()],
     };
@@ -127,6 +137,7 @@ export function toFormValues(product?: AdminProduct): ProductFormValues {
     price: centsToInput(product.priceCents),
     promoPrice: centsToInput(product.promoPriceCents),
     categoryId: product.categoryId,
+    weight: String(product.weightGrams),
     isActive: product.isActive,
     variants: product.variants.map((v) => ({
       variantId: v.id,
@@ -148,6 +159,7 @@ export function toProductInput(values: ProductFormValues): ProductInput {
     priceCents: parseMoney(values.price)!,
     promoPriceCents: parseMoney(values.promoPrice),
     categoryId: values.categoryId,
+    weightGrams: Number(values.weight),
     isActive: values.isActive,
     variants: values.variants.map((v) => ({
       id: v.variantId || undefined,
@@ -168,4 +180,5 @@ export const serverFieldMap: Record<string, keyof ProductFormValues> = {
   priceCents: 'price',
   promoPriceCents: 'promoPrice',
   categoryId: 'categoryId',
+  weightGrams: 'weight',
 };

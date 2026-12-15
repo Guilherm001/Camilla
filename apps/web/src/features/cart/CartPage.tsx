@@ -8,6 +8,7 @@ import { BagIcon, ImageIcon, MinusIcon, PlusIcon, TrashIcon } from '../../compon
 import { formatMoney } from '../../lib/money';
 import { WhatsAppButton } from '../whatsapp/WhatsAppButton';
 import { quoteMessage } from '../whatsapp/whatsapp';
+import { ShippingCalculator, useShippingCalculator } from '../shipping/ShippingCalculator';
 import { CartSummary } from './components/CartSummary';
 import { cartActions, useAdjustedItems, useCartItems, useCartQuote } from './use-cart';
 
@@ -16,6 +17,7 @@ export function CartPage() {
   const items = useCartItems();
   const quote = useCartQuote();
   const adjusted = useAdjustedItems();
+  const shipping = useShippingCalculator(items);
 
   if (items.length === 0) {
     return (
@@ -79,7 +81,9 @@ export function CartPage() {
           )}
         </ul>
 
-        <CartSummary cart={cart}>
+        <CartSummary cart={cart} shipping={shipping.option}>
+          <ShippingCalculator calculator={shipping} />
+          <hr className="border-brand-100" />
           {cart.hasIssues ? (
             <>
               <Button disabled>Finalizar compra</Button>
@@ -92,7 +96,14 @@ export function CartPage() {
             <ButtonLink to="/finalizar">Finalizar compra</ButtonLink>
           )}
           {cart.itemCount > 0 && (
-            <WhatsAppButton message={quoteMessage(cart)}>
+            <WhatsAppButton
+              message={quoteMessage(
+                cart,
+                shipping.option && shipping.choice.cep
+                  ? { option: shipping.option, cep: shipping.choice.cep }
+                  : undefined,
+              )}
+            >
               Enviar orçamento pelo WhatsApp
             </WhatsAppButton>
           )}

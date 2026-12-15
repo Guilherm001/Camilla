@@ -1,11 +1,27 @@
 import type { ReactNode } from 'react';
-import type { CartQuote } from '@loja/shared';
+import type { CartQuote, ShippingOption } from '@loja/shared';
 import { formatMoney } from '../../../lib/money';
+import { shippingPrice } from '../../shipping/shipping-rules';
+
+type CartSummaryProps = {
+  cart: CartQuote;
+  /** O frete escolhido; sem ele, o total aparece sem frete */
+  shipping?: ShippingOption;
+  /** O que aparece no lugar do valor do frete enquanto não há escolha */
+  shippingPlaceholder?: string;
+  children?: ReactNode;
+};
 
 /** Resumo de valores: subtotal, frete (com quanto falta para ser grátis) e total. */
-export function CartSummary({ cart, children }: { cart: CartQuote; children?: ReactNode }) {
+export function CartSummary({
+  cart,
+  shipping,
+  shippingPlaceholder = 'Calcule pelo CEP',
+  children,
+}: CartSummaryProps) {
   const missingForFree = cart.freeShippingFromCents - cart.subtotalCents;
   const progress = Math.min(100, (cart.subtotalCents / cart.freeShippingFromCents) * 100);
+  const totalCents = cart.subtotalCents + (shipping?.priceCents ?? 0);
 
   return (
     <section
@@ -25,13 +41,15 @@ export function CartSummary({ cart, children }: { cart: CartQuote; children?: Re
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-stone-600">Frete</dt>
-          <dd className="font-semibold text-stone-900">
+          <dd className="text-right font-semibold text-stone-900">
             {cart.subtotalCents === 0 ? (
               '—'
-            ) : cart.shippingCents === 0 ? (
-              <span className="text-emerald-700">Grátis</span>
+            ) : shipping ? (
+              <span className={shipping.priceCents === 0 ? 'text-emerald-700' : ''}>
+                {shippingPrice(shipping)}
+              </span>
             ) : (
-              formatMoney(cart.shippingCents)
+              <span className="font-normal text-stone-500">{shippingPlaceholder}</span>
             )}
           </dd>
         </div>
@@ -56,8 +74,10 @@ export function CartSummary({ cart, children }: { cart: CartQuote; children?: Re
       )}
 
       <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-brand-100 pt-4">
-        <span className="font-bold text-stone-900">Total</span>
-        <span className="text-2xl font-bold text-stone-900">{formatMoney(cart.totalCents)}</span>
+        <span className="font-bold text-stone-900">
+          Total{!shipping && <span className="font-normal text-stone-500"> (sem frete)</span>}
+        </span>
+        <span className="text-2xl font-bold text-stone-900">{formatMoney(totalCents)}</span>
       </div>
 
       {children && <div className="mt-5 flex flex-col gap-3">{children}</div>}

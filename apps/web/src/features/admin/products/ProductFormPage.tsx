@@ -196,7 +196,7 @@ function ProductForm({ product, categoryOptions }: ProductFormProps) {
           </div>
         </Card>
 
-        <Card title="Preço">
+        <Card title="Preço e peso">
           <div className="grid gap-4 sm:grid-cols-2">
             <TextField
               label="Preço (R$)"
@@ -216,6 +216,14 @@ function ProductForm({ product, categoryOptions }: ProductFormProps) {
               }
               error={errors.promoPrice?.message}
               {...register('promoPrice')}
+            />
+            <TextField
+              label="Peso de uma unidade (gramas)"
+              inputMode="numeric"
+              placeholder="50"
+              hint="Usado para calcular o frete. Na dúvida, pese a peça; a embalagem já é somada."
+              error={errors.weight?.message}
+              {...register('weight')}
             />
           </div>
         </Card>
