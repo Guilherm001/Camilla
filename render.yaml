@@ -38,6 +38,10 @@ services:
         sync: false
       - key: GOOGLE_SITE_VERIFICATION # Google Search Console: só o código da tag de verificação
         sync: false
+      - key: SELLER_WHATSAPP # aviso de pedido novo: WhatsApp da vendedora, 55 + DDD + número
+        sync: false
+      - key: CALLMEBOT_API_KEY # a chave que o CallMeBot mandou no WhatsApp dela
+        sync: false
       - key: SEED_ADMIN_EMAIL
         sync: false
       - key: SEED_ADMIN_PASSWORD

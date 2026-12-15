@@ -14,6 +14,8 @@ import { priceCart } from '../cart/cart.service.js';
 import { quoteShipping, realShippingEnabled } from '../shipping/shipping.service.js';
 import { paginate } from '../products/products.service.js';
 import { applyCoupon } from '../coupons/coupons.service.js';
+import { notifySeller } from '../../lib/seller-notifier.js';
+import { newOrderMessage } from '../notifications/seller-messages.js';
 import {
   orderDetailSelect,
   orderSummarySelect,
@@ -175,9 +177,12 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
       return order.id;
     });
 
-    return toOrderDetail(
+    const created = toOrderDetail(
       await prisma.order.findUniqueOrThrow({ where: { id: orderId }, select: orderDetailSelect }),
     );
+    // Avisa a vendedora no WhatsApp (sem esperar: a compra não depende disso)
+    notifySeller(newOrderMessage(created, env.WEB_ORIGIN));
+    return created;
   } catch (error) {
     // Outro cadastro pegou o mesmo CPF no meio do caminho
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002') {

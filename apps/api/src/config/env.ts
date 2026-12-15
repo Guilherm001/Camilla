@@ -69,6 +69,21 @@ export const envSchema = z
     MELHOR_ENVIO_ENV: z.enum(['sandbox', 'production']).default('sandbox'),
     // E-mail de contato técnico: o Melhor Envio exige no cabeçalho de cada chamada
     MELHOR_ENVIO_CONTACT_EMAIL: optional(z.email()),
+    // Aviso de pedido novo no WhatsApp da vendedora (CallMeBot, gratuito para uso pessoal).
+    // Número com 55 + DDD, só dígitos (ex.: 5511999998888), e a chave que o CallMeBot
+    // manda no WhatsApp dela na ativação. Sem os dois, o aviso fica desligado.
+    SELLER_WHATSAPP: optional(
+      z
+        .string()
+        .transform((value) => value.replace(/\D/g, ''))
+        .pipe(z.string().regex(/^55\d{10,11}$/, 'Use 55 + DDD + número, ex.: 5511999998888')),
+    ),
+    CALLMEBOT_API_KEY: optional(
+      z
+        .string()
+        .trim()
+        .regex(/^[\w-]{4,64}$/, 'Cole só a chave (APIKEY) que o CallMeBot mandou'),
+    ),
     // CEP de onde as encomendas saem (origem do frete)
     STORE_CEP: optional(
       z
@@ -89,6 +104,16 @@ export const envSchema = z
           });
         }
       }
+    }
+
+    // O aviso no WhatsApp precisa dos dois juntos
+    if (Boolean(env.SELLER_WHATSAPP) !== Boolean(env.CALLMEBOT_API_KEY)) {
+      const missing = env.SELLER_WHATSAPP ? 'CALLMEBOT_API_KEY' : 'SELLER_WHATSAPP';
+      ctx.addIssue({
+        code: 'custom',
+        path: [missing],
+        message: `Informe ${missing} para ligar o aviso no WhatsApp (ou apague a outra)`,
+      });
     }
 
     if (env.NODE_ENV !== 'production') return;

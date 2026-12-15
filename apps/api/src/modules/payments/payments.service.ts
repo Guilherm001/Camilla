@@ -3,6 +3,8 @@ import { conflict, notFound } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
 import type { PaymentStatus } from '../../generated/prisma/client.js';
 import { createPreference, getPayment, type MercadoPagoPayment } from './mercado-pago.js';
+import { notifySeller } from '../../lib/seller-notifier.js';
+import { paymentApprovedMessage, paymentReviewMessage } from '../notifications/seller-messages.js';
 
 export const NOT_AWAITING_PAYMENT = 'Este pedido não está aguardando pagamento.';
 export const PAYMENT_EXPIRED = 'O prazo para pagar este pedido terminou. Faça um novo pedido.';
@@ -161,12 +163,19 @@ export async function syncPayment(paymentId: string): Promise<SyncResult> {
     approvedAt,
   };
 
-  return prisma.$transaction(async (tx) => {
+  // Aprovado agora pela primeira vez? (o Mercado Pago repete os avisos)
+  let firstApproval = false;
+  const result = await prisma.$transaction(async (tx): Promise<SyncResult> => {
+    const key = { provider: 'MERCADO_PAGO' as const, providerPaymentId: String(mp.id) };
+    const previous = await tx.payment.findUnique({
+      where: { provider_providerPaymentId: key },
+      select: { status: true },
+    });
+    firstApproval = status === 'APPROVED' && previous?.status !== 'APPROVED';
+
     // Uma linha por pagamento do Mercado Pago: cria na primeira vez, atualiza nas outras
     await tx.payment.upsert({
-      where: {
-        provider_providerPaymentId: { provider: 'MERCADO_PAGO', providerPaymentId: String(mp.id) },
-      },
+      where: { provider_providerPaymentId: key },
       create: { orderId: order.id, providerPaymentId: String(mp.id), ...data },
       update: data,
     });
@@ -209,4 +218,11 @@ export async function syncPayment(paymentId: string): Promise<SyncResult> {
     }
     return 'recorded'; // já estava pago
   });
+
+  // Avisa a vendedora só uma vez (avisos repetidos do Mercado Pago não mandam de novo)
+  if (result === 'paid') notifySeller(paymentApprovedMessage(order, env.WEB_ORIGIN));
+  if (result === 'needs-review' && firstApproval) {
+    notifySeller(paymentReviewMessage(order, env.WEB_ORIGIN));
+  }
+  return result;
 }

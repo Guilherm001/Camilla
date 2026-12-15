@@ -38,6 +38,10 @@ Projeto de portfólio construído em etapas.
 - Pedidos: busca, filtro por situação, detalhe e botões para mudar a situação (pago, em
   preparação, enviado com código de rastreio, entregue ou cancelado), com o histórico de cada
   mudança
+- Aviso automático para a vendedora no WhatsApp (CallMeBot) a cada pedido novo, pagamento
+  aprovado ou pagamento para conferir, só com número, primeiro nome, peças e valor; nunca atrapalha
+  a compra se falhar. Situação e "Enviar mensagem de teste" em Configurações (ver
+  `apps/api/src/lib/seller-notifier.ts` e as variáveis `SELLER_WHATSAPP`/`CALLMEBOT_API_KEY`)
 - Pedidos com motoboy: aviso no Resumo do painel, etiqueta e filtro "Frete a definir" na lista e
   cartão para informar o valor da corrida (só depois disso o pedido pode ser pago)
 - Configurações: frete grátis (ligar/desligar e a partir de quanto), valor do frete fixo e entrega

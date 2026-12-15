@@ -1,4 +1,4 @@
-import { useState, type FormEvent, type ReactNode } from 'react';
+import { useState, type FormEvent } from 'react';
 import { BRAZIL_STATES, type StoreSettings } from '@loja/shared';
 import { Alert } from '../../../components/ui/Alert';
 import { Button } from '../../../components/ui/Button';
@@ -16,6 +16,8 @@ import {
   type SettingsFormErrors,
   type SettingsFormValues,
 } from './settings-form';
+import { Card } from './SettingsCard';
+import { WhatsAppAlertsCard } from './WhatsAppAlertsCard';
 
 /** /admin/configuracoes — frete grátis, frete fixo e entrega por motoboy/Uber. */
 export function SettingsPage() {
@@ -25,7 +27,12 @@ export function SettingsPage() {
   if (settings.isError) {
     return <Alert>Não foi possível carregar as configurações. Tente novamente.</Alert>;
   }
-  return <SettingsForm settings={settings.data} />;
+  return (
+    <div className="flex flex-col gap-4">
+      <SettingsForm settings={settings.data} />
+      <WhatsAppAlertsCard />
+    </div>
+  );
 }
 
 function SettingsForm({ settings }: { settings: StoreSettings }) {
@@ -197,14 +204,5 @@ function SettingsForm({ settings }: { settings: StoreSettings }) {
         </Button>
       </div>
     </form>
-  );
-}
-
-function Card({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <section className="rounded-2xl border border-brand-100 bg-white p-5 sm:p-6">
-      <h2 className="mb-4 font-bold text-stone-900">{title}</h2>
-      {children}
-    </section>
   );
 }

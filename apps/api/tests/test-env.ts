@@ -40,5 +40,8 @@ export const testEnv = {
   MELHOR_ENVIO_CONTACT_EMAIL: '',
   // Fotos sempre na pasta temporária, mesmo que o .env tenha um Cloudinary de verdade
   CLOUDINARY_URL: '',
+  // Aviso no WhatsApp: nos testes usa a lista em memória, nunca o CallMeBot de verdade
+  SELLER_WHATSAPP: '',
+  CALLMEBOT_API_KEY: '',
   WEB_DIST_DIR: '',
 };

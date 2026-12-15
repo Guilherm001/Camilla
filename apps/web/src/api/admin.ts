@@ -211,3 +211,13 @@ export async function uploadBannerImage(file: File) {
 export async function removeBannerImage() {
   return (await api<BannerResponse>('/admin/banner/image', { method: 'DELETE' })).banner;
 }
+
+// ----- Avisos para a vendedora (WhatsApp) -----
+
+export async function getNotifications() {
+  return api<{ whatsapp: boolean; simulated: boolean }>('/admin/notifications');
+}
+
+export async function sendTestNotification() {
+  return api<{ sent: boolean }>('/admin/notifications/test', { method: 'POST' });
+}

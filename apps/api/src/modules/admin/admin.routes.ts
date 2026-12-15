@@ -8,6 +8,7 @@ import { adminSettingsRouter } from '../settings/settings.routes.js';
 import { adminBannerRouter } from '../banner/banner.routes.js';
 import { adminCollectionsRouter } from '../collections/collections.routes.js';
 import { adminCouponsRouter } from '../coupons/coupons.routes.js';
+import { adminNotificationsRouter } from '../notifications/notifications.routes.js';
 
 /**
  * Tudo em /api/admin passa por aqui: primeiro exige login, depois perfil ADMIN.
@@ -20,6 +21,7 @@ adminRouter.use(requireAuth, requireRole('ADMIN'));
 adminRouter.use('/categories', adminCategoriesRouter);
 adminRouter.use('/collections', adminCollectionsRouter);
 adminRouter.use('/coupons', adminCouponsRouter);
+adminRouter.use('/notifications', adminNotificationsRouter);
 adminRouter.use('/products', adminProductsRouter);
 adminRouter.use('/customers', adminCustomersRouter);
 adminRouter.use('/orders', adminOrdersRouter);

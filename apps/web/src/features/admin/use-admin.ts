@@ -13,6 +13,7 @@ export const adminKeys = {
   categories: ['admin', 'categories'] as const,
   collections: ['admin', 'collections'] as const,
   coupons: ['admin', 'coupons'] as const,
+  notifications: ['admin', 'notifications'] as const,
   products: ['admin', 'products'] as const,
   productList: (query: AdminProductListQuery) => ['admin', 'products', 'list', query] as const,
   product: (id: string) => ['admin', 'products', 'detail', id] as const,
@@ -252,6 +253,14 @@ export function useSaveSettings() {
     mutationFn: adminApi.saveSettings,
     onSuccess: (settings) => queryClient.setQueryData(adminKeys.settings, settings),
   });
+}
+
+export function useNotificationStatus() {
+  return useQuery({ queryKey: adminKeys.notifications, queryFn: adminApi.getNotifications });
+}
+
+export function useSendTestNotification() {
+  return useMutation({ mutationFn: adminApi.sendTestNotification });
 }
 
 // ----- Banner da página inicial -----
