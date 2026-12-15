@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router';
 import { useLogout, useSession } from '../../features/auth/use-session';
 import { useCartCount } from '../../features/cart/use-cart';
-import { BagIcon, CloseIcon, MenuIcon, UserIcon } from '../ui/icons';
+import { useFavoriteIds } from '../../features/favorites/use-favorites';
+import { BagIcon, CloseIcon, HeartIcon, MenuIcon, UserIcon } from '../ui/icons';
 import { Logo } from './Logo';
 
 type NavItem = { to: string; label: string };
@@ -43,6 +44,7 @@ export function Header() {
               {item.label}
             </NavLink>
           ))}
+          <FavoritesLink />
           <CartLink />
           {user ? (
             <button
@@ -64,6 +66,7 @@ export function Header() {
 
         {/* No celular: sacola + botão do menu */}
         <div className="flex items-center md:hidden">
+          <FavoritesLink onClick={closeMenu} />
           <CartLink onClick={closeMenu} />
           <button
             type="button"
@@ -139,6 +142,33 @@ export function Header() {
         </nav>
       )}
     </header>
+  );
+}
+
+/** Coração com a quantidade de favoritos. */
+function FavoritesLink({ onClick }: { onClick?: () => void }) {
+  const count = useFavoriteIds().length;
+  const label = count === 0 ? 'Favoritos' : `Favoritos: ${count} ${count === 1 ? 'peça' : 'peças'}`;
+  return (
+    <NavLink
+      to="/favoritos"
+      onClick={onClick}
+      aria-label={label}
+      title={label}
+      className={({ isActive }) =>
+        `relative rounded-full p-2 transition-colors ${isActive ? 'bg-brand-50 text-brand-700' : 'text-stone-700 hover:text-brand-700'}`
+      }
+    >
+      <HeartIcon />
+      {count > 0 && (
+        <span
+          aria-hidden="true"
+          className="absolute -top-0.5 -right-0.5 flex min-w-5 items-center justify-center rounded-full bg-brand-600 px-1 text-xs leading-5 font-bold text-white"
+        >
+          {count > 99 ? '99+' : count}
+        </span>
+      )}
+    </NavLink>
   );
 }
 

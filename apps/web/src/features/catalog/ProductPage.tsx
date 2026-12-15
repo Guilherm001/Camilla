@@ -14,6 +14,7 @@ import { productMessage } from '../whatsapp/whatsapp';
 import { PriceTag, discountPercent } from './components/PriceTag';
 import { ProductGallery } from './components/ProductGallery';
 import { ProductGrid } from './components/ProductGrid';
+import { FavoriteButton } from '../favorites/FavoriteButton';
 import { VariantSelector } from './components/VariantSelector';
 import { useProduct, useProductMatches, useProducts } from './use-catalog';
 import {
@@ -92,7 +93,14 @@ function ProductView({ product }: { product: ProductDetail }) {
         <ProductGallery images={product.images} name={product.name} />
 
         <div className="flex flex-col">
-          <h1 className="text-2xl font-bold text-stone-900 sm:text-3xl">{product.name}</h1>
+          <div className="flex items-start justify-between gap-3">
+            <h1 className="text-2xl font-bold text-stone-900 sm:text-3xl">{product.name}</h1>
+            <FavoriteButton
+              productId={product.id}
+              productName={product.name}
+              className="size-11 shrink-0 border border-brand-100"
+            />
+          </div>
 
           <div className="mt-3 flex flex-wrap items-center gap-3">
             <PriceTag

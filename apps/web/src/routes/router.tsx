@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router';
 import { RootLayout } from '../components/layout/RootLayout';
 import { CartPage } from '../features/cart/CartPage';
+import { FavoritesPage } from '../features/favorites/FavoritesPage';
 import { CatalogPage } from '../features/catalog/CatalogPage';
 import { ProductPage } from '../features/catalog/ProductPage';
 import { HomePage } from '../features/home/HomePage';
@@ -32,6 +33,7 @@ export const router = createBrowserRouter([
       { path: 'produtos', element: <CatalogPage /> },
       { path: 'produto/:slug', element: <ProductPage /> },
       { path: 'sacola', element: <CartPage /> },
+      { path: 'favoritos', element: <FavoritesPage /> },
       { path: 'privacidade', element: <PrivacyPage /> },
       // Fora do GuestOnly: o link do e-mail precisa abrir mesmo com alguém logado
       { path: 'redefinir-senha', lazy: accountPage('ResetPasswordPage') },

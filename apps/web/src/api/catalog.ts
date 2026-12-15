@@ -33,6 +33,11 @@ export async function getProductMatches(slug: string) {
     .products;
 }
 
+/** Favoritos: os produtos ainda à venda, na ordem em que foram salvos. */
+export async function getFavorites(ids: string[]) {
+  return (await api<{ products: ProductCard[] }>(`/favorites?ids=${ids.join(',')}`)).products;
+}
+
 /** O que a página inicial mostra além da vitrine (fileira de destaques). */
 export function getHome() {
   return api<HomeContent>('/home');

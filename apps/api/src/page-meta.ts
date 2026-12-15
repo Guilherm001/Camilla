@@ -41,6 +41,7 @@ const PRIVATE_PREFIXES = [
   '/finalizar',
   '/pedido-confirmado',
   '/sacola',
+  '/favoritos',
   '/entrar',
   '/cadastro',
   '/esqueci-senha',

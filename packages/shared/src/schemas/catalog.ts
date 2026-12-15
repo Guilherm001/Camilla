@@ -179,5 +179,24 @@ export const adminProductListQuerySchema = productListQuerySchema.extend({
 });
 
 // Filtros que o front envia: todos opcionais (a API completa com os valores padrão)
+/** Favoritos ficam no navegador da cliente; a loja guarda no máximo este tanto. */
+export const MAX_FAVORITES = 100;
+
+/**
+ * GET /api/favorites?ids=a,b,c — busca os cards dos favoritos.
+ * Ids estranhos são ignorados (o localStorage pode ter sido editado à mão).
+ */
+export const favoritesQuerySchema = z.object({
+  ids: z
+    .string()
+    .catch('')
+    .default('')
+    .transform((value) =>
+      [...new Set(value.split(','))]
+        .filter((id) => z.uuid().safeParse(id).success)
+        .slice(0, MAX_FAVORITES),
+    ),
+});
+
 export type ProductListQuery = Partial<z.output<typeof productListQuerySchema>>;
 export type AdminProductListQuery = Partial<z.output<typeof adminProductListQuerySchema>>;

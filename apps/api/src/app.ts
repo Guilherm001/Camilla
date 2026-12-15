@@ -16,6 +16,7 @@ import { shippingRouter } from './modules/shipping/shipping.routes.js';
 import { webhooksRouter } from './modules/payments/webhooks.routes.js';
 import { publicCategoriesRouter } from './modules/categories/categories.routes.js';
 import { publicCollectionsRouter } from './modules/collections/collections.routes.js';
+import { favoritesRouter } from './modules/products/favorites.routes.js';
 import { publicProductsRouter } from './modules/products/products.routes.js';
 import { serveWebApp } from './web-app.js';
 
@@ -64,6 +65,7 @@ app.use('/api/me', noStore, accountRouter);
 app.use('/api/categories', publicCategoriesRouter);
 app.use('/api/collections', publicCollectionsRouter);
 app.use('/api/products', publicProductsRouter);
+app.use('/api/favorites', favoritesRouter);
 app.use('/api/home', homeRouter);
 app.use('/api/cart', cartRouter);
 app.use('/api/shipping', shippingRouter);

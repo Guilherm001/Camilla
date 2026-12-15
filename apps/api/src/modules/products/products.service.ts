@@ -115,6 +115,18 @@ export async function getProductMatches(slug: string): Promise<ProductCard[]> {
   );
 }
 
+/** Favoritos: os cards dos produtos ainda ativos, na mesma ordem dos ids pedidos. */
+export async function listFavorites(ids: string[]): Promise<ProductCard[]> {
+  if (ids.length === 0) return [];
+  const rows = await prisma.product.findMany({
+    where: { id: { in: ids }, isActive: true },
+    select: cardSelect,
+  });
+  const position = new Map(ids.map((id, index) => [id, index]));
+  rows.sort((a, b) => position.get(a.id)! - position.get(b.id)!);
+  return rows.map(toProductCard);
+}
+
 /** Página do produto. Produto inativo responde 404, como se não existisse. */
 export async function getProductBySlug(slug: string): Promise<ProductDetail> {
   const product = await prisma.product.findFirst({
