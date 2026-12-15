@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link, useLocation, useNavigate, useParams } from 'react-router';
+import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import type { AdminProduct } from '@loja/shared';
 import { ApiRequestError } from '../../../api/client';
 import { Alert } from '../../../components/ui/Alert';
@@ -13,7 +13,7 @@ import { SelectField } from '../../../components/ui/SelectField';
 import { PageSpinner } from '../../../components/ui/Spinner';
 import { TextAreaField } from '../../../components/ui/TextAreaField';
 import { TextField } from '../../../components/ui/TextField';
-import { ArrowLeftIcon } from '../../../components/ui/icons';
+import { ArrowLeftIcon, CopyIcon } from '../../../components/ui/icons';
 import { formatMoney, parseMoney } from '../../../lib/money';
 import {
   useAdminCategories,
@@ -26,6 +26,7 @@ import { ImagesManager } from './ImagesManager';
 import {
   productFormSchema,
   serverFieldMap,
+  toCopyValues,
   toFormValues,
   toProductInput,
   type ProductFormValues,
@@ -37,8 +38,14 @@ export function ProductFormPage() {
   const { id } = useParams();
   const product = useAdminProduct(id);
   const categories = useAdminCategories();
+  // /admin/produtos/novo?copiar=ID: o produto novo começa com os dados de outro
+  const [params] = useSearchParams();
+  const copyId = id ? undefined : (params.get('copiar') ?? undefined);
+  const source = useAdminProduct(copyId);
 
-  if ((id && product.isPending) || categories.isPending) return <PageSpinner />;
+  if ((id && product.isPending) || (copyId && source.isPending) || categories.isPending) {
+    return <PageSpinner />;
+  }
   if (product.isError || categories.isError) {
     const notFound = product.error instanceof ApiRequestError && product.error.status === 404;
     return (
@@ -58,8 +65,9 @@ export function ProductFormPage() {
   // A "key" recria o formulário do zero se a pessoa trocar de produto
   return (
     <ProductForm
-      key={id ?? 'novo'}
+      key={id ?? `novo-${copyId ?? ''}`}
       product={product.data}
+      copyFrom={copyId ? source.data : undefined}
       categoryOptions={categories.data.map((c) => ({ value: c.id, label: c.name }))}
     />
   );
@@ -67,10 +75,12 @@ export function ProductFormPage() {
 
 type ProductFormProps = {
   product?: AdminProduct;
+  /** Duplicar: produto de onde vêm os dados iniciais */
+  copyFrom?: AdminProduct;
   categoryOptions: { value: string; label: string }[];
 };
 
-function ProductForm({ product, categoryOptions }: ProductFormProps) {
+function ProductForm({ product, copyFrom, categoryOptions }: ProductFormProps) {
   const navigate = useNavigate();
   const location = useLocation();
   const justCreated = (location.state as { created?: boolean } | null)?.created === true;
@@ -89,7 +99,7 @@ function ProductForm({ product, categoryOptions }: ProductFormProps) {
   } = useForm<ProductFormValues>({
     resolver: zodResolver(productFormSchema),
     // Lido só uma vez, ao montar. Assim, recarregar as fotos não apaga o que foi digitado.
-    defaultValues: toFormValues(product),
+    defaultValues: product || !copyFrom ? toFormValues(product) : toCopyValues(copyFrom),
   });
 
   const onSubmit = handleSubmit((values) => {
@@ -146,14 +156,35 @@ function ProductForm({ product, categoryOptions }: ProductFormProps) {
       >
         <ArrowLeftIcon className="size-4" /> Produtos
       </Link>
-      <div className="mt-2 mb-6 flex flex-wrap items-center gap-2">
-        <h2 className="text-xl font-bold text-stone-900">{title}</h2>
-        {product && !product.isActive && (
-          <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-600">
-            Inativo
-          </span>
+      <div className="mt-2 mb-6 flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 className="text-xl font-bold text-stone-900">{title}</h2>
+          {product && !product.isActive && (
+            <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-600">
+              Inativo
+            </span>
+          )}
+        </div>
+        {product && (
+          <ButtonLink
+            to={`/admin/produtos/novo?copiar=${product.id}`}
+            variant="secondary"
+            title="Criar um produto novo a partir deste"
+          >
+            <CopyIcon className="size-5" /> Duplicar
+          </ButtonLink>
         )}
       </div>
+
+      {copyFrom && !product && (
+        <div className="mb-4">
+          <Alert variant="info">
+            Cópia de <strong>{copyFrom.name}</strong>. Confira o nome e as variações e informe o
+            estoque. As fotos não são copiadas, e o produto começa <strong>inativo</strong>: ative
+            depois de colocar as fotos.
+          </Alert>
+        </div>
+      )}
 
       {justCreated && !isDirty && !saved && (
         <div className="mb-4">

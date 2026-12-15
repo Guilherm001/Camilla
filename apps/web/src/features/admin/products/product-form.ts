@@ -157,6 +157,27 @@ export function toFormValues(product?: AdminProduct): ProductFormValues {
   };
 }
 
+/**
+ * "Duplicar": um produto novo com os dados de outro. Fica de fora o que é
+ * próprio de cada peça: estoque (começa em 0), códigos (gerados de novo) e fotos.
+ * A cópia começa inativa, para não aparecer na loja antes de ganhar fotos.
+ */
+export function toCopyValues(product: AdminProduct): ProductFormValues {
+  return {
+    ...toFormValues(product),
+    name: `${product.name} (cópia)`.slice(0, 120),
+    isActive: false,
+    isFeatured: false,
+    variants: product.variants.map((v) => ({
+      ...emptyVariant(),
+      color: v.color ?? '',
+      size: v.size ?? '',
+      model: v.model ?? '',
+      isActive: v.isActive,
+    })),
+  };
+}
+
 /** Valores do formulário (já validados) -> corpo que a API espera */
 export function toProductInput(values: ProductFormValues): ProductInput {
   return {
