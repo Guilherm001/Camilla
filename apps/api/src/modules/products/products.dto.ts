@@ -50,7 +50,7 @@ export const detailSelect = {
   images: { select: imageSelect, orderBy: imageOrder },
   variants: {
     where: { isActive: true },
-    orderBy: { createdAt: 'asc' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: { id: true, color: true, size: true, model: true, stock: true },
   },
 } satisfies Prisma.ProductSelect;
@@ -83,7 +83,10 @@ export const adminRowSelect = {
   updatedAt: true,
   category: { select: { id: true, name: true } },
   images: { select: imageSelect, orderBy: imageOrder, take: 1 },
-  variants: { select: { stock: true } },
+  variants: {
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    select: { id: true, color: true, size: true, model: true, stock: true, isActive: true },
+  },
 } satisfies Prisma.ProductSelect;
 
 type AdminRow = Prisma.ProductGetPayload<{ select: typeof adminRowSelect }>;
@@ -99,6 +102,8 @@ export function toAdminProductRow({
     image: images[0] ?? null,
     totalStock: variants.reduce((sum, v) => sum + v.stock, 0),
     variantCount: variants.length,
+    outOfStockCount: variants.filter((v) => v.isActive && v.stock === 0).length,
+    variants,
     updatedAt: updatedAt.toISOString(),
   };
 }
@@ -119,7 +124,7 @@ export const adminProductSelect = {
   updatedAt: true,
   images: { select: imageSelect, orderBy: imageOrder },
   variants: {
-    orderBy: { createdAt: 'asc' },
+    orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
     select: {
       id: true,
       sku: true,

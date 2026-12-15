@@ -122,6 +122,14 @@ function useProductChanged() {
     ]);
 }
 
+/**
+ * Depois do ajuste rápido de estoque: recarrega o painel e a vitrine
+ * (chamado ao fechar o ajuste, não a cada toque, para a lista não "pular").
+ */
+export function useRefreshAfterStock() {
+  return useProductChanged();
+}
+
 export function useSaveProduct() {
   const queryClient = useQueryClient();
   const productChanged = useProductChanged();

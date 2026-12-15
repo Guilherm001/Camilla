@@ -80,7 +80,21 @@ export type AdminProductRow = {
   image: ProductImage | null;
   totalStock: number;
   variantCount: number;
+  /** Variações à venda com estoque 0 (para o aviso "esgotada") */
+  outOfStockCount: number;
+  /** Variações para o ajuste rápido de estoque na lista */
+  variants: AdminStockVariant[];
   updatedAt: string;
+};
+
+/** Variação no ajuste rápido de estoque. */
+export type AdminStockVariant = {
+  id: string;
+  color: string | null;
+  size: string | null;
+  model: string | null;
+  stock: number;
+  isActive: boolean;
 };
 
 export type AdminProduct = {

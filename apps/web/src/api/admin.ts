@@ -102,6 +102,16 @@ export async function saveProduct({ id, ...input }: ProductInput & { id?: string
   return product;
 }
 
+/** Ajuste rápido de estoque: soma (ou subtrai) ao estoque atual da variação. */
+export async function adjustStock(productId: string, variantId: string, delta: number) {
+  return (
+    await api<{ variant: { id: string; stock: number } }>(
+      `/admin/products/${productId}/variants/${variantId}/stock`,
+      { method: 'PATCH', body: { delta } },
+    )
+  ).variant;
+}
+
 export function deleteProduct(id: string) {
   return api<void>(`/admin/products/${id}`, { method: 'DELETE' });
 }

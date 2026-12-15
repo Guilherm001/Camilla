@@ -1,4 +1,5 @@
 import {
+  LOW_STOCK_THRESHOLD,
   MAX_IMAGES_PER_PRODUCT,
   type AdminProductRow,
   type Paginated,
@@ -39,9 +40,23 @@ export async function listAdminProducts(
 ): Promise<Paginated<AdminProductRow>> {
   const status: Prisma.ProductWhereInput[] =
     query.status === 'all' ? [] : [{ isActive: query.status === 'active' }];
+  const stock: Prisma.ProductWhereInput[] =
+    query.stock === 'all'
+      ? []
+      : [
+          {
+            variants: {
+              some: {
+                isActive: true,
+                stock: query.stock === 'out' ? 0 : { lte: LOW_STOCK_THRESHOLD },
+              },
+            },
+          },
+        ];
   const where: Prisma.ProductWhereInput = {
     AND: [
       ...status,
+      ...stock,
       // O admin também acha um produto pelo código (SKU) de uma variação
       ...buildProductFilter(query, [
         { variants: { some: { sku: { contains: query.search ?? '', mode: 'insensitive' } } } },
@@ -237,6 +252,28 @@ export async function updateProduct(id: string, data: ProductData) {
   }
 
   return getAdminProduct(id);
+}
+
+/**
+ * Ajuste rápido de estoque (lista do painel): soma ou subtrai, em vez de gravar um
+ * número. Se uma venda pelo site baixar o estoque no mesmo instante, nenhuma das
+ * duas mudanças se perde. O estoque nunca fica negativo.
+ */
+export async function adjustStock(productId: string, variantId: string, delta: number) {
+  const { count } = await prisma.productVariant.updateMany({
+    where: { id: variantId, productId, ...(delta < 0 && { stock: { gte: -delta } }) },
+    data: { stock: { increment: delta } },
+  });
+  const variant = await prisma.productVariant.findFirst({
+    where: { id: variantId, productId },
+    select: { id: true, stock: true },
+  });
+  if (!variant) throw notFound('Variação não encontrada');
+  if (count === 0)
+    throw conflict('O estoque não pode ficar negativo', {
+      delta: ['O estoque não pode ficar negativo'],
+    });
+  return variant;
 }
 
 /**

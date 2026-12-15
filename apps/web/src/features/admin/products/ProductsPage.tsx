@@ -8,11 +8,12 @@ import { Pagination } from '../../../components/ui/Pagination';
 import { SearchField } from '../../../components/ui/SearchField';
 import { SelectField } from '../../../components/ui/SelectField';
 import { PageSpinner } from '../../../components/ui/Spinner';
-import { ImageIcon, PlusIcon } from '../../../components/ui/icons';
+import { ChevronDownIcon, ImageIcon, PlusIcon } from '../../../components/ui/icons';
 import { formatMoney } from '../../../lib/money';
 import { useDebouncedValue } from '../../../lib/use-debounced-value';
 import { AdminHeader } from '../AdminLayout';
 import { useAdminCategories, useAdminProducts } from '../use-admin';
+import { StockAdjuster } from './StockAdjuster';
 
 const STATUS_OPTIONS = [
   { value: 'all', label: 'Todos' },
@@ -22,12 +23,21 @@ const STATUS_OPTIONS = [
 
 type Status = 'all' | 'active' | 'inactive';
 
+const STOCK_OPTIONS = [
+  { value: 'all', label: 'Todos' },
+  { value: 'low', label: 'Acabando (3 ou menos)' },
+  { value: 'out', label: 'Com variação esgotada' },
+];
+
+type StockFilter = 'all' | 'low' | 'out';
+
 export function ProductsPage() {
   // Os filtros moram na URL (?busca=anel&status=active&pagina=2)
   const [params, setParams] = useSearchParams();
   const search = params.get('busca') ?? '';
   const category = params.get('categoria') ?? '';
   const status = (params.get('status') ?? 'all') as Status;
+  const stock = (params.get('estoque') ?? 'all') as StockFilter;
   const page = Number(params.get('pagina')) || 1;
 
   /** Muda um filtro e volta para a página 1 (exceto quando é a própria página que muda). */
@@ -57,10 +67,11 @@ export function ProductsPage() {
     search: search || undefined,
     category: category || undefined,
     status,
+    stock,
     page,
   });
 
-  const hasFilters = Boolean(search || category || status !== 'all');
+  const hasFilters = Boolean(search || category || status !== 'all' || stock !== 'all');
 
   return (
     <>
@@ -79,14 +90,16 @@ export function ProductsPage() {
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-[2fr_1fr_1fr] sm:items-end">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr] lg:items-end">
         <SearchField
+          className="col-span-2 lg:col-span-1"
           label="Buscar produtos"
           placeholder="Buscar por nome, descrição ou código"
           value={searchText}
           onChange={(event) => setSearchText(event.target.value)}
         />
         <SelectField
+          className="col-span-2 lg:col-span-1"
           label="Categoria"
           placeholder="Todas"
           options={(categories.data ?? []).map((c) => ({ value: c.slug, label: c.name }))}
@@ -99,6 +112,13 @@ export function ProductsPage() {
           options={STATUS_OPTIONS}
           value={status}
           onChange={(event) => setFilter('status', event.target.value)}
+        />
+        <SelectField
+          label="Estoque"
+          placeholder={null}
+          options={STOCK_OPTIONS}
+          value={stock}
+          onChange={(event) => setFilter('estoque', event.target.value)}
         />
       </div>
 
@@ -136,13 +156,12 @@ export function ProductsPage() {
 
 function ProductRow({ product }: { product: AdminProductRow }) {
   const outOfStock = product.totalStock === 0;
+  const [stockOpen, setStockOpen] = useState(false);
+  const panelId = `estoque-${product.id}`;
 
   return (
-    <li>
-      <Link
-        to={`/admin/produtos/${product.id}`}
-        className="flex items-center gap-4 rounded-2xl border border-brand-100 bg-white p-3 transition-colors hover:border-brand-300 sm:p-4"
-      >
+    <li className="overflow-hidden rounded-2xl border border-brand-100 bg-white transition-colors hover:border-brand-300">
+      <Link to={`/admin/produtos/${product.id}`} className="flex items-center gap-4 p-3 sm:p-4">
         <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-brand-50">
           {product.image ? (
             <img src={product.image.url} alt="" className="size-full object-cover" loading="lazy" />
@@ -194,6 +213,38 @@ function ProductRow({ product }: { product: AdminProductRow }) {
           )}
         </div>
       </Link>
+
+      {/* Ajuste rápido de estoque, sem abrir o produto */}
+      <div className="border-t border-stone-100 px-3 sm:px-4">
+        <button
+          type="button"
+          onClick={() => setStockOpen((v) => !v)}
+          aria-expanded={stockOpen}
+          aria-controls={panelId}
+          className="flex w-full items-center justify-between gap-3 py-2.5 text-sm"
+        >
+          <span className="font-semibold text-brand-700">
+            {stockOpen ? 'Fechar estoque' : 'Ajustar estoque'}
+          </span>
+          <span className="flex items-center gap-2">
+            {product.outOfStockCount > 0 && !outOfStock && (
+              <span className="rounded-full bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
+                {product.outOfStockCount === 1
+                  ? '1 variação esgotada'
+                  : `${product.outOfStockCount} variações esgotadas`}
+              </span>
+            )}
+            <ChevronDownIcon
+              className={`size-5 text-brand-700 transition-transform ${stockOpen ? 'rotate-180' : ''}`}
+            />
+          </span>
+        </button>
+        {stockOpen && (
+          <div id={panelId} className="pb-2">
+            <StockAdjuster productId={product.id} variants={product.variants} />
+          </div>
+        )}
+      </div>
     </li>
   );
 }

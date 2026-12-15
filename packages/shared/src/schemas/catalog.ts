@@ -152,6 +152,16 @@ export type ProductInput = z.input<typeof productSchema>;
 export type ProductData = z.output<typeof productSchema>;
 export type VariantInput = z.input<typeof variantSchema>;
 
+/** Ajuste rápido de estoque: soma (ou subtrai) ao que já existe. */
+export const stockAdjustSchema = z.object({
+  delta: z
+    .number({ error: 'Informe a quantidade' })
+    .int('Use um número inteiro')
+    .min(-1000)
+    .max(1000)
+    .refine((n) => n !== 0, 'Informe uma quantidade diferente de zero'),
+});
+
 export const imageOrderSchema = z.object({
   imageIds: z.array(z.uuid()).max(MAX_IMAGES_PER_PRODUCT),
 });
@@ -175,6 +185,8 @@ export const productListQuerySchema = z.object({
 /** Filtros do admin: também pode ver inativos e filtrar por id de categoria. */
 export const adminProductListQuerySchema = productListQuerySchema.extend({
   status: z.enum(['all', 'active', 'inactive']).catch('all'),
+  // low: alguma variação à venda com LOW_STOCK_THRESHOLD ou menos; out: alguma esgotada
+  stock: z.enum(['all', 'low', 'out']).catch('all'),
   pageSize: z.coerce.number().int().min(1).max(100).catch(20),
 });
 

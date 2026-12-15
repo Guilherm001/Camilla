@@ -26,6 +26,11 @@ export async function matches(req: Request<{ slug: string }>, res: Response) {
 
 // ----- Admin -----
 
+export async function adjustStock(req: Request<{ id: string; variantId: string }>, res: Response) {
+  const { delta } = req.body as { delta: number };
+  res.json({ variant: await admin.adjustStock(req.params.id, req.params.variantId, delta) });
+}
+
 export async function adminList(req: Request, res: Response) {
   const query = adminProductListQuerySchema.parse(req.query);
   res.json(await admin.listAdminProducts(query));
