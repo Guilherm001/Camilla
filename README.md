@@ -17,7 +17,8 @@ Projeto de portfólio construído em etapas.
   mais "Motoboy / Uber — a combinar" nas cidades atendidas pela loja
 - Checkout: escolha do endereço e da forma de entrega, CPF para a nota fiscal, pedido com número a
   partir de #1001
-- Meus pedidos: lista e detalhe de cada pedido (com aviso quando a loja ainda vai informar o frete do motoboy)
+- Meus pedidos: lista e detalhe de cada pedido (com a etiqueta "Frete a definir" e um aviso
+  enquanto a loja ainda vai informar o frete do motoboy)
 - WhatsApp do vendedor: enviar o orçamento da sacola, pedir um produto direto da página dele ou
   só conversar (botão flutuante em todas as páginas da loja)
 
@@ -30,8 +31,8 @@ Projeto de portfólio construído em etapas.
 - Pedidos: busca, filtro por situação, detalhe e botões para mudar a situação (pago, em
   preparação, enviado com código de rastreio, entregue ou cancelado), com o histórico de cada
   mudança
-- Pedidos com motoboy: etiqueta "Frete a definir" na lista e cartão para informar o valor da
-  corrida (só depois disso o pedido pode ser pago)
+- Pedidos com motoboy: aviso no Resumo do painel, etiqueta e filtro "Frete a definir" na lista e
+  cartão para informar o valor da corrida (só depois disso o pedido pode ser pago)
 - Configurações: frete grátis (ligar/desligar e a partir de quanto), valor do frete fixo e entrega
   por motoboy/Uber com as cidades atendidas
 
@@ -329,27 +330,27 @@ chegam; a conferência na volta da cliente chega no passo de front.
 Todas as rotas em `/api/admin` passam por `requireAuth` + `requireRole('ADMIN')` num único lugar
 ([admin.routes.ts](apps/api/src/modules/admin/admin.routes.ts)).
 
-| Método | Rota                                      | O que faz                                                             |
-| ------ | ----------------------------------------- | --------------------------------------------------------------------- |
-| GET    | `/api/admin/categories`                   | Todas as categorias                                                   |
-| POST   | `/api/admin/categories`                   | Cria (o slug é gerado do nome)                                        |
-| PUT    | `/api/admin/categories/:id`               | Renomeia (o slug acompanha)                                           |
-| DELETE | `/api/admin/categories/:id`               | Apaga, só se estiver vazia                                            |
-| GET    | `/api/admin/products`                     | Lista, inclusive inativos (`status`, busca por SKU)                   |
-| GET    | `/api/admin/products/:id`                 | Produto completo, com estoque e SKUs                                  |
-| POST   | `/api/admin/products`                     | Cria produto com variações                                            |
-| PUT    | `/api/admin/products/:id`                 | Edita produto e a lista completa de variações                         |
-| DELETE | `/api/admin/products/:id`                 | Exclui produto e arquivos das fotos                                   |
-| POST   | `/api/admin/products/:id/images`          | Envia fotos (`multipart/form-data`, campo `images`)                   |
-| PUT    | `/api/admin/products/:id/images/order`    | Reordena as fotos (a primeira é a capa)                               |
-| DELETE | `/api/admin/products/:id/images/:imageId` | Apaga uma foto                                                        |
-| GET    | `/api/admin/customers`                    | Clientes (só leitura; `search`, `page`)                               |
-| GET    | `/api/admin/orders`                       | Pedidos (`search` = número, nome ou e-mail; `status`; `page`)         |
-| GET    | `/api/admin/orders/:number`               | Detalhe de um pedido (CPF mascarado)                                  |
-| PATCH  | `/api/admin/orders/:number/status`        | Muda a situação (`status`, `note` opcional; `trackingCode` ao enviar) |
-| PATCH  | `/api/admin/orders/:number/shipping`      | Informa o valor do frete por motoboy (`{ shippingCents }`)            |
-| GET    | `/api/admin/settings`                     | Configurações da loja (valores padrão enquanto nada foi salvo)        |
-| PUT    | `/api/admin/settings`                     | Salva as configurações (todas de uma vez)                             |
+| Método | Rota                                      | O que faz                                                                             |
+| ------ | ----------------------------------------- | ------------------------------------------------------------------------------------- |
+| GET    | `/api/admin/categories`                   | Todas as categorias                                                                   |
+| POST   | `/api/admin/categories`                   | Cria (o slug é gerado do nome)                                                        |
+| PUT    | `/api/admin/categories/:id`               | Renomeia (o slug acompanha)                                                           |
+| DELETE | `/api/admin/categories/:id`               | Apaga, só se estiver vazia                                                            |
+| GET    | `/api/admin/products`                     | Lista, inclusive inativos (`status`, busca por SKU)                                   |
+| GET    | `/api/admin/products/:id`                 | Produto completo, com estoque e SKUs                                                  |
+| POST   | `/api/admin/products`                     | Cria produto com variações                                                            |
+| PUT    | `/api/admin/products/:id`                 | Edita produto e a lista completa de variações                                         |
+| DELETE | `/api/admin/products/:id`                 | Exclui produto e arquivos das fotos                                                   |
+| POST   | `/api/admin/products/:id/images`          | Envia fotos (`multipart/form-data`, campo `images`)                                   |
+| PUT    | `/api/admin/products/:id/images/order`    | Reordena as fotos (a primeira é a capa)                                               |
+| DELETE | `/api/admin/products/:id/images/:imageId` | Apaga uma foto                                                                        |
+| GET    | `/api/admin/customers`                    | Clientes (só leitura; `search`, `page`)                                               |
+| GET    | `/api/admin/orders`                       | Pedidos (`search` = número, nome ou e-mail; `status`; `shippingPending=true`; `page`) |
+| GET    | `/api/admin/orders/:number`               | Detalhe de um pedido (CPF mascarado)                                                  |
+| PATCH  | `/api/admin/orders/:number/status`        | Muda a situação (`status`, `note` opcional; `trackingCode` ao enviar)                 |
+| PATCH  | `/api/admin/orders/:number/shipping`      | Informa o valor do frete por motoboy (`{ shippingCents }`)                            |
+| GET    | `/api/admin/settings`                     | Configurações da loja (valores padrão enquanto nada foi salvo)                        |
+| PUT    | `/api/admin/settings`                     | Salva as configurações (todas de uma vez)                                             |
 
 **Configurações da loja** (`StoreSettings`, uma linha só): frete grátis ligado ou desligado e a
 partir de quanto, valor do frete fixo (usado sem o Melhor Envio) e a entrega por motoboy/Uber com

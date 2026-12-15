@@ -27,7 +27,6 @@ const adminSummarySelect = {
   ...orderSummarySelect,
   customerName: true,
   customerEmail: true,
-  shippingPending: true,
 } satisfies Prisma.OrderSelect;
 
 /**
@@ -48,8 +47,12 @@ export async function listOrders(
   query: AdminOrderListQuery,
 ): Promise<Paginated<AdminOrderSummary>> {
   const where: Prisma.OrderWhereInput = {
-    ...(query.status && { status: query.status }),
     ...(query.search && searchFilter(query.search)),
+    AND: [
+      query.status ? { status: query.status } : {},
+      // "Frete a definir": motoboy esperando o valor (pedido cancelado não conta)
+      query.shippingPending ? { shippingPending: true, status: 'AWAITING_PAYMENT' } : {},
+    ],
   };
 
   const [total, rows] = await prisma.$transaction([
@@ -63,11 +66,10 @@ export async function listOrders(
     }),
   ]);
 
-  const items = rows.map(({ customerName, customerEmail, shippingPending, ...row }) => ({
+  const items = rows.map(({ customerName, customerEmail, ...row }) => ({
     ...toOrderSummary(row),
     customerName,
     customerEmail,
-    shippingPending,
   }));
   return paginate(items, total, query.page, query.pageSize);
 }

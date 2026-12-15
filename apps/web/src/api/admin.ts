@@ -89,7 +89,9 @@ export function listCustomers(query: CustomerListQuery) {
 // ----- Pedidos -----
 
 export function listOrders(query: AdminOrderListQuery) {
-  return api<Paginated<AdminOrderSummary>>(`/admin/orders${toQueryString(query)}`);
+  const { shippingPending, ...rest } = query;
+  const params = { ...rest, shippingPending: shippingPending ? 'true' : undefined };
+  return api<Paginated<AdminOrderSummary>>(`/admin/orders${toQueryString(params)}`);
 }
 
 export async function getOrder(number: number) {

@@ -9,6 +9,8 @@ export type OrderSummary = {
   itemCount: number;
   /** Foto do primeiro item, para a lista ficar mais visual. */
   imageUrl: string | null;
+  /** Motoboy/Uber: a loja ainda vai informar o valor do frete (o pedido espera, sem vencer) */
+  shippingPending: boolean;
   createdAt: string;
 };
 
@@ -40,8 +42,6 @@ export type OrderDetail = Omit<OrderSummary, 'imageUrl' | 'itemCount'> & {
   shippingService: string | null;
   /** Prazo de entrega prometido, em dias úteis; null quando não se sabe */
   shippingDays: { min: number; max: number } | null;
-  /** Motoboy/Uber: a loja ainda vai informar o valor do frete (o pedido espera, sem vencer) */
-  shippingPending: boolean;
   /** Até quando dá para pagar (ISO 8601). null em pedidos antigos, sem prazo. */
   expiresAt: string | null;
   paidAt: string | null;
@@ -68,6 +68,4 @@ export type OrderDetail = Omit<OrderSummary, 'imageUrl' | 'itemCount'> & {
 export type AdminOrderSummary = OrderSummary & {
   customerName: string;
   customerEmail: string;
-  /** Motoboy/Uber esperando o admin informar o valor do frete */
-  shippingPending: boolean;
 };

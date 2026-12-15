@@ -17,6 +17,8 @@ export function AdminHomePage() {
   const customers = useAdminCustomers({ pageSize: 1 });
   const orders = useAdminOrders({ pageSize: 1 });
   const awaitingPayment = useAdminOrders({ pageSize: 1, status: 'AWAITING_PAYMENT' });
+  const shippingPending = useAdminOrders({ pageSize: 1, shippingPending: true });
+  const pendingCount = shippingPending.data?.total ?? 0;
 
   const cards = [
     {
@@ -54,6 +56,23 @@ export function AdminHomePage() {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <PageTitle title="Painel admin" />
+      {pendingCount > 0 && (
+        <Link
+          to="/admin/pedidos?situacao=frete-a-definir"
+          className="flex items-center justify-between gap-3 rounded-2xl border-2 border-orange-200 bg-orange-50 p-4 text-sm text-stone-800 hover:border-orange-300 sm:col-span-2 lg:col-span-4"
+        >
+          <span>
+            <strong>
+              {pendingCount === 1
+                ? '1 pedido com motoboy espera'
+                : `${pendingCount} pedidos com motoboy esperam`}{' '}
+              o valor do frete.
+            </strong>{' '}
+            A cliente só consegue pagar depois que você informar.
+          </span>
+          <ArrowRightIcon className="size-5 shrink-0 text-orange-700" />
+        </Link>
+      )}
       {cards.map((card) => (
         <Link
           key={card.to}

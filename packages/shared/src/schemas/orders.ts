@@ -62,6 +62,12 @@ export const adminOrderListQuerySchema = z.object({
   // Número do pedido ("1001" ou "#1001"), nome ou e-mail da cliente
   search: z.string().trim().max(100).optional().catch(undefined),
   status: z.enum(ORDER_STATUSES).optional().catch(undefined),
+  // ?frete=pendente: só os pedidos com motoboy esperando o valor do frete
+  shippingPending: z
+    .enum(['true'])
+    .transform(() => true)
+    .optional()
+    .catch(undefined),
   page: z.coerce.number().int().min(1).max(1000).catch(1),
   pageSize: z.coerce.number().int().min(1).max(100).catch(20),
 });

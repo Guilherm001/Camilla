@@ -16,13 +16,17 @@ import { ArrowRightIcon } from '../../../components/ui/icons';
 import { formatMoney } from '../../../lib/money';
 import { useDebouncedValue } from '../../../lib/use-debounced-value';
 import { OrderStatusBadge } from '../../orders/components/OrderStatusBadge';
+import { ShippingPendingBadge } from '../../orders/components/ShippingPendingBadge';
 import { AdminHeader } from '../AdminLayout';
 import { useAdminOrders } from '../use-admin';
 
-const STATUS_OPTIONS = ORDER_STATUSES.map((value) => ({
-  value,
-  label: ORDER_STATUS_LABELS[value],
-}));
+/** Filtro extra no mesmo campo: pedidos com motoboy esperando o valor do frete */
+const SHIPPING_PENDING = 'frete-a-definir';
+
+const STATUS_OPTIONS = [
+  ...ORDER_STATUSES.map((value) => ({ value, label: ORDER_STATUS_LABELS[value] })),
+  { value: SHIPPING_PENDING, label: 'Frete a definir (motoboy)' },
+];
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
@@ -36,6 +40,7 @@ export function OrdersPage() {
   const search = params.get('busca') ?? '';
   const statusParam = params.get('situacao');
   const status = isOrderStatus(statusParam) ? statusParam : undefined;
+  const shippingPending = statusParam === SHIPPING_PENDING;
   const page = Number(params.get('pagina')) || 1;
 
   /** Muda um filtro e volta para a página 1 (exceto quando é a própria página que muda). */
@@ -60,8 +65,13 @@ export function OrdersPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps -- reagir só à busca digitada
   }, [debouncedSearch]);
 
-  const orders = useAdminOrders({ search: search || undefined, status, page });
-  const hasFilters = Boolean(search || status);
+  const orders = useAdminOrders({
+    search: search || undefined,
+    status,
+    shippingPending: shippingPending || undefined,
+    page,
+  });
+  const hasFilters = Boolean(search || status || shippingPending);
 
   return (
     <>
@@ -86,7 +96,7 @@ export function OrdersPage() {
           label="Situação"
           placeholder="Todas"
           options={STATUS_OPTIONS}
-          value={status ?? ''}
+          value={shippingPending ? SHIPPING_PENDING : (status ?? '')}
           onChange={(event) => setFilter('situacao', event.target.value)}
         />
       </div>
@@ -132,11 +142,7 @@ function OrderRow({ order }: { order: AdminOrderSummary }) {
           <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
             <p className="font-bold text-stone-900">#{order.number}</p>
             <OrderStatusBadge status={order.status} />
-            {order.shippingPending && order.status === 'AWAITING_PAYMENT' && (
-              <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold whitespace-nowrap text-orange-900">
-                Frete a definir
-              </span>
-            )}
+            <ShippingPendingBadge order={order} />
             <p className="text-sm text-stone-500">{dateFormat.format(new Date(order.createdAt))}</p>
           </div>
           <p className="mt-1 truncate text-sm text-stone-700">

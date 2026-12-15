@@ -7,6 +7,7 @@ export const orderSummarySelect = {
   number: true,
   status: true,
   totalCents: true,
+  shippingPending: true,
   createdAt: true,
   items: { select: { quantity: true, imageUrl: true }, orderBy: { id: 'asc' } },
 } satisfies Prisma.OrderSelect;

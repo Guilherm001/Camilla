@@ -239,6 +239,43 @@ describe('pedido com motoboy', () => {
     expect(list.body.items[0].shippingPending).toBe(false);
   });
 
+  it('filtro "frete a definir" no admin e etiqueta na lista da cliente', async () => {
+    const { variantId, admin } = await setup();
+    mockInternet();
+    const { agent, addressId } = await customer('Santo André', '09571010');
+    const order = (quantity: number, shippingOptionId: string, expectedTotalCents: number) =>
+      agent.post('/api/orders').send({
+        items: [{ variantId, quantity }],
+        addressId,
+        shippingOptionId,
+        expectedTotalCents,
+      });
+
+    const moto = (await order(1, 'motoboy', 4990)).body.order.number;
+    const canceled = (await order(1, 'motoboy', 4990)).body.order.number;
+    await order(1, 'fixo', 4990 + 1500);
+    await admin.patch(`/api/admin/orders/${canceled}/status`).send({ status: 'CANCELED' });
+
+    // Só o motoboy ainda esperando: o cancelado e o de frete fixo ficam de fora
+    const pending = await admin.get('/api/admin/orders?shippingPending=true');
+    expect(pending.body.items.map((o: { number: number }) => o.number)).toEqual([moto]);
+    expect((await admin.get('/api/admin/orders?shippingPending=true&status=PAID')).body.total).toBe(
+      0,
+    );
+    // Valor estranho no filtro é ignorado (lista tudo)
+    expect((await admin.get('/api/admin/orders?shippingPending=talvez')).body.total).toBe(3);
+
+    // A lista da cliente também sabe quais pedidos esperam o frete
+    const mine = await agent.get('/api/orders');
+    const flags = Object.fromEntries(
+      mine.body.items.map((o: { number: number; shippingPending: boolean }) => [
+        o.number,
+        o.shippingPending,
+      ]),
+    );
+    expect(flags[moto]).toBe(true);
+  });
+
   it('dois admins informando ao mesmo tempo: só um vale', async () => {
     const { variantId, admin } = await setup();
     mockInternet();

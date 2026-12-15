@@ -8,6 +8,7 @@ import { ArrowRightIcon, BagIcon } from '../../components/ui/icons';
 import { formatMoney } from '../../lib/money';
 import { Section } from '../account/AccountLayout';
 import { OrderStatusBadge } from './components/OrderStatusBadge';
+import { ShippingPendingBadge } from './components/ShippingPendingBadge';
 import { useMyOrders } from './use-orders';
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
@@ -55,6 +56,7 @@ export function MyOrdersPage() {
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <p className="font-bold text-stone-900">Pedido #{order.number}</p>
                     <OrderStatusBadge status={order.status} />
+                    <ShippingPendingBadge order={order} />
                   </div>
                   <p className="mt-0.5 text-sm text-stone-600">
                     {dateFormat.format(new Date(order.createdAt))} · {order.itemCount}{' '}
