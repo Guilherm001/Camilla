@@ -15,7 +15,7 @@ import { PriceTag, discountPercent } from './components/PriceTag';
 import { ProductGallery } from './components/ProductGallery';
 import { ProductGrid } from './components/ProductGrid';
 import { VariantSelector } from './components/VariantSelector';
-import { useProduct, useProducts } from './use-catalog';
+import { useProduct, useProductMatches, useProducts } from './use-catalog';
 import {
   findSelectedVariant,
   getOptionGroups,
@@ -142,6 +142,7 @@ function ProductView({ product }: { product: ProductDetail }) {
         </div>
       </div>
 
+      <MatchingProducts product={product} />
       <RelatedProducts product={product} />
     </div>
   );
@@ -173,6 +174,22 @@ function StockStatus({
     <p className="text-sm" aria-live="polite">
       {content}
     </p>
+  );
+}
+
+/** "Combina com": peças de outras categorias (mesma coleção e mesma cor primeiro). */
+function MatchingProducts({ product }: { product: ProductDetail }) {
+  const matches = useProductMatches(product.slug);
+  if (!matches.data?.length) return null;
+
+  return (
+    <section className="mt-12 border-t border-brand-100 pt-8">
+      <h2 className="text-xl font-bold text-stone-900">Combina com</h2>
+      <p className="mt-1 text-sm text-stone-600">Peças para completar o seu look.</p>
+      <div className="mt-4">
+        <ProductGrid products={matches.data} />
+      </div>
+    </section>
   );
 }
 

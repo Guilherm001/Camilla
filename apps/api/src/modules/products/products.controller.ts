@@ -20,6 +20,10 @@ export async function getBySlug(req: Request<{ slug: string }>, res: Response) {
   res.json({ product: await service.getProductBySlug(req.params.slug) });
 }
 
+export async function matches(req: Request<{ slug: string }>, res: Response) {
+  res.json({ products: await service.getProductMatches(req.params.slug) });
+}
+
 // ----- Admin -----
 
 export async function adminList(req: Request, res: Response) {

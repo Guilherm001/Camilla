@@ -8,6 +8,7 @@ import * as controller from './products.controller.js';
 export const publicProductsRouter = Router();
 publicProductsRouter.get('/', controller.list);
 publicProductsRouter.get('/:slug', controller.getBySlug);
+publicProductsRouter.get('/:slug/matches', controller.matches);
 
 /** Admin: /api/admin/products (a proteção de admin é aplicada no adminRouter) */
 export const adminProductsRouter = Router();

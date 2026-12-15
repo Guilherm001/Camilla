@@ -27,6 +27,12 @@ export async function getProduct(slug: string) {
   return (await api<{ product: ProductDetail }>(`/products/${encodeURIComponent(slug)}`)).product;
 }
 
+/** "Combina com": peças de outras categorias que completam o produto. */
+export async function getProductMatches(slug: string) {
+  return (await api<{ products: ProductCard[] }>(`/products/${encodeURIComponent(slug)}/matches`))
+    .products;
+}
+
 /** O que a página inicial mostra além da vitrine (fileira de destaques). */
 export function getHome() {
   return api<HomeContent>('/home');

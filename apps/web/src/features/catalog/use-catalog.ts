@@ -38,6 +38,14 @@ export function useProduct(slug: string) {
   });
 }
 
+export function useProductMatches(slug: string) {
+  return useQuery({
+    queryKey: ['catalog', 'matches', slug],
+    queryFn: () => catalogApi.getProductMatches(slug),
+    staleTime,
+  });
+}
+
 export function useHome() {
   return useQuery({ queryKey: ['catalog', 'home'], queryFn: catalogApi.getHome, staleTime });
 }

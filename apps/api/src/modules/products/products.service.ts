@@ -10,6 +10,7 @@ import {
   toProductCard,
   toProductDetail,
 } from './products.dto.js';
+import { pickMatches } from './products.related.js';
 
 type ListQuery = z.output<typeof productListQuerySchema>;
 
@@ -64,6 +65,54 @@ export async function listProducts(query: ListQuery): Promise<Paginated<ProductC
   ]);
 
   return paginate(rows.map(toProductCard), total, query.page, query.pageSize);
+}
+
+const matchSelect = {
+  categoryId: true,
+  createdAt: true,
+  collections: { where: { isActive: true }, select: { id: true } },
+  variants: { where: { isActive: true }, select: { color: true } },
+} satisfies Prisma.ProductSelect;
+
+/**
+ * "Combina com": até 4 peças de outras categorias, com estoque, que combinam
+ * pela coleção e pela cor (ver products.related.ts).
+ */
+export async function getProductMatches(slug: string): Promise<ProductCard[]> {
+  const product = await prisma.product.findFirst({
+    where: { slug, isActive: true },
+    select: { id: true, ...matchSelect },
+  });
+  if (!product) throw notFound('Produto não encontrado');
+
+  const candidates = await prisma.product.findMany({
+    where: {
+      isActive: true,
+      categoryId: { not: product.categoryId },
+      variants: { some: { isActive: true, stock: { gt: 0 } } },
+    },
+    // A seleção do card já traz as variações (só o estoque); as cores vêm à parte
+    select: {
+      ...cardSelect,
+      ...matchSelect,
+      variants: { where: { isActive: true }, select: { stock: true, color: true } },
+    },
+    orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+    take: 200,
+  });
+
+  const toInfo = <P extends typeof product>(p: P) => ({
+    ...p,
+    collectionIds: p.collections.map((c) => c.id),
+    colors: p.variants.map((v) => v.color),
+  });
+  const matches = pickMatches(
+    toInfo(product),
+    candidates.map((c) => ({ ...toInfo(c), row: c })),
+  );
+  return matches.map(({ row: { categoryId: _c, createdAt: _d, collections: _l, ...card } }) =>
+    toProductCard(card),
+  );
 }
 
 /** Página do produto. Produto inativo responde 404, como se não existisse. */
