@@ -15,6 +15,7 @@ import { shippingRouter } from './modules/shipping/shipping.routes.js';
 import { webhooksRouter } from './modules/payments/webhooks.routes.js';
 import { publicCategoriesRouter } from './modules/categories/categories.routes.js';
 import { publicProductsRouter } from './modules/products/products.routes.js';
+import { serveWebApp } from './web-app.js';
 
 export const app = express();
 
@@ -22,7 +23,18 @@ export const app = express();
 // Fica em 0 (desligado) em desenvolvimento: confiar sem proxy deixaria qualquer um forjar o IP.
 app.set('trust proxy', env.TRUST_PROXY);
 
-app.use(helmet()); // cabeçalhos HTTP de segurança
+// Cabeçalhos HTTP de segurança. A CSP diz de onde o site pode carregar coisas: além do
+// próprio endereço, o ViaCEP (preenche o endereço pelo CEP) e as fotos do Cloudinary.
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        'connect-src': ["'self'", 'https://viacep.com.br'],
+        'img-src': ["'self'", 'data:', 'https://res.cloudinary.com'],
+      },
+    },
+  }),
+);
 app.use(cors({ origin: env.WEB_ORIGIN, credentials: true })); // só o nosso front pode chamar a API
 app.use(express.json({ limit: '100kb' }));
 app.use(cookieParser()); // lê os cookies da requisição (req.cookies)
@@ -56,4 +68,8 @@ app.use('/api/admin', noStore, adminRouter);
 app.use('/api/webhooks', webhooksRouter);
 
 app.use('/api', notFoundHandler);
+
+// Produção: a API também entrega o site (WEB_DIST_DIR = pasta do build do front)
+if (env.WEB_DIST_DIR) serveWebApp(app, env.WEB_DIST_DIR);
+
 app.use(errorHandler); // sempre por último

@@ -496,7 +496,8 @@ exclusão de conta e a política de privacidade avisam isso.
 - [ ] `npm run db:deploy -w @loja/api` para aplicar as migrations (nunca `db:migrate`/`db:reset`)
 - [ ] Fotos: trocar o `LocalStorage` por um serviço de arquivos (Cloudinary, S3) ou usar um disco
       persistente — em muitas hospedagens o disco é apagado a cada deploy
-- [ ] Servir o front (`apps/web/dist`) com HTTPS e encaminhar `/api` e `/uploads` para a API
+- [ ] `WEB_DIST_DIR=../web/dist`: a própria API entrega o site (mesmo endereço, sem CORS). Páginas
+      como `/produtos` recebem o `index.html`; `/assets` tem cache longo e o `index.html`, nenhum
 - [ ] Revisar a política de privacidade (`/privacidade`), que é um modelo
 - [ ] Frete: `MELHOR_ENVIO_TOKEN` de produção, `MELHOR_ENVIO_ENV=production`, `STORE_CEP` e
       `MELHOR_ENVIO_CONTACT_EMAIL`; conferir o peso dos produtos no painel

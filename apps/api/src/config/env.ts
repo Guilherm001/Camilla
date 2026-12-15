@@ -21,6 +21,9 @@ export const envSchema = z
     WEB_ORIGIN: z.url(),
     // Pasta onde as fotos enviadas são salvas (relativa a apps/api, ou caminho absoluto)
     UPLOADS_DIR: z.string().default('uploads'),
+    // Pasta do build do site (apps/web/dist). Preenchida em produção: a API entrega o site
+    // no mesmo endereço. Vazia em desenvolvimento (lá quem entrega o site é o Vite).
+    WEB_DIST_DIR: optional(z.string().trim().min(1)),
     // Quantos proxies (Render, Railway, Nginx...) existem na frente da API.
     // Sem isso, atrás de um proxy todo mundo pareceria ter o mesmo IP, e o limite
     // de tentativas de login valeria para todos os visitantes juntos.
