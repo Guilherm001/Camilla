@@ -481,6 +481,35 @@ exclusão de conta e a política de privacidade avisam isso.
   ele adotar a versão corrigida (forçar com `npm audit fix --force` voltaria o Prisma para a
   versão 6, quebrando o projeto).
 
+## Colocando no ar de graça (Render + Neon + Cloudinary)
+
+Um serviço só no **Render** (a API entrega o site no mesmo endereço), o banco no **Neon** e as
+fotos no **Cloudinary**, todos no plano grátis. A configuração do Render está em `render.yaml`.
+
+> **Atenção ao plano grátis:** o serviço do Render "dorme" depois de 15 minutos sem visitas; a
+> primeira visita depois disso demora cerca de 1 minuto. As chaves e senhas vão **só nos painéis**
+> dos serviços, nunca no GitHub nem em conversas.
+
+1. **Neon (banco):** crie a conta em https://neon.com (pode entrar com o GitHub) e um projeto com
+   a região **AWS US East 1 (N. Virginia)**, perto do Render. Em "Connect", copie dois endereços:
+   - com **Connection pooling ligado** (o endereço tem `-pooler`) → será o `DATABASE_URL`;
+   - com **Connection pooling desligado** → será o `DIRECT_URL` (usado nas migrations).
+2. **Cloudinary (fotos):** crie a conta em https://cloudinary.com. No painel (Settings → API Keys),
+   copie a **API environment variable**, no formato `cloudinary://CHAVE:SEGREDO@NOME` → será o
+   `CLOUDINARY_URL`.
+3. **Render (site + API):** crie a conta em https://render.com entrando com o GitHub. Clique em
+   **New → Blueprint**, escolha este repositório e confirme. O Render lê o `render.yaml` e pede os
+   valores marcados como "preencher": cole o `DATABASE_URL`, o `DIRECT_URL` e o `CLOUDINARY_URL`,
+   e escolha o `SEED_ADMIN_EMAIL` e uma `SEED_ADMIN_PASSWORD` forte (é o login do painel admin).
+   Os opcionais (Melhor Envio e Mercado Pago) podem ficar em branco.
+4. Espere o primeiro deploy (alguns minutos). Na inicialização, as migrations são aplicadas e o
+   admin é criado; depois disso o site abre em `https://<nome>.onrender.com`.
+5. **Primeiros passos na loja:** entre com o admin, cadastre categorias e produtos (com fotos) e
+   confira as **Configurações** do frete. A cada `git push` na `main`, o Render publica de novo.
+
+O endereço do site vem do Render (`RENDER_EXTERNAL_URL`) e vira o `WEB_ORIGIN`/`API_PUBLIC_URL`
+automaticamente. Com um domínio próprio, preencha `WEB_ORIGIN` e `API_PUBLIC_URL` com ele.
+
 ## Colocando em produção (checklist)
 
 **Build:** `npm run build -w @loja/api` gera `apps/api/dist/server.js` (configurado em

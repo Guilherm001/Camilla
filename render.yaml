@@ -1,0 +1,55 @@
+# Configuração do Render ("Blueprint"): um serviço web grátis com a API e o site juntos.
+# O banco fica no Neon e as fotos no Cloudinary (ver "Colocando no ar" no README).
+# Referência: https://render.com/docs/blueprint-spec
+services:
+  - type: web
+    name: mylla-acessorios
+    runtime: node
+    plan: free
+    region: virginia # perto do banco no Neon (AWS us-east-1)
+    branch: main
+    autoDeployTrigger: commit # cada push na main publica de novo
+    # --include=dev: o build precisa do Vite e do tsup, que são dependências de desenvolvimento
+    buildCommand: npm ci --include=dev && npm run build -w @loja/web && npm run build -w @loja/api
+    # Antes de subir: aplica as migrations e garante o admin (o seed em produção só cria o
+    # admin, e não mexe nele se já existir). No plano grátis não há "pre-deploy", por isso aqui.
+    startCommand: npm run db:deploy -w @loja/api && npm run db:seed -w @loja/api && npm start -w @loja/api
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: '24'
+      # A API entrega o site (caminho relativo a apps/api)
+      - key: WEB_DIST_DIR
+        value: ../web/dist
+      # Um proxy do Render fica na frente da API (para o limite de tentativas ver o IP real)
+      - key: TRUST_PROXY
+        value: '1'
+      # Segredo das sessões: o Render gera um valor aleatório na criação
+      - key: JWT_SECRET
+        generateValue: true
+      # ---- Preenchidos por você no painel do Render (nunca no GitHub) ----
+      - key: DATABASE_URL # Neon: conexão "pooled" (o endereço tem "-pooler")
+        sync: false
+      - key: DIRECT_URL # Neon: conexão direta (sem "-pooler"), usada nas migrations
+        sync: false
+      - key: CLOUDINARY_URL # cloudinary://CHAVE:SEGREDO@NOME
+        sync: false
+      - key: SEED_ADMIN_EMAIL
+        sync: false
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      # Opcionais (deixe em branco para começar): frete real e pagamento online
+      - key: MELHOR_ENVIO_TOKEN
+        sync: false
+      - key: MELHOR_ENVIO_ENV
+        value: sandbox
+      - key: MELHOR_ENVIO_CONTACT_EMAIL
+        sync: false
+      - key: STORE_CEP
+        value: '09571010'
+      - key: MERCADO_PAGO_ACCESS_TOKEN
+        sync: false
+      - key: MERCADO_PAGO_WEBHOOK_SECRET
+        sync: false

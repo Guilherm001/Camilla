@@ -21,6 +21,9 @@
     "format": "prettier --write .",
     "typecheck": "npm run typecheck --workspaces --if-present"
   },
+  "engines": {
+    "node": ">=22.12"
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "concurrently": "^10.1.0",

@@ -1,7 +1,7 @@
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
-import { EXAMPLE_JWT_SECRET, envSchema } from '../src/config/env.js';
+import { EXAMPLE_JWT_SECRET, envSchema, withHostingDefaults } from '../src/config/env.js';
 import { DEFAULT_PASSWORD, createUser, prisma, resetDatabase } from './helpers.js';
 
 beforeEach(resetDatabase);
@@ -88,6 +88,24 @@ describe('variáveis de ambiente', () => {
 
   it('segredo curto é recusado sempre', () => {
     expect(envSchema.safeParse({ ...base, JWT_SECRET: 'curto' }).success).toBe(false);
+  });
+
+  it('no Render, o endereço público vira o padrão de WEB_ORIGIN e API_PUBLIC_URL', () => {
+    const render = withHostingDefaults({ RENDER_EXTERNAL_URL: 'https://mylla.onrender.com' });
+    expect(render).toMatchObject({
+      WEB_ORIGIN: 'https://mylla.onrender.com',
+      API_PUBLIC_URL: 'https://mylla.onrender.com',
+    });
+    // Preenchida à mão, vale a escolhida (ex.: domínio próprio)
+    const custom = withHostingDefaults({
+      RENDER_EXTERNAL_URL: 'https://mylla.onrender.com',
+      WEB_ORIGIN: 'https://www.mylla.com.br',
+    });
+    expect(custom.WEB_ORIGIN).toBe('https://www.mylla.com.br');
+    // Fora do Render, nada muda
+    expect(withHostingDefaults({ WEB_ORIGIN: 'http://localhost:5173' })).toEqual({
+      WEB_ORIGIN: 'http://localhost:5173',
+    });
   });
 
   it('Cloudinary: lê o formato do painel e recusa outro formato sem mostrar o valor', () => {

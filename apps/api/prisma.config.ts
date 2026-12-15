@@ -12,6 +12,8 @@ export default defineConfig({
     seed: 'tsx prisma/seed.ts',
   },
   datasource: {
-    url: env('DATABASE_URL'),
+    // As migrações precisam de uma conexão direta com o banco. No Neon, DATABASE_URL é a
+    // conexão "pooled" (para a loja) e DIRECT_URL a direta. Sem DIRECT_URL, usa a mesma.
+    url: process.env.DIRECT_URL || env('DATABASE_URL'),
   },
 });

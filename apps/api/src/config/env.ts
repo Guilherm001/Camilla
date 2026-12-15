@@ -104,7 +104,22 @@ export const envSchema = z
 
 export type Env = z.output<typeof envSchema>;
 
-const parsed = envSchema.safeParse(process.env);
+/**
+ * No Render, o endereço público do serviço (https://nome.onrender.com) vem pronto em
+ * RENDER_EXTERNAL_URL. Como lá o site e a API ficam no mesmo endereço, ele serve de
+ * padrão para WEB_ORIGIN e API_PUBLIC_URL (quem preencher essas variáveis manda).
+ */
+export function withHostingDefaults(vars: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  const external = vars.RENDER_EXTERNAL_URL?.trim();
+  if (!external) return vars;
+  return {
+    ...vars,
+    WEB_ORIGIN: vars.WEB_ORIGIN?.trim() || external,
+    API_PUBLIC_URL: vars.API_PUBLIC_URL?.trim() || external,
+  };
+}
+
+const parsed = envSchema.safeParse(withHostingDefaults(process.env));
 
 if (!parsed.success) {
   console.error('❌ Variáveis de ambiente inválidas:');
