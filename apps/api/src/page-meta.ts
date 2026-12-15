@@ -1,4 +1,5 @@
 import { prisma } from './lib/prisma.js';
+import { getPublicBanner } from './modules/banner/banner.service.js';
 import { escapeHtml } from './lib/html.js';
 
 // "Prévia" dos links (WhatsApp, Instagram, Facebook, Telegram...).
@@ -178,6 +179,13 @@ export async function resolvePageMeta(
 
   const meta = defaultMeta(origin, pathname);
   if (pathname === '/') {
+    // Banner ligado: a prévia do link da loja usa a foto da campanha
+    const banner = await getPublicBanner();
+    const bannerImage = banner ? shareImageUrl(banner.imageUrl, origin) : null;
+    if (banner && bannerImage) {
+      meta.image = { ...bannerImage, alt: banner.title || SITE_NAME };
+      if (banner.title) meta.description = `${banner.title}. ${DEFAULT_DESCRIPTION}`;
+    }
     // Página inicial: quem é a loja (nome e endereço que o Google mostra)
     meta.jsonLd = [
       {

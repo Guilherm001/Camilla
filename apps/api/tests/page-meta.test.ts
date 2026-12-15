@@ -118,6 +118,19 @@ describe('resolvePageMeta', () => {
     expect(data!.offers.availability).toBe('https://schema.org/OutOfStock');
   });
 
+  it('página inicial com banner ligado: a prévia usa a foto e o título da campanha', async () => {
+    await prisma.homeBanner.create({
+      data: { enabled: true, imageUrl: CLOUDINARY, title: 'Coleção de Natal' },
+    });
+    const m = await meta('/');
+    expect(m.image.url).toContain('/upload/c_pad,b_rgb:fdf2f6,w_1200,h_630');
+    expect(m.image.alt).toBe('Coleção de Natal');
+    expect(m.description).toBe(`Coleção de Natal. ${DEFAULT_DESCRIPTION}`);
+
+    await prisma.homeBanner.update({ where: { id: 1 }, data: { enabled: false } });
+    expect((await meta('/')).image.url).toBe(`${ORIGIN}/compartilhar.jpg`);
+  });
+
   it('página inicial diz ao Google quem é a loja', async () => {
     const m = await meta('/');
     expect(m.jsonLd?.map((d) => (d as { '@type': string })['@type'])).toEqual([

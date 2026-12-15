@@ -1,3 +1,4 @@
+import type { PublicHomeBanner } from '../schemas/banner.js';
 // Formatos em que a API devolve o catálogo.
 
 export type Paginated<T> = {
@@ -90,6 +91,8 @@ export type AdminProduct = {
 
 /** GET /api/home: o que a página inicial mostra além da vitrine. */
 export type HomeContent = {
+  /** Banner do topo; null quando está desligado ou sem foto (fica o destaque padrão) */
+  banner: PublicHomeBanner | null;
   /**
    * Fileira de produtos: os marcados como destaque pela loja; sem nenhum marcado,
    * os mais vendidos. Lista vazia: a fileira não aparece.

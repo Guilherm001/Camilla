@@ -10,14 +10,23 @@ export const MAX_FILES_PER_UPLOAD = 8;
  * O tipo informado pelo navegador é só um primeiro filtro: a verificação de
  * verdade é feita lendo o conteúdo (lib/images.ts).
  */
-export const uploadProductImages = multer({
-  storage: multer.memoryStorage(),
-  limits: { fileSize: MAX_IMAGE_SIZE_MB * 1024 * 1024, files: MAX_FILES_PER_UPLOAD },
-  fileFilter: (_req, file, callback) => {
-    if ((ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.mimetype)) {
-      callback(null, true);
-    } else {
-      callback(badRequest(`"${file.originalname}" não é JPG, PNG ou WebP.`));
-    }
-  },
-}).array('images', MAX_FILES_PER_UPLOAD);
+const imageUpload = (files: number) =>
+  multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: MAX_IMAGE_SIZE_MB * 1024 * 1024, files },
+    fileFilter: (_req, file, callback) => {
+      if ((ACCEPTED_IMAGE_TYPES as readonly string[]).includes(file.mimetype)) {
+        callback(null, true);
+      } else {
+        callback(badRequest(`"${file.originalname}" não é JPG, PNG ou WebP.`));
+      }
+    },
+  });
+
+export const uploadProductImages = imageUpload(MAX_FILES_PER_UPLOAD).array(
+  'images',
+  MAX_FILES_PER_UPLOAD,
+);
+
+/** Uma foto só, no campo `image` (ex.: banner da página inicial). */
+export const uploadSingleImage = imageUpload(1).single('image');

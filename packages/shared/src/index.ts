@@ -11,6 +11,7 @@ export * from './schemas/cart.js';
 export * from './schemas/orders.js';
 export * from './schemas/shipping.js';
 export * from './schemas/settings.js';
+export * from './schemas/banner.js';
 export * from './validators/cpf.js';
 export type * from './types/user.js';
 export type * from './types/catalog.js';

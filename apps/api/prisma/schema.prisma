@@ -328,3 +328,17 @@ model PasswordResetToken {
 
   @@index([userId])
 }
+
+// Banner de destaque da página inicial (uma linha só, id 1), editado no painel.
+// Ligado e com foto, aparece no lugar do destaque padrão do topo da página.
+model HomeBanner {
+  id         Int      @id @default(1)
+  enabled    Boolean  @default(false)
+  imageUrl   String?
+  title      String   @default("")
+  subtitle   String   @default("")
+  buttonText String   @default("")
+  // Sempre uma página da própria loja (ex.: /produtos?categoria=colares)
+  link       String   @default("/produtos")
+  updatedAt  DateTime @updatedAt
+}

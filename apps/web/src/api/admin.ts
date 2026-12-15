@@ -16,6 +16,8 @@ import type {
   StoreSettings,
   StoreSettingsInput,
   UpdateOrderStatusInput,
+  HomeBanner,
+  HomeBannerInput,
 } from '@loja/shared';
 import { api, toQueryString } from './client';
 
@@ -132,4 +134,26 @@ export async function getSettings() {
 export async function saveSettings(input: StoreSettingsInput) {
   return (await api<{ settings: StoreSettings }>('/admin/settings', { method: 'PUT', body: input }))
     .settings;
+}
+
+// ----- Banner da página inicial -----
+
+type BannerResponse = { banner: HomeBanner };
+
+export async function getBanner() {
+  return (await api<BannerResponse>('/admin/banner')).banner;
+}
+
+export async function saveBanner(input: HomeBannerInput) {
+  return (await api<BannerResponse>('/admin/banner', { method: 'PUT', body: input })).banner;
+}
+
+export async function uploadBannerImage(file: File) {
+  const form = new FormData();
+  form.append('image', file);
+  return (await api<BannerResponse>('/admin/banner/image', { method: 'POST', body: form })).banner;
+}
+
+export async function removeBannerImage() {
+  return (await api<BannerResponse>('/admin/banner/image', { method: 'DELETE' })).banner;
 }

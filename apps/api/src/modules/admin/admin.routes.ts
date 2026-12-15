@@ -5,6 +5,7 @@ import { adminCustomersRouter } from '../customers/customers.routes.js';
 import { adminOrdersRouter } from '../orders/orders.routes.js';
 import { adminProductsRouter } from '../products/products.routes.js';
 import { adminSettingsRouter } from '../settings/settings.routes.js';
+import { adminBannerRouter } from '../banner/banner.routes.js';
 
 /**
  * Tudo em /api/admin passa por aqui: primeiro exige login, depois perfil ADMIN.
@@ -19,3 +20,4 @@ adminRouter.use('/products', adminProductsRouter);
 adminRouter.use('/customers', adminCustomersRouter);
 adminRouter.use('/orders', adminOrdersRouter);
 adminRouter.use('/settings', adminSettingsRouter);
+adminRouter.use('/banner', adminBannerRouter);

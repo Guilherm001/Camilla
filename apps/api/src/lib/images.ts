@@ -2,6 +2,8 @@ import sharp from 'sharp';
 import { badRequest } from './errors.js';
 
 const MAX_DIMENSION = 1200; // px: suficiente para a vitrine, leve no celular
+/** Banner da página inicial: ocupa a largura da tela, então pode ser maior. */
+export const BANNER_MAX_DIMENSION = 1920;
 const ACCEPTED_FORMATS = new Set(['jpeg', 'png', 'webp']);
 
 /**
@@ -9,11 +11,15 @@ const ACCEPTED_FORMATS = new Set(['jpeg', 'png', 'webp']);
  * 1. Confere que É MESMO uma imagem JPEG/PNG/WebP lendo o conteúdo do arquivo
  *    (a extensão e o tipo informados pelo navegador podem ser falsificados).
  * 2. Gira de acordo com a orientação da câmera do celular.
- * 3. Reduz para no máximo 1200px e converte para WebP (bem mais leve).
+ * 3. Reduz para no máximo 1200px (ou o tamanho pedido) e converte para WebP (bem mais leve).
  * 4. Remove os metadados (EXIF), que podem conter até a localização GPS de onde
  *    a foto foi tirada — o sharp não copia metadados por padrão.
  */
-export async function processProductImage(file: Buffer, originalName: string) {
+export async function processProductImage(
+  file: Buffer,
+  originalName: string,
+  maxDimension = MAX_DIMENSION,
+) {
   const invalid = () =>
     badRequest(`"${originalName}" não é uma imagem válida. Envie fotos JPG, PNG ou WebP.`);
 
@@ -31,7 +37,7 @@ export async function processProductImage(file: Buffer, originalName: string) {
   try {
     return await image
       .rotate()
-      .resize(MAX_DIMENSION, MAX_DIMENSION, { fit: 'inside', withoutEnlargement: true })
+      .resize(maxDimension, maxDimension, { fit: 'inside', withoutEnlargement: true })
       .webp({ quality: 82 })
       .toBuffer();
   } catch {

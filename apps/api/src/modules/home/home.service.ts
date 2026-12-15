@@ -1,5 +1,6 @@
 import type { HomeContent, OrderStatus } from '@loja/shared';
 import { prisma } from '../../lib/prisma.js';
+import { getPublicBanner } from '../banner/banner.service.js';
 import { cardSelect, toProductCard } from '../products/products.dto.js';
 
 /** Quantos produtos cabem na fileira da página inicial. */
@@ -44,5 +45,6 @@ export async function getHighlights(): Promise<HomeContent['highlights']> {
 }
 
 export async function getHomeContent(): Promise<HomeContent> {
-  return { highlights: await getHighlights() };
+  const [banner, highlights] = await Promise.all([getPublicBanner(), getHighlights()]);
+  return { banner, highlights };
 }

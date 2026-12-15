@@ -7,6 +7,7 @@ import { ProductGrid, ProductGridSkeleton } from '../catalog/components/ProductG
 import { useCategories, useHome, useProducts } from '../catalog/use-catalog';
 import { generalMessage, whatsappUrl } from '../whatsapp/whatsapp';
 import { HighlightsRow } from './HighlightsRow';
+import { HomeBannerView } from './HomeBannerView';
 
 const highlights = [
   {
@@ -45,25 +46,19 @@ export function HomePage() {
           </Alert>
         </div>
       )}
-      {/* Destaque principal */}
-      <section className="bg-linear-to-b from-brand-50 via-brand-50 to-white">
-        <div className="mx-auto flex max-w-6xl flex-col items-center px-4 py-16 text-center sm:py-24">
-          <p className="font-script text-4xl text-brand-500 sm:text-5xl">Brilhe todos os dias</p>
-          <h1 className="mt-4 max-w-2xl text-3xl font-extrabold tracking-tight text-stone-900 sm:text-5xl">
-            Acessórios exclusivos para completar o seu estilo
-          </h1>
-          <p className="mt-4 max-w-xl text-base text-stone-600 sm:text-lg">
-            Colares, brincos, pulseiras e anéis para todos os momentos. Escolha a cor, o tamanho e o
-            modelo que combinam com você.
-          </p>
-          <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
-            <ButtonLink to="/produtos">Ver a coleção</ButtonLink>
-            <ButtonLink to="/produtos?ordem=price_asc" variant="secondary">
-              Menores preços
-            </ButtonLink>
-          </div>
+      {/* Topo: o banner da loja (se estiver ligado no painel) ou o destaque padrão */}
+      {home.isPending ? (
+        <div
+          className="mx-auto w-full max-w-6xl px-4 pt-4 pb-10 sm:pt-6 sm:pb-14"
+          aria-hidden="true"
+        >
+          <div className="aspect-[4/3] w-full animate-pulse rounded-3xl bg-brand-50 sm:aspect-[21/9]" />
         </div>
-      </section>
+      ) : home.data?.banner ? (
+        <HomeBannerView banner={home.data.banner} />
+      ) : (
+        <DefaultHero />
+      )}
 
       {/* Categorias */}
       {categories.data && categories.data.length > 0 && (
@@ -154,5 +149,29 @@ function ComingSoon() {
         <span className="sr-only"> (abre em outra aba)</span>
       </a>
     </div>
+  );
+}
+
+/** Destaque padrão do topo, quando a loja não ligou um banner. */
+function DefaultHero() {
+  return (
+    <section className="bg-linear-to-b from-brand-50 via-brand-50 to-white">
+      <div className="mx-auto flex max-w-6xl flex-col items-center px-4 py-16 text-center sm:py-24">
+        <p className="font-script text-4xl text-brand-500 sm:text-5xl">Brilhe todos os dias</p>
+        <h1 className="mt-4 max-w-2xl text-3xl font-extrabold tracking-tight text-stone-900 sm:text-5xl">
+          Acessórios exclusivos para completar o seu estilo
+        </h1>
+        <p className="mt-4 max-w-xl text-base text-stone-600 sm:text-lg">
+          Colares, brincos, pulseiras e anéis para todos os momentos. Escolha a cor, o tamanho e o
+          modelo que combinam com você.
+        </p>
+        <div className="mt-8 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+          <ButtonLink to="/produtos">Ver a coleção</ButtonLink>
+          <ButtonLink to="/produtos?ordem=price_asc" variant="secondary">
+            Menores preços
+          </ButtonLink>
+        </div>
+      </div>
+    </section>
   );
 }

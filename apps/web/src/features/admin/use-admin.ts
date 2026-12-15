@@ -1,5 +1,10 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AdminOrderListQuery, AdminProductListQuery, CustomerListQuery } from '@loja/shared';
+import type {
+  AdminOrderListQuery,
+  AdminProductListQuery,
+  CustomerListQuery,
+  HomeBanner,
+} from '@loja/shared';
 import * as adminApi from '../../api/admin';
 
 // Todas as chaves do painel começam com 'admin'. Assim, uma alteração pode
@@ -13,6 +18,7 @@ export const adminKeys = {
   orderList: (query: AdminOrderListQuery) => ['admin', 'orders', 'list', query] as const,
   order: (number: number) => ['admin', 'orders', 'detail', number] as const,
   settings: ['admin', 'settings'] as const,
+  banner: ['admin', 'banner'] as const,
 };
 
 // ----- Categorias -----
@@ -193,3 +199,26 @@ export function useSaveSettings() {
     onSuccess: (settings) => queryClient.setQueryData(adminKeys.settings, settings),
   });
 }
+
+// ----- Banner da página inicial -----
+
+export function useAdminBanner() {
+  return useQuery({ queryKey: adminKeys.banner, queryFn: adminApi.getBanner });
+}
+
+/** Banner mudou: guarda a versão nova e manda a página inicial buscar de novo. */
+function useBannerMutation<T>(mutationFn: (input: T) => Promise<HomeBanner>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: (banner) => {
+      queryClient.setQueryData(adminKeys.banner, banner);
+      return queryClient.invalidateQueries({ queryKey: ['catalog', 'home'] });
+    },
+  });
+}
+
+export const useSaveBanner = () => useBannerMutation(adminApi.saveBanner);
+export const useUploadBannerImage = () => useBannerMutation(adminApi.uploadBannerImage);
+export const useRemoveBannerImage = () =>
+  useBannerMutation((_: void) => adminApi.removeBannerImage());
