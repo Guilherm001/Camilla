@@ -29,3 +29,7 @@ export function useProduct(slug: string) {
     staleTime,
   });
 }
+
+export function useHome() {
+  return useQuery({ queryKey: ['catalog', 'home'], queryFn: catalogApi.getHome, staleTime });
+}

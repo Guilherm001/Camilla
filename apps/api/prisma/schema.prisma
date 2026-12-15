@@ -90,6 +90,8 @@ model Product {
   // Peso de uma unidade, em gramas, para calcular o frete (bijuteria costuma pesar pouco)
   weightGrams     Int              @default(50)
   isActive        Boolean          @default(true)
+  // Aparece na fileira "Destaques" da página inicial (marcado pela loja no painel)
+  isFeatured      Boolean          @default(false)
   categoryId      String
   // Restrict: não deixa apagar uma categoria que ainda tem produtos
   category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)

@@ -59,6 +59,7 @@ export const productFormSchema = z
         `Use de 1 a ${MAX_PRODUCT_WEIGHT_GRAMS} gramas`,
       ),
     isActive: z.boolean(),
+    isFeatured: z.boolean(),
     variants: z
       .array(variantFormSchema)
       .min(1, 'Cadastre pelo menos uma variação')
@@ -128,6 +129,7 @@ export function toFormValues(product?: AdminProduct): ProductFormValues {
       categoryId: '',
       weight: String(DEFAULT_PRODUCT_WEIGHT_GRAMS),
       isActive: true,
+      isFeatured: false,
       variants: [emptyVariant()],
     };
   }
@@ -139,6 +141,7 @@ export function toFormValues(product?: AdminProduct): ProductFormValues {
     categoryId: product.categoryId,
     weight: String(product.weightGrams),
     isActive: product.isActive,
+    isFeatured: product.isFeatured,
     variants: product.variants.map((v) => ({
       variantId: v.id,
       color: v.color ?? '',
@@ -161,6 +164,7 @@ export function toProductInput(values: ProductFormValues): ProductInput {
     categoryId: values.categoryId,
     weightGrams: Number(values.weight),
     isActive: values.isActive,
+    isFeatured: values.isFeatured,
     variants: values.variants.map((v) => ({
       id: v.variantId || undefined,
       color: v.color || null,

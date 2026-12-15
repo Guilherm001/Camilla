@@ -63,6 +63,7 @@ export type AdminProductRow = {
   priceCents: number;
   promoPriceCents: number | null;
   isActive: boolean;
+  isFeatured: boolean;
   category: { id: string; name: string };
   image: ProductImage | null;
   totalStock: number;
@@ -79,9 +80,19 @@ export type AdminProduct = {
   promoPriceCents: number | null;
   weightGrams: number;
   isActive: boolean;
+  isFeatured: boolean;
   categoryId: string;
   variants: AdminVariant[];
   images: ProductImage[];
   createdAt: string;
   updatedAt: string;
+};
+
+/** GET /api/home: o que a página inicial mostra além da vitrine. */
+export type HomeContent = {
+  /**
+   * Fileira de produtos: os marcados como destaque pela loja; sem nenhum marcado,
+   * os mais vendidos. Lista vazia: a fileira não aparece.
+   */
+  highlights: { title: 'Destaques' | 'Mais vendidos'; products: ProductCard[] };
 };

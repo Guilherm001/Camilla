@@ -4,8 +4,9 @@ import { ButtonLink } from '../../components/ui/Button';
 import { HeartIcon, ShieldIcon, SparkleIcon, WhatsAppIcon } from '../../components/ui/icons';
 import { PageTitle } from '../../components/ui/PageTitle';
 import { ProductGrid, ProductGridSkeleton } from '../catalog/components/ProductGrid';
-import { useCategories, useProducts } from '../catalog/use-catalog';
+import { useCategories, useHome, useProducts } from '../catalog/use-catalog';
 import { generalMessage, whatsappUrl } from '../whatsapp/whatsapp';
+import { HighlightsRow } from './HighlightsRow';
 
 const highlights = [
   {
@@ -28,6 +29,7 @@ const highlights = [
 export function HomePage() {
   const categories = useCategories();
   const newest = useProducts({ sort: 'newest', pageSize: 8 });
+  const home = useHome();
   const location = useLocation();
   // Loja ainda sem peças na vitrine: no lugar da grade vazia, um aviso simpático
   const noProducts = newest.isSuccess && newest.data.items.length === 0;
@@ -86,6 +88,9 @@ export function HomePage() {
           </ul>
         </section>
       )}
+
+      {/* Destaques (ou mais vendidos): some se não houver nenhum */}
+      {home.data && <HighlightsRow highlights={home.data.highlights} />}
 
       {/* Novidades */}
       <section className="mx-auto mt-12 w-full max-w-6xl px-4" aria-labelledby="titulo-novidades">

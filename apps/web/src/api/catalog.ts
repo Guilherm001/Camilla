@@ -1,5 +1,6 @@
 import type {
   CategorySummary,
+  HomeContent,
   Paginated,
   ProductCard,
   ProductDetail,
@@ -19,4 +20,9 @@ export function listProducts(query: ProductListQuery) {
 
 export async function getProduct(slug: string) {
   return (await api<{ product: ProductDetail }>(`/products/${encodeURIComponent(slug)}`)).product;
+}
+
+/** O que a página inicial mostra além da vitrine (fileira de destaques). */
+export function getHome() {
+  return api<HomeContent>('/home');
 }

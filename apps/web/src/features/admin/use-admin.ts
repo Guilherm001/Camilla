@@ -57,10 +57,17 @@ export function useAdminProduct(id: string | undefined) {
   });
 }
 
-/** Produto mudou: recarrega listas e contagens (o detalhe já vem atualizado na resposta). */
+/**
+ * Produto mudou: recarrega listas e contagens (o detalhe já vem atualizado na resposta)
+ * e a vitrine guardada (ex.: a fileira de destaques da página inicial).
+ */
 function useProductChanged() {
   const queryClient = useQueryClient();
-  return () => queryClient.invalidateQueries({ queryKey: ['admin'] });
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['admin'] }),
+      queryClient.invalidateQueries({ queryKey: ['catalog'] }),
+    ]);
 }
 
 export function useSaveProduct() {

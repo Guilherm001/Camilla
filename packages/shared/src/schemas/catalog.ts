@@ -100,6 +100,8 @@ export const productSchema = z
       .max(MAX_PRODUCT_WEIGHT_GRAMS, 'O peso máximo é 5 kg')
       .default(DEFAULT_PRODUCT_WEIGHT_GRAMS),
     isActive: z.boolean().default(true),
+    // Fileira "Destaques" da página inicial
+    isFeatured: z.boolean().default(false),
     variants: z
       .array(variantSchema)
       .min(1, 'Cadastre pelo menos uma variação')

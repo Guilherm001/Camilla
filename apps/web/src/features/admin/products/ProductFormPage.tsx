@@ -193,6 +193,11 @@ function ProductForm({ product, categoryOptions }: ProductFormProps) {
               description="Produtos inativos ficam guardados, mas não aparecem na vitrine."
               {...register('isActive')}
             />
+            <CheckboxField
+              label="⭐ Destaque na página inicial"
+              description="Aparece na fileira de destaques, logo abaixo das categorias."
+              {...register('isFeatured')}
+            />
           </div>
         </Card>
 

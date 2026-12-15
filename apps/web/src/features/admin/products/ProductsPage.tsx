@@ -154,6 +154,11 @@ function ProductRow({ product }: { product: AdminProductRow }) {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="truncate font-semibold text-stone-900">{product.name}</p>
+            {product.isFeatured && (
+              <span className="rounded-full bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                ⭐ Destaque
+              </span>
+            )}
             {!product.isActive && (
               <span className="rounded-full bg-stone-100 px-2.5 py-0.5 text-xs font-semibold text-stone-600">
                 Inativo
