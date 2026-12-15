@@ -9,6 +9,13 @@ import { adminBannerRouter } from '../banner/banner.routes.js';
 import { adminCollectionsRouter } from '../collections/collections.routes.js';
 import { adminCouponsRouter } from '../coupons/coupons.routes.js';
 import { adminNotificationsRouter } from '../notifications/notifications.routes.js';
+import {
+  adminExpensesRouter,
+  adminManualSalesRouter,
+  adminPurchasesRouter,
+  adminReportsRouter,
+  adminStoreCustomersRouter,
+} from '../sales/sales.routes.js';
 
 /**
  * Tudo em /api/admin passa por aqui: primeiro exige login, depois perfil ADMIN.
@@ -27,3 +34,9 @@ adminRouter.use('/customers', adminCustomersRouter);
 adminRouter.use('/orders', adminOrdersRouter);
 adminRouter.use('/settings', adminSettingsRouter);
 adminRouter.use('/banner', adminBannerRouter);
+// Controle da loja: vendas fora do site, compras, despesas e relatórios
+adminRouter.use('/store-customers', adminStoreCustomersRouter);
+adminRouter.use('/manual-sales', adminManualSalesRouter);
+adminRouter.use('/purchases', adminPurchasesRouter);
+adminRouter.use('/expenses', adminExpensesRouter);
+adminRouter.use('/reports', adminReportsRouter);

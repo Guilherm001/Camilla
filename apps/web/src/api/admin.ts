@@ -22,6 +22,22 @@ import type {
   UpdateOrderStatusInput,
   HomeBanner,
   HomeBannerInput,
+  CustomerHistory,
+  CustomerHistoryQuery,
+  CustomerOption,
+  ExpenseInput,
+  ExpenseView,
+  ManualSaleInput,
+  ManualSaleView,
+  PeriodListQuery,
+  PeriodPage,
+  PurchaseInput,
+  PurchaseView,
+  SalesReport,
+  SalesReportQuery,
+  StoreCustomerInput,
+  StoreCustomerListQuery,
+  StoreCustomerRow,
 } from '@loja/shared';
 import { api, toQueryString } from './client';
 
@@ -220,4 +236,80 @@ export async function getNotifications() {
 
 export async function sendTestNotification() {
   return api<{ sent: boolean }>('/admin/notifications/test', { method: 'POST' });
+}
+
+// ----- Controle da loja: clientes da vendedora, vendas fora do site, compras, despesas -----
+
+export function listStoreCustomers(query: StoreCustomerListQuery) {
+  return api<Paginated<StoreCustomerRow>>(`/admin/store-customers${toQueryString(query)}`);
+}
+
+export async function searchCustomerOptions(search: string) {
+  return (
+    await api<{ options: CustomerOption[] }>(
+      `/admin/store-customers/options${toQueryString({ search: search || undefined })}`,
+    )
+  ).options;
+}
+
+export async function saveStoreCustomer({ id, ...input }: StoreCustomerInput & { id?: string }) {
+  const path = id ? `/admin/store-customers/${id}` : '/admin/store-customers';
+  return (
+    await api<{ customer: StoreCustomerRow }>(path, { method: id ? 'PUT' : 'POST', body: input })
+  ).customer;
+}
+
+export function deleteStoreCustomer(id: string) {
+  return api<void>(`/admin/store-customers/${id}`, { method: 'DELETE' });
+}
+
+export function listManualSales(query: PeriodListQuery) {
+  return api<PeriodPage<ManualSaleView>>(`/admin/manual-sales${toQueryString(query)}`);
+}
+
+export async function createManualSale(input: ManualSaleInput) {
+  return (
+    await api<{ sale: ManualSaleView }>('/admin/manual-sales', { method: 'POST', body: input })
+  ).sale;
+}
+
+export function deleteManualSale(id: string) {
+  return api<void>(`/admin/manual-sales/${id}`, { method: 'DELETE' });
+}
+
+export function listPurchases(query: PeriodListQuery) {
+  return api<PeriodPage<PurchaseView>>(`/admin/purchases${toQueryString(query)}`);
+}
+
+export async function createPurchase(input: PurchaseInput) {
+  return (
+    await api<{ purchase: PurchaseView }>('/admin/purchases', { method: 'POST', body: input })
+  ).purchase;
+}
+
+export function deletePurchase(id: string) {
+  return api<void>(`/admin/purchases/${id}`, { method: 'DELETE' });
+}
+
+export function listExpenses(query: PeriodListQuery) {
+  return api<PeriodPage<ExpenseView>>(`/admin/expenses${toQueryString(query)}`);
+}
+
+export async function saveExpense({ id, ...input }: ExpenseInput & { id?: string }) {
+  const path = id ? `/admin/expenses/${id}` : '/admin/expenses';
+  return (await api<{ expense: ExpenseView }>(path, { method: id ? 'PUT' : 'POST', body: input }))
+    .expense;
+}
+
+export function deleteExpense(id: string) {
+  return api<void>(`/admin/expenses/${id}`, { method: 'DELETE' });
+}
+
+export async function getSalesReport(query: SalesReportQuery) {
+  return (await api<{ report: SalesReport }>(`/admin/reports/sales${toQueryString(query)}`)).report;
+}
+
+export async function getCustomerHistory(query: CustomerHistoryQuery) {
+  return (await api<{ history: CustomerHistory }>(`/admin/reports/customer${toQueryString(query)}`))
+    .history;
 }

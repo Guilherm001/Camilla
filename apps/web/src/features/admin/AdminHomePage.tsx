@@ -1,11 +1,15 @@
 import { Link } from 'react-router';
 import { PageTitle } from '../../components/ui/PageTitle';
-import { ArrowRightIcon } from '../../components/ui/icons';
+import { ButtonLink } from '../../components/ui/Button';
+import { ArrowRightIcon, PlusIcon } from '../../components/ui/icons';
+import { formatMoney } from '../../lib/money';
+import { presetPeriod, todayInBrazil } from './control/period';
 import {
   useAdminCategories,
   useAdminCustomers,
   useAdminOrders,
   useAdminProducts,
+  useSalesReport,
 } from './use-admin';
 
 /** Resumo do painel: atalhos para cada seção com os totais. */
@@ -19,6 +23,9 @@ export function AdminHomePage() {
   const awaitingPayment = useAdminOrders({ pageSize: 1, status: 'AWAITING_PAYMENT' });
   const shippingPending = useAdminOrders({ pageSize: 1, shippingPending: true });
   const pendingCount = shippingPending.data?.total ?? 0;
+  const today = todayInBrazil();
+  const todayReport = useSalesReport({ ...presetPeriod('hoje', today), source: 'all' });
+  const monthReport = useSalesReport({ ...presetPeriod('mes', today), source: 'all' });
 
   const cards = [
     {
@@ -56,6 +63,27 @@ export function AdminHomePage() {
   return (
     <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <PageTitle title="Painel admin" />
+      <div className="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+        <ButtonLink to="/admin/vendas/nova">
+          <PlusIcon className="size-5" /> Registrar venda
+        </ButtonLink>
+        <ButtonLink to="/admin/caixa/compra-nova" variant="secondary">
+          <PlusIcon className="size-5" /> Registrar compra
+        </ButtonLink>
+        <ButtonLink to="/admin/caixa?aba=gastos" variant="secondary">
+          <PlusIcon className="size-5" /> Registrar gasto
+        </ButtonLink>
+      </div>
+      <SalesCard
+        to="/admin/relatorios?periodo=hoje"
+        title="Vendas de hoje"
+        report={todayReport.data}
+      />
+      <SalesCard
+        to="/admin/relatorios?periodo=mes"
+        title="Vendas do mês"
+        report={monthReport.data}
+      />
       {pendingCount > 0 && (
         <Link
           to="/admin/pedidos?situacao=frete-a-definir"
@@ -88,5 +116,36 @@ export function AdminHomePage() {
         </Link>
       ))}
     </div>
+  );
+}
+
+/** Cartão com o total vendido (site + por fora) e o saldo do período. */
+function SalesCard({
+  to,
+  title,
+  report,
+}: {
+  to: string;
+  title: string;
+  report?: { totals: { revenueCents: number; salesCount: number }; cash: { balanceCents: number } };
+}) {
+  return (
+    <Link
+      to={to}
+      className="group rounded-2xl border border-brand-200 bg-brand-50/60 p-6 transition-colors hover:border-brand-400 sm:col-span-1 lg:col-span-2"
+    >
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="font-bold text-stone-900">{title}</h2>
+        <ArrowRightIcon className="size-5 text-brand-400 transition-transform group-hover:translate-x-1" />
+      </div>
+      <p className="mt-3 text-3xl font-bold text-brand-700 tabular-nums">
+        {report ? formatMoney(report.totals.revenueCents) : '–'}
+      </p>
+      <p className="mt-1 text-sm text-stone-600">
+        {report
+          ? `${report.totals.salesCount} ${report.totals.salesCount === 1 ? 'venda' : 'vendas'} · saldo ${formatMoney(report.cash.balanceCents)}`
+          : 'Site + vendas por fora'}
+      </p>
+    </Link>
   );
 }

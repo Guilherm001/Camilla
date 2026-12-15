@@ -38,6 +38,13 @@ Projeto de portfólio construído em etapas.
 - Pedidos: busca, filtro por situação, detalhe e botões para mudar a situação (pago, em
   preparação, enviado com código de rastreio, entregue ou cancelado), com o histórico de cada
   mudança
+- Controle da loja no painel: **Relatórios** (faturamento, vendas, ticket médio e peças com
+  comparação ao período anterior, gráfico por dia/mês, mais vendidos, clientes que mais compram,
+  categorias, onde vendeu, formas de pagamento e o caixa: entrou, saiu e saldo), **Vendas por fora**
+  (Instagram, WhatsApp, pessoalmente, feira: baixam o estoque; excluir devolve), **Compras e gastos**
+  (compra de mercadoria soma no estoque; gastos como embalagem e frete) e **clientes cadastradas pela
+  vendedora**, com o histórico de compras de cada cliente (site + por fora). Ver
+  `apps/api/src/modules/sales/`
 - Aviso automático para a vendedora no WhatsApp (CallMeBot) a cada pedido novo, pagamento
   aprovado ou pagamento para conferir, só com número, primeiro nome, peças e valor; nunca atrapalha
   a compra se falhar. Situação e "Enviar mensagem de teste" em Configurações (ver

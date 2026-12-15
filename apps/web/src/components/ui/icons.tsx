@@ -199,3 +199,26 @@ export const CopyIcon = (props: IconProps) => (
     <path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" />
   </Icon>
 );
+
+export const TrendIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3 17l6-6 4 4 8-8" />
+    <path d="M15 7h6v6" />
+  </Icon>
+);
+
+export const HandCoinIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <circle cx="15" cy="7" r="3.5" />
+    <path d="M2 15h3l4 1.5h4a1.5 1.5 0 0 1 0 3H9" />
+    <path d="M13 19.5l6.5-2.5a1.6 1.6 0 0 1 1.5 2.7L14 22H8l-3-1.5H2" />
+  </Icon>
+);
+
+export const WalletIcon = (props: IconProps) => (
+  <Icon {...props}>
+    <path d="M3 7a2 2 0 0 1 2-2h12v4" />
+    <path d="M3 7v10a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1H5a2 2 0 0 1-2-2z" />
+    <path d="M16.5 14h.01" />
+  </Icon>
+);

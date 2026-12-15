@@ -13,6 +13,7 @@ export * from './schemas/shipping.js';
 export * from './schemas/settings.js';
 export * from './schemas/banner.js';
 export * from './schemas/coupons.js';
+export * from './schemas/sales.js';
 export * from './validators/cpf.js';
 export type * from './types/user.js';
 export type * from './types/catalog.js';

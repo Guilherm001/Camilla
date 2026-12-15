@@ -39,6 +39,8 @@ model User {
   // Mudanças de situação de pedidos feitas por este usuário (admin)
   orderEvents    OrderEvent[]
   passwordResets PasswordResetToken[]
+  // Vendas fora do site que a vendedora registrou para esta cliente do site
+  manualSales    ManualSale[]
   createdAt      DateTime             @default(now())
   updatedAt      DateTime             @updatedAt
 }
@@ -112,6 +114,8 @@ model Product {
   variants        ProductVariant[]
   images          ProductImage[]
   orderItems      OrderItem[]
+  manualSaleItems ManualSaleItem[]
+  purchaseItems   PurchaseItem[]
   createdAt       DateTime         @default(now())
   updatedAt       DateTime         @updatedAt
 
@@ -124,18 +128,20 @@ model Product {
 // Produto sem variações tem UMA variante com os três campos vazios — assim o
 // carrinho e os pedidos (etapas futuras) sempre apontam para uma variante.
 model ProductVariant {
-  id         String      @id @default(uuid())
-  productId  String
-  product    Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
-  sku        String      @unique // código interno, ex.: "COL-PEROLA-DOU-45"
-  color      String?
-  size       String?
-  model      String?
-  stock      Int         @default(0)
-  isActive   Boolean     @default(true)
-  orderItems OrderItem[]
-  createdAt  DateTime    @default(now())
-  updatedAt  DateTime    @updatedAt
+  id              String           @id @default(uuid())
+  productId       String
+  product         Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  sku             String           @unique // código interno, ex.: "COL-PEROLA-DOU-45"
+  color           String?
+  size            String?
+  model           String?
+  stock           Int              @default(0)
+  isActive        Boolean          @default(true)
+  orderItems      OrderItem[]
+  manualSaleItems ManualSaleItem[]
+  purchaseItems   PurchaseItem[]
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   @@index([productId])
 }
@@ -389,4 +395,152 @@ model HomeBanner {
   // Sempre uma página da própria loja (ex.: /produtos?categoria=colares)
   link       String   @default("/produtos")
   updatedAt  DateTime @updatedAt
+}
+
+// ---------------------------------------------------------------------------
+// Controle da loja: vendas fora do site, compras de mercadoria e despesas.
+// Junto com os pedidos do site, alimentam os relatórios (quanto entrou e saiu).
+// ---------------------------------------------------------------------------
+
+// Cliente que a vendedora cadastra à mão (quem compra pelo Instagram, WhatsApp,
+// em feira...). Não tem login: é só uma ficha para o controle dela.
+model StoreCustomer {
+  id        String       @id @default(uuid())
+  name      String
+  phone     String? // só dígitos, com DDD
+  email     String?
+  instagram String? // sem o @
+  notes     String?
+  sales     ManualSale[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  @@index([name])
+}
+
+// Onde a venda fora do site aconteceu
+enum SaleChannel {
+  INSTAGRAM
+  WHATSAPP
+  IN_PERSON // pessoalmente / entrega em mãos
+  FAIR // feira, bazar, evento
+  OTHER
+}
+
+// Como a cliente pagou a venda fora do site
+enum ManualPaymentMethod {
+  PIX
+  CASH
+  CREDIT_CARD
+  DEBIT_CARD
+  OTHER
+}
+
+// Venda feita fora do site. Peças do catálogo baixam o estoque; excluir a venda devolve.
+model ManualSale {
+  id              String              @id @default(uuid())
+  // Número próprio das vendas fora do site (Venda nº 1, 2, 3...)
+  number          Int                 @unique @default(autoincrement())
+  // A cliente: uma ficha cadastrada pela vendedora OU uma cliente do site (ou nenhuma)
+  storeCustomerId String?
+  storeCustomer   StoreCustomer?      @relation(fields: [storeCustomerId], references: [id], onDelete: SetNull)
+  userId          String?
+  user            User?               @relation(fields: [userId], references: [id], onDelete: SetNull)
+  // Cópia do nome (continua aparecendo se a ficha for apagada)
+  customerName    String?
+  channel         SaleChannel
+  paymentMethod   ManualPaymentMethod
+  // Dia da venda (pode ser registrada depois)
+  soldAt          DateTime
+  // Valores em centavos: total = subtotal - desconto + entrega
+  subtotalCents   Int
+  discountCents   Int                 @default(0)
+  shippingCents   Int                 @default(0)
+  totalCents      Int
+  notes           String?
+  items           ManualSaleItem[]
+  createdAt       DateTime            @default(now())
+
+  @@index([soldAt])
+  @@index([storeCustomerId])
+  @@index([userId])
+}
+
+model ManualSaleItem {
+  id             String          @id @default(uuid())
+  saleId         String
+  sale           ManualSale      @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  // Ordem em que a vendedora digitou
+  position       Int             @default(0)
+  // Peça do catálogo (baixa o estoque) ou um item livre, só com o nome
+  productId      String?
+  product        Product?        @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variantId      String?
+  variant        ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName    String
+  variantLabel   String?
+  unitPriceCents Int
+  quantity       Int
+  totalCents     Int
+
+  @@index([saleId])
+  @@index([productId])
+  @@index([variantId])
+}
+
+// Compra de mercadoria (entrada de peças): soma no estoque e conta como dinheiro que saiu.
+model Purchase {
+  id          String         @id @default(uuid())
+  supplier    String?
+  purchasedAt DateTime
+  // Frete ou outras taxas da compra
+  extraCents  Int            @default(0)
+  // Soma dos itens + extra
+  totalCents  Int
+  notes       String?
+  items       PurchaseItem[]
+  createdAt   DateTime       @default(now())
+
+  @@index([purchasedAt])
+}
+
+model PurchaseItem {
+  id            String          @id @default(uuid())
+  purchaseId    String
+  purchase      Purchase        @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  position      Int             @default(0)
+  productId     String
+  product       Product         @relation(fields: [productId], references: [id], onDelete: Restrict)
+  variantId     String?
+  variant       ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+  productName   String
+  variantLabel  String?
+  quantity      Int
+  unitCostCents Int
+  totalCents    Int
+
+  @@index([purchaseId])
+  @@index([productId])
+  @@index([variantId])
+}
+
+enum ExpenseCategory {
+  PACKAGING // embalagens, etiquetas, sacolinhas
+  SHIPPING // etiquetas de frete, Correios, motoboy
+  FEES // taxas (maquininha, Mercado Pago)
+  MARKETING // anúncios, brindes, fotos
+  OTHER
+}
+
+// Outros gastos da loja (fora a compra de mercadoria)
+model Expense {
+  id          String          @id @default(uuid())
+  description String
+  category    ExpenseCategory
+  amountCents Int
+  spentAt     DateTime
+  notes       String?
+  createdAt   DateTime        @default(now())
+
+  @@index([spentAt])
 }

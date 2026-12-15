@@ -29,7 +29,7 @@ type VariantData = ProductData['variants'][number];
 
 const PRODUCT_NOT_FOUND = 'Produto não encontrado';
 const PRODUCT_SOLD =
-  'Este produto já foi vendido e não pode ser excluído. Desmarque “Produto ativo” para tirá-lo da vitrine.';
+  'Este produto já foi vendido (ou tem compras registradas) e não pode ser excluído. Desmarque “Produto ativo” para tirá-lo da vitrine.';
 
 // ---------------------------------------------------------------------------
 // Listagem e detalhe
@@ -297,11 +297,16 @@ export async function adjustStock(productId: string, variantId: string, delta: n
 export async function deleteProduct(id: string) {
   const product = await prisma.product.findUnique({
     where: { id },
-    select: { images: { select: { url: true } }, _count: { select: { orderItems: true } } },
+    select: {
+      images: { select: { url: true } },
+      _count: { select: { orderItems: true, manualSaleItems: true, purchaseItems: true } },
+    },
   });
   if (!product) throw notFound(PRODUCT_NOT_FOUND);
-  // Produto que já aparece em pedidos fica guardado: o histórico de vendas precisa dele
-  if (product._count.orderItems > 0) throw conflict(PRODUCT_SOLD);
+  // Produto que já aparece em pedidos, vendas fora do site ou compras fica guardado:
+  // o histórico (e os relatórios) precisam dele
+  const { orderItems, manualSaleItems, purchaseItems } = product._count;
+  if (orderItems + manualSaleItems + purchaseItems > 0) throw conflict(PRODUCT_SOLD);
 
   try {
     await prisma.product.delete({ where: { id } });

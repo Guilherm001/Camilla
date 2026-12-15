@@ -4,6 +4,10 @@ import type {
   AdminProductListQuery,
   CustomerListQuery,
   HomeBanner,
+  CustomerHistoryQuery,
+  PeriodListQuery,
+  SalesReportQuery,
+  StoreCustomerListQuery,
 } from '@loja/shared';
 import * as adminApi from '../../api/admin';
 
@@ -14,6 +18,18 @@ export const adminKeys = {
   collections: ['admin', 'collections'] as const,
   coupons: ['admin', 'coupons'] as const,
   notifications: ['admin', 'notifications'] as const,
+  // Controle da loja: tudo embaixo de ['admin', 'control'] (uma venda nova muda
+  // relatório, estoque e listas de uma vez)
+  control: ['admin', 'control'] as const,
+  storeCustomers: (query: StoreCustomerListQuery) =>
+    ['admin', 'control', 'store-customers', query] as const,
+  customerOptions: (search: string) => ['admin', 'control', 'customer-options', search] as const,
+  manualSales: (query: PeriodListQuery) => ['admin', 'control', 'manual-sales', query] as const,
+  purchases: (query: PeriodListQuery) => ['admin', 'control', 'purchases', query] as const,
+  expenses: (query: PeriodListQuery) => ['admin', 'control', 'expenses', query] as const,
+  salesReport: (query: SalesReportQuery) => ['admin', 'control', 'report', query] as const,
+  customerHistory: (query: CustomerHistoryQuery) =>
+    ['admin', 'control', 'customer-history', query] as const,
   products: ['admin', 'products'] as const,
   productList: (query: AdminProductListQuery) => ['admin', 'products', 'list', query] as const,
   product: (id: string) => ['admin', 'products', 'detail', id] as const,
@@ -285,3 +301,110 @@ export const useSaveBanner = () => useBannerMutation(adminApi.saveBanner);
 export const useUploadBannerImage = () => useBannerMutation(adminApi.uploadBannerImage);
 export const useRemoveBannerImage = () =>
   useBannerMutation((_: void) => adminApi.removeBannerImage());
+
+// ----- Controle da loja -----
+
+/** Depois de mudar vendas/compras: recarrega relatórios, listas e o estoque dos produtos. */
+function useRefreshControl() {
+  const queryClient = useQueryClient();
+  return () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: adminKeys.control }),
+      queryClient.invalidateQueries({ queryKey: adminKeys.products }),
+    ]);
+}
+
+export function useStoreCustomers(query: StoreCustomerListQuery) {
+  return useQuery({
+    queryKey: adminKeys.storeCustomers(query),
+    queryFn: () => adminApi.listStoreCustomers(query),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useCustomerOptions(search: string) {
+  return useQuery({
+    queryKey: adminKeys.customerOptions(search),
+    queryFn: () => adminApi.searchCustomerOptions(search),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSaveStoreCustomer() {
+  const refresh = useRefreshControl();
+  return useMutation({ mutationFn: adminApi.saveStoreCustomer, onSuccess: refresh });
+}
+
+export function useDeleteStoreCustomer() {
+  const refresh = useRefreshControl();
+  return useMutation({ mutationFn: adminApi.deleteStoreCustomer, onSuccess: refresh });
+}
+
+export function useManualSales(query: PeriodListQuery) {
+  return useQuery({
+    queryKey: adminKeys.manualSales(query),
+    queryFn: () => adminApi.listManualSales(query),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useCreateManualSale() {
+  const refresh = useRefreshControl();
+  return useMutation({ mutationFn: adminApi.createManualSale, onSuccess: refresh });
+}
+
+export function useDeleteManualSale() {
+  const refresh = useRefreshControl();
+  return useMutation({ mutationFn: adminApi.deleteManualSale, onSuccess: refresh });
+}
+
+export function usePurchases(query: PeriodListQuery) {
+  return useQuery({
+    queryKey: adminKeys.purchases(query),
+    queryFn: () => adminApi.listPurchases(query),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useCreatePurchase() {
+  const refresh = useRefreshControl();
+  return useMutation({ mutationFn: adminApi.createPurchase, onSuccess: refresh });
+}
+
+export function useDeletePurchase() {
+  const refresh = useRefreshControl();
+  return useMutation({ mutationFn: adminApi.deletePurchase, onSuccess: refresh });
+}
+
+export function useExpenses(query: PeriodListQuery) {
+  return useQuery({
+    queryKey: adminKeys.expenses(query),
+    queryFn: () => adminApi.listExpenses(query),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useSaveExpense() {
+  const refresh = useRefreshControl();
+  return useMutation({ mutationFn: adminApi.saveExpense, onSuccess: refresh });
+}
+
+export function useDeleteExpense() {
+  const refresh = useRefreshControl();
+  return useMutation({ mutationFn: adminApi.deleteExpense, onSuccess: refresh });
+}
+
+export function useSalesReport(query: SalesReportQuery) {
+  return useQuery({
+    queryKey: adminKeys.salesReport(query),
+    queryFn: () => adminApi.getSalesReport(query),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useCustomerHistory(query: CustomerHistoryQuery) {
+  return useQuery({
+    queryKey: adminKeys.customerHistory(query),
+    queryFn: () => adminApi.getCustomerHistory(query),
+  });
+}

@@ -7,11 +7,14 @@ import {
   ChevronDownIcon,
   FolderIcon,
   GearIcon,
+  HandCoinIcon,
   ImageIcon,
   ReceiptIcon,
   SparkleIcon,
   TicketIcon,
+  TrendIcon,
   UsersIcon,
+  WalletIcon,
 } from '../../components/ui/icons';
 
 type Section = {
@@ -23,7 +26,10 @@ type Section = {
 
 const sections: Section[] = [
   { to: '/admin', label: 'Resumo', end: true, Icon: ChartIcon },
+  { to: '/admin/relatorios', label: 'Relatórios', Icon: TrendIcon },
   { to: '/admin/pedidos', label: 'Pedidos', Icon: ReceiptIcon },
+  { to: '/admin/vendas', label: 'Vendas por fora', Icon: HandCoinIcon },
+  { to: '/admin/caixa', label: 'Compras e gastos', Icon: WalletIcon },
   { to: '/admin/produtos', label: 'Produtos', Icon: BagIcon },
   { to: '/admin/categorias', label: 'Categorias', Icon: FolderIcon },
   { to: '/admin/colecoes', label: 'Coleções', Icon: SparkleIcon },
@@ -63,7 +69,7 @@ export function AdminLayout() {
 }
 
 /**
- * Celular: as 9 abas não cabem numa linha. Fica um botão grande com a seção atual
+ * Celular: as abas não cabem numa linha. Fica um botão grande com a seção atual
  * (preso no topo ao rolar); ao tocar, abre uma grade com todas as seções.
  */
 function MobileSectionMenu() {

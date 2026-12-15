@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import type { AdminCustomer } from '@loja/shared';
 import { Alert } from '../../../components/ui/Alert';
 import { PageTitle } from '../../../components/ui/PageTitle';
@@ -10,14 +10,55 @@ import { formatPhone } from '../../../lib/format';
 import { useDebouncedValue } from '../../../lib/use-debounced-value';
 import { AdminHeader } from '../AdminLayout';
 import { useAdminCustomers } from '../use-admin';
+import { StoreCustomers } from '../control/StoreCustomers';
 
 const dateFormat = new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short' });
 
 /**
- * Lista de clientes: só visualização. O admin não edita dados de clientes;
- * cada cliente cuida dos próprios dados em "Minha conta" (LGPD).
+ * Clientes: as que se cadastraram no site (só visualização: cada cliente cuida dos
+ * próprios dados em "Minha conta", LGPD) e as que a vendedora cadastra para as
+ * vendas fora do site.
  */
 export function CustomersPage() {
+  const [params, setParams] = useSearchParams();
+  const mine = params.get('tipo') === 'minhas';
+
+  return (
+    <>
+      <PageTitle title="Clientes · Painel admin" />
+      <AdminHeader
+        title="Clientes"
+        description="Clique em “Ver compras” para ver tudo o que a cliente já comprou, no site e por fora."
+      />
+      <div className="mb-5 flex gap-2" role="tablist" aria-label="Tipo de cliente">
+        {(
+          [
+            [false, 'Do site'],
+            [true, 'Cadastradas por você'],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={label}
+            type="button"
+            role="tab"
+            aria-selected={mine === value}
+            onClick={() => setParams(value ? { tipo: 'minhas' } : {}, { replace: true })}
+            className={`min-h-11 flex-1 rounded-full border px-4 text-sm font-semibold sm:flex-none ${
+              mine === value
+                ? 'border-stone-800 bg-stone-800 text-white'
+                : 'border-stone-300 bg-white text-stone-700'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {mine ? <StoreCustomers /> : <SiteCustomers />}
+    </>
+  );
+}
+
+function SiteCustomers() {
   const [params, setParams] = useSearchParams();
   const search = params.get('busca') ?? '';
   const page = Number(params.get('pagina')) || 1;
@@ -44,16 +85,11 @@ export function CustomersPage() {
 
   return (
     <>
-      <PageTitle title="Clientes · Painel admin" />
-      <AdminHeader
-        title="Clientes"
-        description={
-          customers.data
-            ? `${customers.data.total} cliente(s) ${search ? 'encontrado(s)' : 'cadastrado(s)'}`
-            : undefined
-        }
-      />
-
+      {customers.data && (
+        <p className="mb-3 text-sm text-stone-600">
+          {customers.data.total} cliente(s) {search ? 'encontrado(s)' : 'cadastrado(s)'} no site
+        </p>
+      )}
       <SearchField
         label="Buscar clientes"
         placeholder="Buscar por nome ou e-mail"
@@ -95,7 +131,7 @@ export function CustomersPage() {
  * (o cabeçalho some e cada célula mostra o próprio rótulo).
  */
 function CustomersTable({ customers, faded }: { customers: AdminCustomer[]; faded: boolean }) {
-  const columns = ['Cliente', 'Telefone', 'CPF', 'Cidade', 'Cliente desde'];
+  const columns = ['Cliente', 'Telefone', 'CPF', 'Cidade', 'Cliente desde', ''];
 
   return (
     <div
@@ -124,6 +160,14 @@ function CustomersTable({ customers, faded }: { customers: AdminCustomer[]; fade
               </Cell>
               <Cell label="Cidade">{customer.city ?? '—'}</Cell>
               <Cell label="Cliente desde">{dateFormat.format(new Date(customer.createdAt))}</Cell>
+              <td className="mt-2 block md:mt-0 md:table-cell md:px-4 md:py-3">
+                <Link
+                  to={`/admin/clientes/historico/site/${customer.id}`}
+                  className="text-sm font-semibold whitespace-nowrap text-brand-700 hover:underline"
+                >
+                  Ver compras
+                </Link>
+              </td>
             </tr>
           ))}
         </tbody>
