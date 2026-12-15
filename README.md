@@ -475,9 +475,6 @@ exclusão de conta e a política de privacidade avisam isso.
 
 **Pendências conhecidas:**
 
-- O `npm run build` da API falha: o `tsup` 9 não aceita mais a opção `--noExternal` pela linha
-  de comando. Será corrigido na etapa de colocar o site no ar (o desenvolvimento e os testes não
-  usam o build).
 - O `npm audit` aponta uma falha no pacote `effect`, usado apenas pela ferramenta de linha de
   comando do Prisma (`prisma migrate`, `prisma generate`). Ela não roda dentro da API nem recebe
   dados dos visitantes, então não é explorável aqui. Será resolvida ao atualizar o Prisma quando
@@ -485,6 +482,11 @@ exclusão de conta e a política de privacidade avisam isso.
   versão 6, quebrando o projeto).
 
 ## Colocando em produção (checklist)
+
+**Build:** `npm run build -w @loja/api` gera `apps/api/dist/server.js` (configurado em
+`apps/api/tsup.config.ts`; o pacote `@loja/shared` entra junto no arquivo) e
+`npm run build -w @loja/web` gera o site em `apps/web/dist`. Para rodar a API já compilada:
+`npm start -w @loja/api`.
 
 - [ ] `NODE_ENV=production` — ativa o cookie `secure` e as checagens extras
 - [ ] `JWT_SECRET` aleatório e longo (`node -e "console.log(require('crypto').randomBytes(48).toString('hex'))"`)

@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "tsx watch --env-file=.env src/server.ts",
-    "build": "tsup src/server.ts --format esm --target node22 --noExternal @loja/shared --clean",
+    "build": "tsup",
     "start": "node --env-file=.env dist/server.js",
     "typecheck": "tsc --noEmit",
     "postinstall": "prisma generate",
