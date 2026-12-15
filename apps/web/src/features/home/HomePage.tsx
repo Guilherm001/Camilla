@@ -1,10 +1,11 @@
 import { Link, useLocation } from 'react-router';
 import { Alert } from '../../components/ui/Alert';
 import { ButtonLink } from '../../components/ui/Button';
-import { HeartIcon, ShieldIcon, SparkleIcon } from '../../components/ui/icons';
+import { HeartIcon, ShieldIcon, SparkleIcon, WhatsAppIcon } from '../../components/ui/icons';
 import { PageTitle } from '../../components/ui/PageTitle';
 import { ProductGrid, ProductGridSkeleton } from '../catalog/components/ProductGrid';
 import { useCategories, useProducts } from '../catalog/use-catalog';
+import { generalMessage, whatsappUrl } from '../whatsapp/whatsapp';
 
 const highlights = [
   {
@@ -28,6 +29,8 @@ export function HomePage() {
   const categories = useCategories();
   const newest = useProducts({ sort: 'newest', pageSize: 8 });
   const location = useLocation();
+  // Loja ainda sem peças na vitrine: no lugar da grade vazia, um aviso simpático
+  const noProducts = newest.isSuccess && newest.data.items.length === 0;
   const accountDeleted = (location.state as { accountDeleted?: boolean } | null)?.accountDeleted;
 
   return (
@@ -90,15 +93,19 @@ export function HomePage() {
           <h2 id="titulo-novidades" className="text-xl font-bold text-stone-900 sm:text-2xl">
             Novidades
           </h2>
-          <Link to="/produtos" className="text-sm font-semibold text-brand-700 hover:underline">
-            Ver tudo
-          </Link>
+          {!noProducts && (
+            <Link to="/produtos" className="text-sm font-semibold text-brand-700 hover:underline">
+              Ver tudo
+            </Link>
+          )}
         </div>
         <div className="mt-4">
           {newest.isPending ? (
             <ProductGridSkeleton count={4} />
           ) : newest.isError ? (
             <Alert>Não foi possível carregar os produtos. Tente novamente.</Alert>
+          ) : noProducts ? (
+            <ComingSoon />
           ) : (
             <ProductGrid products={newest.data.items} />
           )}
@@ -118,5 +125,29 @@ export function HomePage() {
         ))}
       </section>
     </>
+  );
+}
+
+/** Enquanto não há peças na vitrine: convite para falar com a loja. */
+function ComingSoon() {
+  return (
+    <div className="flex flex-col items-center rounded-3xl border border-brand-100 bg-brand-50 px-6 py-12 text-center">
+      <SparkleIcon className="size-8 text-brand-500" />
+      <p className="mt-3 font-script text-4xl text-brand-600">Novidades a caminho</p>
+      <p className="mt-2 max-w-md text-sm text-stone-600">
+        Estamos preparando as peças da vitrine com muito carinho. Enquanto isso, chame a gente no
+        WhatsApp para ver o que já está disponível.
+      </p>
+      <a
+        href={whatsappUrl(generalMessage())}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="mt-6 inline-flex min-h-11 items-center gap-2 rounded-full bg-brand-600 px-6 text-sm font-semibold text-white hover:bg-brand-700"
+      >
+        <WhatsAppIcon className="size-5" />
+        Falar no WhatsApp
+        <span className="sr-only"> (abre em outra aba)</span>
+      </a>
+    </div>
   );
 }
