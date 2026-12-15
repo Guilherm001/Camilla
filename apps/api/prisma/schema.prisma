@@ -20,26 +20,27 @@ enum Role {
 }
 
 model User {
-  id             String       @id @default(uuid())
+  id             String               @id @default(uuid())
   name           String
-  email          String       @unique
+  email          String               @unique
   passwordHash   String
-  role           Role         @default(CUSTOMER)
+  role           Role                 @default(CUSTOMER)
   phone          String? // só dígitos, com DDD
-  cpf            String?      @unique // só dígitos; obrigatório apenas no checkout
-  birthDate      DateTime?    @db.Date
+  cpf            String?              @unique // só dígitos; obrigatório apenas no checkout
+  birthDate      DateTime?            @db.Date
   // Quando o cliente exclui a conta, os dados pessoais são apagados/anonimizados
   // e esta data é preenchida. A linha continua existindo por causa dos pedidos.
   deletedAt      DateTime?
   // Vai dentro do token de sessão. Ao trocar a senha (ou excluir a conta) o número
   // aumenta, e todos os tokens antigos — em qualquer aparelho — deixam de valer.
-  sessionVersion Int          @default(0)
+  sessionVersion Int                  @default(0)
   addresses      Address[]
   orders         Order[]
   // Mudanças de situação de pedidos feitas por este usuário (admin)
   orderEvents    OrderEvent[]
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
+  passwordResets PasswordResetToken[]
+  createdAt      DateTime             @default(now())
+  updatedAt      DateTime             @updatedAt
 }
 
 model Address {
@@ -164,12 +165,12 @@ model Order {
   subtotalCents       Int
   shippingCents       Int
   // Frete escolhido no checkout (ex.: "Correios PAC") e o prazo prometido, em dias úteis
-  shippingService String?
-  shippingDaysMin Int?
-  shippingDaysMax Int?
+  shippingService     String?
+  shippingDaysMin     Int?
+  shippingDaysMax     Int?
   // Motoboy/Uber: o valor do frete ainda vai ser informado pelo admin. Enquanto for
   // true, o pedido não pode ser pago e não vence (expiresAt fica vazio).
-  shippingPending Boolean   @default(false)
+  shippingPending     Boolean      @default(false)
   totalCents          Int
   // Cópia dos dados do cliente (exigidos para emitir a nota fiscal)
   customerName        String
@@ -309,4 +310,19 @@ model StoreSettings {
   // Lista de { city, state }, ex.: [{ "city": "Santo André", "state": "SP" }]
   localDeliveryCities   Json     @default("[]")
   updatedAt             DateTime @updatedAt
+}
+
+// Link de "Esqueci minha senha". Guardamos só o HASH (SHA-256) do código que vai no
+// e-mail: se o banco vazar, ninguém consegue usar os links. Cada link vale uma vez só
+// e por pouco tempo.
+model PasswordResetToken {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
 }

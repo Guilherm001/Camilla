@@ -7,7 +7,7 @@ Projeto de portfólio construído em etapas.
 
 **Cliente**
 
-- Cadastro e login (sessão em cookie seguro)
+- Cadastro e login (sessão em cookie seguro) e "Esqueci minha senha" com link por e-mail
 - Minha conta: dados pessoais, vários endereços com preenchimento pelo CEP (ViaCEP), troca de
   e-mail e senha, exclusão da conta (LGPD)
 - Vitrine: busca, filtro por categoria, ordenação, página do produto com fotos e escolha de
@@ -170,6 +170,15 @@ deixam de valer** (em qualquer aparelho).
 **Segurança no login:** senhas com hash argon2id; mensagem de erro igual para e-mail
 inexistente e senha errada; no máximo 10 tentativas erradas de login (e 10 cadastros)
 a cada 15 minutos por IP.
+
+**Esqueci minha senha:** `POST /api/auth/forgot-password` responde sempre igual (não revela
+quem tem conta) e manda um link que vale **1 hora e uma vez só**; no banco fica só o hash
+SHA-256 do código, e o código vai depois do `#` no link (não aparece nos logs do servidor).
+`POST /api/auth/reset-password` troca a senha, derruba as outras sessões e já deixa logada.
+Os e-mails passam por `src/lib/mailer.ts`: em desenvolvimento **não são enviados, aparecem no
+terminal da API** (é de lá que se copia o link). Em produção, enquanto não houver um serviço de
+e-mail configurado, `GET /api/auth/options` devolve `passwordReset: false` e o site esconde
+o link (a tela /esqueci-senha manda para o WhatsApp).
 
 ### Minha conta (todas exigem login)
 
@@ -404,6 +413,8 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 | `/pedido-confirmado/:number` | Logado       | Confirmação com o número e o resumo do pedido                                     |
 | `/entrar`                    | Só deslogado | Login                                                                             |
 | `/cadastro`                  | Só deslogado | Cadastro de cliente                                                               |
+| `/esqueci-senha`             | Só deslogado | Pede o link de nova senha por e-mail                                              |
+| `/redefinir-senha#código`    | Público      | Cria a senha nova pelo link do e-mail                                             |
 | `/minha-conta`               | Logado       | Meus dados (perfil)                                                               |
 | `/minha-conta/pedidos`       | Logado       | Meus pedidos (lista paginada e detalhe de cada um)                                |
 | `/minha-conta/enderecos`     | Logado       | Endereços, com preenchimento pelo CEP (ViaCEP)                                    |

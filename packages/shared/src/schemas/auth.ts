@@ -48,3 +48,24 @@ export type RegisterInput = z.input<typeof registerSchema>;
 /** O que a API recebe depois de validar (ex.: telefone só com dígitos). */
 export type RegisterData = z.output<typeof registerSchema>;
 export type LoginInput = z.input<typeof loginSchema>;
+
+// "Esqueci minha senha"
+export const forgotPasswordSchema = z.object({ email: emailSchema });
+
+export const resetPasswordSchema = z.object({
+  // Código aleatório que veio no link do e-mail (43 caracteres hoje)
+  token: z
+    .string({ error: 'Link inválido' })
+    .trim()
+    .regex(/^[\w-]{20,100}$/, 'Link inválido'),
+  password: passwordSchema,
+});
+
+export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
+export type ResetPasswordInput = z.output<typeof resetPasswordSchema>;
+
+/** GET /api/auth/options: o que está ligado no login. */
+export type AuthOptions = {
+  /** false quando a loja ainda não tem como enviar e-mails */
+  passwordReset: boolean;
+};

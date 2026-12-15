@@ -52,3 +52,9 @@ export const paymentRateLimit = rateLimit({
 export const shippingRateLimit = rateLimit({ ...common, limit: 60 });
 
 export const webhookRateLimit = rateLimit({ ...common, limit: 600 });
+
+/** "Esqueci minha senha": cada pedido pode mandar um e-mail, então o limite é baixo. */
+export const forgotPasswordRateLimit = rateLimit({ ...common, limit: 5 });
+
+/** Troca de senha pelo link: limite contra quem tenta "chutar" códigos. */
+export const resetPasswordRateLimit = rateLimit({ ...common, limit: 10 });

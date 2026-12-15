@@ -2,6 +2,8 @@
 // Quem só olha a vitrine não baixa os formulários (react-hook-form etc.).
 export { LoginPage } from '../auth/LoginPage';
 export { RegisterPage } from '../auth/RegisterPage';
+export { ForgotPasswordPage } from '../auth/ForgotPasswordPage';
+export { ResetPasswordPage } from '../auth/ResetPasswordPage';
 export { AccountLayout } from './AccountLayout';
 export { AddressesPage } from './AddressesPage';
 export { ProfilePage } from './ProfilePage';

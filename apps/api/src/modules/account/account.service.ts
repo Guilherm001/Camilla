@@ -97,6 +97,7 @@ export async function deleteAccount(userId: string, { currentPassword }: DeleteA
 
   await prisma.$transaction([
     prisma.address.deleteMany({ where: { userId } }),
+    prisma.passwordResetToken.deleteMany({ where: { userId } }),
     prisma.user.update({
       where: { id: userId },
       data: {

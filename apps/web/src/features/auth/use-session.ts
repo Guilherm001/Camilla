@@ -49,3 +49,27 @@ export function useLogout() {
     },
   });
 }
+
+/** O que está ligado no login. Muda só quando a API reinicia, então não precisa reconsultar. */
+export function useAuthOptions() {
+  return useQuery({
+    queryKey: ['auth-options'],
+    queryFn: authApi.getAuthOptions,
+    staleTime: Infinity,
+  });
+}
+
+export function useForgotPassword() {
+  return useMutation({ mutationFn: authApi.forgotPassword });
+}
+
+export function useResetPassword() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: authApi.resetPassword,
+    onSuccess: (user) => {
+      queryClient.clear(); // dados de quem estava logado antes (se houver) saem do cache
+      queryClient.setQueryData(sessionQueryKey, user);
+    },
+  });
+}

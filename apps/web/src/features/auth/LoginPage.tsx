@@ -8,10 +8,11 @@ import { PageTitle } from '../../components/ui/PageTitle';
 import { TextField } from '../../components/ui/TextField';
 import { showServerErrors } from '../../lib/form-errors';
 import { AuthCard } from './AuthCard';
-import { useLogin } from './use-session';
+import { useAuthOptions, useLogin } from './use-session';
 
 export function LoginPage() {
   const login = useLogin();
+  const authOptions = useAuthOptions();
   const [searchParams] = useSearchParams();
   const {
     register,
@@ -69,6 +70,15 @@ export function LoginPage() {
           error={errors.password?.message}
           {...register('password')}
         />
+        {/* Some enquanto a loja não tiver como enviar o e-mail com o link */}
+        {authOptions.data?.passwordReset && (
+          <Link
+            to="/esqueci-senha"
+            className="-mt-2 self-end text-sm font-semibold text-brand-700 hover:underline"
+          >
+            Esqueci minha senha
+          </Link>
+        )}
 
         <Button type="submit" isLoading={isSubmitting} className="mt-2 w-full">
           Entrar

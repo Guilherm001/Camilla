@@ -33,6 +33,8 @@ export const router = createBrowserRouter([
       { path: 'produto/:slug', element: <ProductPage /> },
       { path: 'sacola', element: <CartPage /> },
       { path: 'privacidade', element: <PrivacyPage /> },
+      // Fora do GuestOnly: o link do e-mail precisa abrir mesmo com alguém logado
+      { path: 'redefinir-senha', lazy: accountPage('ResetPasswordPage') },
 
       // Só para quem NÃO está logado
       {
@@ -40,6 +42,7 @@ export const router = createBrowserRouter([
         children: [
           { path: 'entrar', lazy: accountPage('LoginPage') },
           { path: 'cadastro', lazy: accountPage('RegisterPage') },
+          { path: 'esqueci-senha', lazy: accountPage('ForgotPasswordPage') },
         ],
       },
 
