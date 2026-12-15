@@ -25,6 +25,12 @@ export type PageMeta = {
   priceCents?: number;
   /** Páginas pessoais (conta, sacola, painel): buscadores não devem guardar */
   noindex?: boolean;
+  /** Dados estruturados (schema.org) para o Google: produto, loja... */
+  jsonLd?: object[];
+  /** 404 quando a página não existe (ex.: produto que saiu da loja) */
+  status?: number;
+  /** Código de verificação do Google Search Console (GOOGLE_SITE_VERIFICATION) */
+  googleSiteVerification?: string;
 };
 
 /** Páginas que não fazem sentido no Google (são de cada pessoa ou do painel). */
@@ -111,24 +117,52 @@ export async function resolvePageMeta(
         images: {
           select: { url: true, alt: true },
           orderBy: [{ position: 'asc' }, { createdAt: 'asc' }],
-          take: 1,
+          take: 5,
         },
+        variants: { where: { isActive: true }, select: { stock: true } },
       },
     });
-    if (!product) return defaultMeta(origin, pathname);
+    // Produto que não existe (ou saiu da loja): o Google tira dos resultados
+    if (!product) return { ...defaultMeta(origin, pathname), noindex: true, status: 404 };
 
     const price = formatPrice(product.salePriceCents);
     const about = summarize(product.description) || product.category.name;
     const photo = product.images[0];
     const photoImage = photo ? shareImageUrl(photo.url, origin) : null;
     const fallback = defaultMeta(origin, pathname);
+    const url = new URL(`/produto/${product.slug}`, origin).toString();
+    const inStock = product.variants.some((variant) => variant.stock > 0);
     return {
       title: `${product.name} | ${SITE_NAME}`,
       description: `${price} · ${about}`,
-      url: new URL(`/produto/${product.slug}`, origin).toString(),
+      url,
       image: photoImage ? { ...photoImage, alt: photo!.alt || product.name } : fallback.image,
       type: 'product',
       priceCents: product.salePriceCents,
+      jsonLd: [
+        {
+          '@context': 'https://schema.org',
+          '@type': 'Product',
+          name: product.name,
+          description: summarize(product.description, 5000) || product.category.name,
+          category: product.category.name,
+          brand: { '@type': 'Brand', name: SITE_NAME },
+          // Fotos originais (o Google prefere as grandes, sem a borda da prévia)
+          image: product.images
+            .filter((image) => !/\.svg(?:[?#]|$)/i.test(image.url))
+            .map((image) => new URL(image.url, origin).toString()),
+          url,
+          offers: {
+            '@type': 'Offer',
+            url,
+            price: (product.salePriceCents / 100).toFixed(2),
+            priceCurrency: 'BRL',
+            availability: inStock ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            itemCondition: 'https://schema.org/NewCondition',
+            seller: { '@type': 'Organization', name: SITE_NAME },
+          },
+        },
+      ],
     };
   }
 
@@ -142,8 +176,34 @@ export async function resolvePageMeta(
     return meta;
   }
 
-  return defaultMeta(origin, pathname);
+  const meta = defaultMeta(origin, pathname);
+  if (pathname === '/') {
+    // Página inicial: quem é a loja (nome e endereço que o Google mostra)
+    meta.jsonLd = [
+      {
+        '@context': 'https://schema.org',
+        '@type': 'WebSite',
+        name: SITE_NAME,
+        url: new URL('/', origin).toString(),
+      },
+      {
+        '@context': 'https://schema.org',
+        '@type': 'OnlineStore',
+        name: SITE_NAME,
+        url: new URL('/', origin).toString(),
+        logo: new URL(DEFAULT_IMAGE.path, origin).toString(),
+        description: DEFAULT_DESCRIPTION,
+      },
+    ];
+  }
+  return meta;
 }
+
+/**
+ * JSON dentro de <script>: "<" vira \u003c para nenhum texto do painel conseguir
+ * fechar a tag (ex.: um nome de produto com "</script>").
+ */
+export const safeJson = (value: unknown) => JSON.stringify(value).replace(/</g, '\\u003c');
 
 /** As tags do <head> (tudo escapado: nome e descrição vêm do painel). */
 export function renderMeta(meta: PageMeta) {
@@ -174,6 +234,10 @@ export function renderMeta(meta: PageMeta) {
           ...tag('property', 'product:price:currency', 'BRL'),
         ]),
     ...tag('name', 'twitter:card', 'summary_large_image'),
+    ...tag('name', 'google-site-verification', meta.googleSiteVerification),
+    ...(meta.jsonLd ?? []).map(
+      (data) => `<script type="application/ld+json">${safeJson(data)}</script>`,
+    ),
   ].join('\n    ');
 }
 

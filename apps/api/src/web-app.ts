@@ -2,12 +2,17 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import express, { type Express } from 'express';
 import { injectMeta, resolvePageMeta, type PageMeta } from './page-meta.js';
+import { listSitemapEntries, renderRobots, renderSitemap, type SitemapEntry } from './seo.js';
 
 type ServeWebAppOptions = {
   /** Endereço público do site (ex.: https://mylla-acessorios.onrender.com) */
   origin: string;
   /** Quem decide a prévia de cada página (os testes trocam por uma de mentira) */
   resolveMeta?: (pathname: string, query: URLSearchParams, origin: string) => Promise<PageMeta>;
+  /** Páginas do sitemap.xml (os testes trocam por uma lista de mentira) */
+  listSitemap?: () => Promise<SitemapEntry[]>;
+  /** Código do Google Search Console, para provar que o site é da loja */
+  googleSiteVerification?: string;
 };
 
 /**
@@ -30,6 +35,18 @@ export function serveWebApp(app: Express, distDir: string, options: ServeWebAppO
   // Lido uma vez só: o build não muda enquanto a API está rodando
   const indexHtml = readFileSync(indexPath, 'utf8');
   const resolveMeta = options.resolveMeta ?? resolvePageMeta;
+  const listSitemap = options.listSitemap ?? listSitemapEntries;
+
+  // Para o Google (ver seo.ts)
+  app.get('/robots.txt', (_req, res) => {
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.type('text/plain').send(renderRobots(options.origin));
+  });
+  app.get('/sitemap.xml', async (_req, res) => {
+    const entries = await listSitemap();
+    res.setHeader('Cache-Control', 'public, max-age=3600');
+    res.type('application/xml').send(renderSitemap(options.origin, entries));
+  });
 
   app.use(
     '/assets',
@@ -46,17 +63,18 @@ export function serveWebApp(app: Express, distDir: string, options: ServeWebAppO
   app.get(/^\/(?!api(?:\/|$)|uploads(?:\/|$)).*/, async (req, res) => {
     const url = new URL(req.originalUrl, options.origin);
     let html = indexHtml;
+    let status = 200;
     try {
-      html = injectMeta(
-        indexHtml,
-        await resolveMeta(url.pathname, url.searchParams, options.origin),
-      );
+      const meta = await resolveMeta(url.pathname, url.searchParams, options.origin);
+      meta.googleSiteVerification = options.googleSiteVerification;
+      html = injectMeta(indexHtml, meta);
+      status = meta.status ?? 200;
     } catch (error) {
       // Banco fora do ar, por exemplo: o site abre do mesmo jeito, com a prévia padrão
       console.error('Não foi possível montar a prévia da página:', error);
     }
     // O index.html nunca fica em cache: assim o navegador sempre pega o build novo
     res.setHeader('Cache-Control', 'no-cache');
-    res.type('html').send(html);
+    res.status(status).type('html').send(html);
   });
 }

@@ -36,6 +36,8 @@ services:
         sync: false
       - key: CLOUDINARY_URL # cloudinary://CHAVE:SEGREDO@NOME
         sync: false
+      - key: GOOGLE_SITE_VERIFICATION # Google Search Console: só o código da tag de verificação
+        sync: false
       - key: SEED_ADMIN_EMAIL
         sync: false
       - key: SEED_ADMIN_PASSWORD

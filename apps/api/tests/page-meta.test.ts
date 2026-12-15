@@ -11,12 +11,17 @@ import {
 import { prisma, resetDatabase } from './helpers.js';
 
 const ORIGIN = 'https://mylla.exemplo.com';
+
+/** Só o que os testes leem dos dados para o Google */
+type ProductLd = { offers: { availability: string } };
 const CLOUDINARY = 'https://res.cloudinary.com/demo/image/upload/v1/mylla/products/colar.webp';
 
 const meta = (path: string, query = '') =>
   resolvePageMeta(path, new URLSearchParams(query), ORIGIN);
 
-async function createProduct(data: { isActive?: boolean; withImage?: boolean } = {}) {
+async function createProduct(
+  data: { isActive?: boolean; withImage?: boolean; stock?: number } = {},
+) {
   const category = await prisma.category.create({ data: { name: 'Colares ✨', slug: 'colares' } });
   return prisma.product.create({
     data: {
@@ -28,6 +33,12 @@ async function createProduct(data: { isActive?: boolean; withImage?: boolean } =
       salePriceCents: 3800,
       isActive: data.isActive ?? true,
       categoryId: category.id,
+      variants: {
+        create: [
+          { sku: 'COL-DUP-DOU', color: 'Dourado', stock: data.stock ?? 3 },
+          { sku: 'COL-DUP-OFF', color: 'Prata', stock: 9, isActive: false },
+        ],
+      },
       images:
         data.withImage === false
           ? undefined
@@ -72,13 +83,48 @@ describe('resolvePageMeta', () => {
     expect(m.title).toMatch(/^Colar duplo/);
   });
 
-  it('produto desativado ou inexistente: prévia padrão', async () => {
+  it('produto desativado ou inexistente: prévia padrão, 404 e fora do Google', async () => {
     await createProduct({ isActive: false });
     for (const path of ['/produto/colar-duplo', '/produto/nao-existe']) {
       const m = await meta(path);
       expect(m.title).toBe('Mylla Acessórios');
       expect(m.description).toBe(DEFAULT_DESCRIPTION);
+      expect(m.status).toBe(404);
+      expect(m.noindex).toBe(true);
     }
+  });
+
+  it('produto: dados para o Google com preço, estoque e fotos originais', async () => {
+    await createProduct();
+    const [data] = (await meta('/produto/colar-duplo')).jsonLd as ProductLd[];
+    expect(data).toMatchObject({
+      '@type': 'Product',
+      name: 'Colar duplo 💛',
+      description: 'Folheado a ouro 18K, com dupla camada de verniz.',
+      brand: { name: 'Mylla Acessórios' },
+      image: [CLOUDINARY, `${CLOUDINARY}?segunda`],
+      offers: {
+        price: '38.00',
+        priceCurrency: 'BRL',
+        availability: 'https://schema.org/InStock',
+        url: `${ORIGIN}/produto/colar-duplo`,
+      },
+    });
+  });
+
+  it('sem estoque nas variações ativas: "esgotado" para o Google', async () => {
+    await createProduct({ stock: 0 });
+    const [data] = (await meta('/produto/colar-duplo')).jsonLd as ProductLd[];
+    expect(data!.offers.availability).toBe('https://schema.org/OutOfStock');
+  });
+
+  it('página inicial diz ao Google quem é a loja', async () => {
+    const m = await meta('/');
+    expect(m.jsonLd?.map((d) => (d as { '@type': string })['@type'])).toEqual([
+      'WebSite',
+      'OnlineStore',
+    ]);
+    expect((await meta('/produtos')).jsonLd).toBeUndefined();
   });
 
   it('vitrine com categoria mostra o nome da categoria', async () => {
@@ -124,6 +170,23 @@ describe('montagem das tags', () => {
     expect(result).toContain('<meta property="product:price:amount" content="10.00" />');
     expect(result).toContain(`<link rel="canonical" href="${ORIGIN}/produto/x" />`);
     expect(result).not.toContain('og:image:width'); // tamanho desconhecido: não inventa
+  });
+
+  it('dados para o Google: um nome com </script> não fecha a tag', () => {
+    const tags = renderMeta({
+      title: 'x',
+      description: 'y',
+      url: `${ORIGIN}/produto/x`,
+      image: { url: `${ORIGIN}/compartilhar.jpg`, alt: 'x' },
+      type: 'product',
+      jsonLd: [{ name: 'Brinco </script><script>alert(1)</script>' }],
+      googleSiteVerification: 'codigo-do-google-123',
+    });
+    expect(tags).toContain('<script type="application/ld+json">{"name":"Brinco \\u003c/script>');
+    expect(tags.match(/<script/g)).toHaveLength(1);
+    expect(tags).toContain(
+      '<meta name="google-site-verification" content="codigo-do-google-123" />',
+    );
   });
 
   it('página pessoal: noindex e sem endereço oficial', () => {

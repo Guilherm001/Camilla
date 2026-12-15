@@ -10,6 +10,9 @@ Projeto de portfólio construído em etapas.
 - Cadastro e login (sessão em cookie seguro) e "Esqueci minha senha" com link por e-mail
 - Links bonitos no WhatsApp/Instagram: em produção a API escreve no `index.html` o título, o
   preço, a descrição e a foto de cada produto (Open Graph, ver `apps/api/src/page-meta.ts`)
+- Google: `/sitemap.xml` (produtos e categorias), `/robots.txt`, dados estruturados de produto
+  (preço e estoque, schema.org), `noindex` nas páginas pessoais, 404 para produto que saiu e a
+  tag do Search Console pela variável `GOOGLE_SITE_VERIFICATION` (ver `apps/api/src/seo.ts`)
 - Minha conta: dados pessoais, vários endereços com preenchimento pelo CEP (ViaCEP), troca de
   e-mail e senha, exclusão da conta (LGPD)
 - Vitrine: busca, filtro por categoria, ordenação, página do produto com fotos e escolha de

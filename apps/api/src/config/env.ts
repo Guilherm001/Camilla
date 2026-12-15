@@ -40,6 +40,13 @@ export const envSchema = z
         return config;
       }),
     ),
+    // Código do Google Search Console (só o valor de content="..." da tag de verificação)
+    GOOGLE_SITE_VERIFICATION: optional(
+      z
+        .string()
+        .trim()
+        .regex(/^[\w-]{10,100}$/, 'Cole só o código (o que fica dentro de content="...")'),
+    ),
     // Quantos proxies (Render, Railway, Nginx...) existem na frente da API.
     // Sem isso, atrás de um proxy todo mundo pareceria ter o mesmo IP, e o limite
     // de tentativas de login valeria para todos os visitantes juntos.
