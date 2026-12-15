@@ -168,6 +168,20 @@ export async function resolvePageMeta(
   }
 
   if (pathname === '/produtos' || pathname === '/produtos/') {
+    // Coleção (campanha) tem prioridade: é o link que o banner e as redes divulgam
+    const collectionSlug = query.get('colecao');
+    const collection = collectionSlug
+      ? await prisma.collection.findFirst({
+          where: { slug: collectionSlug, isActive: true },
+          select: { name: true },
+        })
+      : null;
+    if (collection) {
+      const meta = defaultMeta(origin, '/produtos', `${collection.name} | ${SITE_NAME}`);
+      meta.url = `${meta.url}?colecao=${encodeURIComponent(collectionSlug!)}`;
+      return meta;
+    }
+
     const categorySlug = query.get('categoria');
     const category = categorySlug
       ? await prisma.category.findUnique({ where: { slug: categorySlug }, select: { name: true } })

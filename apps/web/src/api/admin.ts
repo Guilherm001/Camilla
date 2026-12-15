@@ -1,5 +1,6 @@
 import type {
   AdminCategory,
+  AdminCollection,
   AdminCustomer,
   AdminOrderListQuery,
   AdminOrderSummary,
@@ -7,6 +8,7 @@ import type {
   AdminProductListQuery,
   AdminProductRow,
   CategoryInput,
+  CollectionInput,
   CustomerListQuery,
   OrderDetail,
   Paginated,
@@ -39,6 +41,29 @@ export async function saveCategory({ id, ...input }: CategoryInput & { id?: stri
 
 export function deleteCategory(id: string) {
   return api<void>(`/admin/categories/${id}`, { method: 'DELETE' });
+}
+
+// ----- Coleções -----
+
+export async function listCollections() {
+  return (await api<{ collections: AdminCollection[] }>('/admin/collections')).collections;
+}
+
+export async function saveCollection({ id, ...input }: CollectionInput & { id?: string }) {
+  const { collection } = id
+    ? await api<{ collection: AdminCollection }>(`/admin/collections/${id}`, {
+        method: 'PUT',
+        body: input,
+      })
+    : await api<{ collection: AdminCollection }>('/admin/collections', {
+        method: 'POST',
+        body: input,
+      });
+  return collection;
+}
+
+export function deleteCollection(id: string) {
+  return api<void>(`/admin/collections/${id}`, { method: 'DELETE' });
 }
 
 // ----- Produtos -----

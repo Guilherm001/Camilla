@@ -4,6 +4,7 @@
 export { AdminHomePage } from './AdminHomePage';
 export { AdminLayout } from './AdminLayout';
 export { CategoriesPage } from './categories/CategoriesPage';
+export { CollectionsPage } from './collections/CollectionsPage';
 export { CustomersPage } from './customers/CustomersPage';
 export { OrderPage } from './orders/OrderPage';
 export { OrdersPage } from './orders/OrdersPage';

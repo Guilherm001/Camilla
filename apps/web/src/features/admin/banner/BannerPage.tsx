@@ -24,6 +24,7 @@ import { HomeBannerView } from '../../home/HomeBannerView';
 import {
   useAdminBanner,
   useAdminCategories,
+  useAdminCollections,
   useRemoveBannerImage,
   useSaveBanner,
   useUploadBannerImage,
@@ -34,15 +35,33 @@ const CUSTOM_LINK = 'outro';
 /** /admin/pagina-inicial — banner de destaque do topo da loja. */
 export function BannerPage() {
   const banner = useAdminBanner();
+  const categories = useAdminCategories();
+  const collections = useAdminCollections();
 
-  if (banner.isPending) return <PageSpinner />;
+  // Espera as listas para saber se o link salvo é um dos atalhos ou "outra página"
+  if (banner.isPending || categories.isPending || collections.isPending) return <PageSpinner />;
   if (banner.isError) return <Alert>Não foi possível carregar o banner. Tente novamente.</Alert>;
-  return <BannerEditor banner={banner.data} />;
+
+  // Atalhos para o link: coleções (campanhas), todos os produtos, menores preços ou uma categoria
+  const linkOptions = [
+    ...(collections.data ?? []).map((collection) => ({
+      value: `/produtos?colecao=${collection.slug}`,
+      label: `Coleção: ${collection.name}${collection.isActive ? '' : ' (desligada)'}`,
+    })),
+    { value: '/produtos', label: 'Todos os produtos' },
+    { value: '/produtos?ordem=price_asc', label: 'Produtos pelos menores preços' },
+    ...(categories.data ?? []).map((category) => ({
+      value: `/produtos?categoria=${category.slug}`,
+      label: `Categoria: ${category.name}`,
+    })),
+  ];
+  return <BannerEditor banner={banner.data} linkOptions={linkOptions} />;
 }
 
-function BannerEditor({ banner }: { banner: HomeBanner }) {
+type LinkOption = { value: string; label: string };
+
+function BannerEditor({ banner, linkOptions }: { banner: HomeBanner; linkOptions: LinkOption[] }) {
   const save = useSaveBanner();
-  const categories = useAdminCategories();
   const {
     register,
     handleSubmit,
@@ -62,15 +81,6 @@ function BannerEditor({ banner }: { banner: HomeBanner }) {
   });
   const values = useWatch({ control });
 
-  // Atalhos para o link: todos os produtos, menores preços ou uma categoria
-  const linkOptions = [
-    { value: '/produtos', label: 'Todos os produtos' },
-    { value: '/produtos?ordem=price_asc', label: 'Produtos pelos menores preços' },
-    ...(categories.data ?? []).map((category) => ({
-      value: `/produtos?categoria=${category.slug}`,
-      label: `Categoria: ${category.name}`,
-    })),
-  ];
   const [customLink, setCustomLink] = useState(
     () => !linkOptions.some((option) => option.value === banner.link),
   );

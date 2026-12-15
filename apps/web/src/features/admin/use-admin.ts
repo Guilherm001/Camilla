@@ -11,6 +11,7 @@ import * as adminApi from '../../api/admin';
 // mandar recarregar "tudo de produtos" de uma vez: invalidateQueries(['admin', 'products']).
 export const adminKeys = {
   categories: ['admin', 'categories'] as const,
+  collections: ['admin', 'collections'] as const,
   products: ['admin', 'products'] as const,
   productList: (query: AdminProductListQuery) => ['admin', 'products', 'list', query] as const,
   product: (id: string) => ['admin', 'products', 'detail', id] as const,
@@ -43,6 +44,28 @@ export function useDeleteCategory() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.categories }),
   });
 }
+
+// ----- Coleções -----
+
+export function useAdminCollections() {
+  return useQuery({ queryKey: adminKeys.collections, queryFn: adminApi.listCollections });
+}
+
+/** Criar, renomear, ligar/desligar ou excluir: muda o painel e a vitrine. */
+function useCollectionMutation<T>(mutationFn: (input: T) => Promise<unknown>) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn,
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['admin'] }),
+        queryClient.invalidateQueries({ queryKey: ['catalog'] }),
+      ]),
+  });
+}
+
+export const useSaveCollection = () => useCollectionMutation(adminApi.saveCollection);
+export const useDeleteCollection = () => useCollectionMutation(adminApi.deleteCollection);
 
 // ----- Produtos -----
 

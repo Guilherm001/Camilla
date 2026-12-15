@@ -75,6 +75,18 @@ model Category {
   updatedAt DateTime  @updatedAt
 }
 
+// Coleção: agrupa produtos de categorias diferentes para uma campanha.
+// Desligar a coleção só a esconde da loja; os produtos continuam iguais.
+model Collection {
+  id        String    @id @default(uuid())
+  name      String    @unique
+  slug      String    @unique
+  isActive  Boolean   @default(true)
+  products  Product[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
+}
+
 model Product {
   id              String           @id @default(uuid())
   name            String
@@ -93,6 +105,8 @@ model Product {
   // Aparece na fileira "Destaques" da página inicial (marcado pela loja no painel)
   isFeatured      Boolean          @default(false)
   categoryId      String
+  // Coleções (etiquetas de campanha: "Natal", "Dia das Mães"); um produto pode estar em várias
+  collections     Collection[]
   // Restrict: não deixa apagar uma categoria que ainda tem produtos
   category        Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
   variants        ProductVariant[]

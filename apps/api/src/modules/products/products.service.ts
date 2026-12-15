@@ -13,13 +13,15 @@ import {
 
 type ListQuery = z.output<typeof productListQuerySchema>;
 
-/** Filtros comuns da vitrine e do admin (busca por texto e por categoria). */
+/** Filtros comuns da vitrine e do admin (busca por texto, categoria e coleção). */
 export function buildProductFilter(
-  { search, category }: { search?: string; category?: string },
+  { search, category, collection }: { search?: string; category?: string; collection?: string },
   extraSearch: Prisma.ProductWhereInput[] = [],
 ): Prisma.ProductWhereInput[] {
   const filters: Prisma.ProductWhereInput[] = [];
   if (category) filters.push({ category: { slug: category } });
+  // Na vitrine, coleção desligada não mostra nada (como se não existisse)
+  if (collection) filters.push({ collections: { some: { slug: collection, isActive: true } } });
   if (search) {
     // "insensitive": ignora maiúsculas/minúsculas ("ANEL" encontra "Anel")
     filters.push({

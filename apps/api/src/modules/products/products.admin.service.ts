@@ -21,6 +21,7 @@ import {
   toAdminProductRow,
 } from './products.dto.js';
 import { buildProductFilter, paginate } from './products.service.js';
+import { assertCollectionsExist } from '../collections/collections.service.js';
 
 type AdminListQuery = z.output<typeof adminProductListQuerySchema>;
 type VariantData = ProductData['variants'][number];
@@ -86,6 +87,9 @@ function productFields(data: ProductData) {
     weightGrams: data.weightGrams,
   };
 }
+
+/** Liga o produto exatamente às coleções escolhidas (tira das que foram desmarcadas). */
+const collectionLinks = (ids: string[]) => ({ set: ids.map((id) => ({ id })) });
 
 async function assertCategoryExists(categoryId: string) {
   const category = await prisma.category.findUnique({ where: { id: categoryId } });
@@ -157,6 +161,7 @@ function handleUniqueSku(error: unknown): never {
 
 export async function createProduct(data: ProductData) {
   await assertCategoryExists(data.categoryId);
+  await assertCollectionsExist(data.collectionIds);
 
   const slug = await uniqueSlug(slugify(data.name), async (candidate) =>
     Boolean(await prisma.product.findUnique({ where: { slug: candidate }, select: { id: true } })),
@@ -168,6 +173,7 @@ export async function createProduct(data: ProductData) {
       data: {
         ...productFields(data),
         slug,
+        collections: { connect: data.collectionIds.map((id) => ({ id })) },
         variants: { create: variants.map(({ id: _id, ...variant }) => variant) },
       },
       select: adminProductSelect,
@@ -193,6 +199,7 @@ export async function updateProduct(id: string, data: ProductData) {
   });
   if (!existing) throw notFound(PRODUCT_NOT_FOUND);
   await assertCategoryExists(data.categoryId);
+  await assertCollectionsExist(data.collectionIds);
 
   const currentSkus = new Map(existing.variants.map((v) => [v.id, v.sku]));
   for (const variant of data.variants) {
@@ -220,7 +227,10 @@ export async function updateProduct(id: string, data: ProductData) {
           await tx.productVariant.create({ data: { ...fields, productId: id } });
         }
       }
-      await tx.product.update({ where: { id }, data: productFields(data) });
+      await tx.product.update({
+        where: { id },
+        data: { ...productFields(data), collections: collectionLinks(data.collectionIds) },
+      });
     });
   } catch (error) {
     handleUniqueSku(error);

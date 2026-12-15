@@ -60,6 +60,7 @@ export const productFormSchema = z
       ),
     isActive: z.boolean(),
     isFeatured: z.boolean(),
+    collectionIds: z.array(z.string()),
     variants: z
       .array(variantFormSchema)
       .min(1, 'Cadastre pelo menos uma variação')
@@ -130,6 +131,7 @@ export function toFormValues(product?: AdminProduct): ProductFormValues {
       weight: String(DEFAULT_PRODUCT_WEIGHT_GRAMS),
       isActive: true,
       isFeatured: false,
+      collectionIds: [],
       variants: [emptyVariant()],
     };
   }
@@ -142,6 +144,7 @@ export function toFormValues(product?: AdminProduct): ProductFormValues {
     weight: String(product.weightGrams),
     isActive: product.isActive,
     isFeatured: product.isFeatured,
+    collectionIds: product.collectionIds,
     variants: product.variants.map((v) => ({
       variantId: v.id,
       color: v.color ?? '',
@@ -165,6 +168,7 @@ export function toProductInput(values: ProductFormValues): ProductInput {
     weightGrams: Number(values.weight),
     isActive: values.isActive,
     isFeatured: values.isFeatured,
+    collectionIds: values.collectionIds,
     variants: values.variants.map((v) => ({
       id: v.variantId || undefined,
       color: v.color || null,
@@ -184,5 +188,6 @@ export const serverFieldMap: Record<string, keyof ProductFormValues> = {
   priceCents: 'price',
   promoPriceCents: 'promoPrice',
   categoryId: 'categoryId',
+  collectionIds: 'collectionIds',
   weightGrams: 'weight',
 };

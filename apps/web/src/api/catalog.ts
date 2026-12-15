@@ -1,5 +1,6 @@
 import type {
   CategorySummary,
+  CollectionSummary,
   HomeContent,
   Paginated,
   ProductCard,
@@ -12,6 +13,10 @@ import { api, toQueryString } from './client';
 
 export async function listCategories() {
   return (await api<{ categories: CategorySummary[] }>('/categories')).categories;
+}
+
+export async function listCollections() {
+  return (await api<{ collections: CollectionSummary[] }>('/collections')).collections;
 }
 
 export function listProducts(query: ProductListQuery) {

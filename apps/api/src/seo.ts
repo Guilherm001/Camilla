@@ -21,9 +21,9 @@ export function renderRobots(origin: string) {
   ].join('\n');
 }
 
-/** Páginas públicas que entram no sitemap: início, vitrine, categorias e produtos. */
+/** Páginas públicas que entram no sitemap: início, vitrine, categorias, coleções e produtos. */
 export async function listSitemapEntries(): Promise<SitemapEntry[]> {
-  const [products, categories] = await Promise.all([
+  const [products, categories, collections] = await Promise.all([
     prisma.product.findMany({
       where: { isActive: true },
       select: { slug: true, updatedAt: true },
@@ -32,6 +32,12 @@ export async function listSitemapEntries(): Promise<SitemapEntry[]> {
     // Só categorias com algum produto na vitrine (página vazia não ajuda ninguém)
     prisma.category.findMany({
       where: { products: { some: { isActive: true } } },
+      select: { slug: true, updatedAt: true },
+      orderBy: { name: 'asc' },
+    }),
+    // Coleções ligadas e com produto na vitrine
+    prisma.collection.findMany({
+      where: { isActive: true, products: { some: { isActive: true } } },
       select: { slug: true, updatedAt: true },
       orderBy: { name: 'asc' },
     }),
@@ -44,6 +50,10 @@ export async function listSitemapEntries(): Promise<SitemapEntry[]> {
     ...categories.map((category) => ({
       path: `/produtos?categoria=${encodeURIComponent(category.slug)}`,
       lastModified: category.updatedAt,
+    })),
+    ...collections.map((collection) => ({
+      path: `/produtos?colecao=${encodeURIComponent(collection.slug)}`,
+      lastModified: collection.updatedAt,
     })),
     ...products.map((product) => ({
       path: `/produto/${encodeURIComponent(product.slug)}`,

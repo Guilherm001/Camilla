@@ -26,6 +26,25 @@ export const categorySchema = z.object({
 export type CategoryInput = z.input<typeof categorySchema>;
 
 // ---------------------------------------------------------------------------
+// Admin: coleções (etiquetas de campanha, ex.: "Natal", "Dia das Mães")
+// ---------------------------------------------------------------------------
+
+/** Quantas coleções um produto pode ter ao mesmo tempo. */
+export const MAX_COLLECTIONS_PER_PRODUCT = 20;
+
+export const collectionSchema = z.object({
+  name: z
+    .string({ error: 'Informe o nome' })
+    .trim()
+    .min(2, 'O nome precisa ter pelo menos 2 letras')
+    .max(60, 'Máximo de 60 caracteres'),
+  // Desligada: some da loja, mas os produtos continuam marcados nela
+  isActive: z.boolean().default(true),
+});
+
+export type CollectionInput = z.input<typeof collectionSchema>;
+
+// ---------------------------------------------------------------------------
 // Admin: produtos
 // ---------------------------------------------------------------------------
 
@@ -102,6 +121,12 @@ export const productSchema = z
     isActive: z.boolean().default(true),
     // Fileira "Destaques" da página inicial
     isFeatured: z.boolean().default(false),
+    // Coleções em que o produto aparece (além da categoria)
+    collectionIds: z
+      .array(z.uuid('Coleção inválida'))
+      .max(MAX_COLLECTIONS_PER_PRODUCT, `Máximo de ${MAX_COLLECTIONS_PER_PRODUCT} coleções`)
+      .default([])
+      .transform((ids) => [...new Set(ids)]),
     variants: z
       .array(variantSchema)
       .min(1, 'Cadastre pelo menos uma variação')
@@ -141,6 +166,7 @@ export type ProductSort = (typeof PRODUCT_SORTS)[number];
 export const productListQuerySchema = z.object({
   search: z.string().trim().max(100).optional().catch(undefined),
   category: z.string().trim().max(80).optional().catch(undefined), // slug da categoria
+  collection: z.string().trim().max(80).optional().catch(undefined), // slug da coleção
   sort: z.enum(PRODUCT_SORTS).catch('newest'),
   page: z.coerce.number().int().min(1).max(1000).catch(1),
   pageSize: z.coerce.number().int().min(1).max(48).catch(12),

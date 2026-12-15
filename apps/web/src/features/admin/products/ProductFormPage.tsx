@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 import type { AdminProduct } from '@loja/shared';
@@ -21,6 +21,7 @@ import {
   useDeleteProduct,
   useSaveProduct,
 } from '../use-admin';
+import { CollectionsPicker } from './CollectionsPicker';
 import { ImagesManager } from './ImagesManager';
 import {
   productFormSchema,
@@ -199,6 +200,24 @@ function ProductForm({ product, categoryOptions }: ProductFormProps) {
               {...register('isFeatured')}
             />
           </div>
+        </Card>
+
+        <Card title="Coleções">
+          <p className="mb-4 text-sm text-stone-600">
+            Além da categoria, o produto pode entrar em campanhas, como “Natal”. Desligar a coleção
+            não muda nada no produto.
+          </p>
+          <Controller
+            control={control}
+            name="collectionIds"
+            render={({ field, fieldState }) => (
+              <CollectionsPicker
+                value={field.value}
+                onChange={field.onChange}
+                error={fieldState.error?.message}
+              />
+            )}
+          />
         </Card>
 
         <Card title="Preço e peso">

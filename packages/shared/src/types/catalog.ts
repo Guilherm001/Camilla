@@ -14,6 +14,9 @@ export type ProductImage = { id: string; url: string; alt: string | null };
 /** Categoria na vitrine (só conta produtos ativos). */
 export type CategorySummary = { id: string; name: string; slug: string; productCount: number };
 
+/** Coleção na vitrine (só as ligadas e com produtos ativos). */
+export type CollectionSummary = { id: string; name: string; slug: string; productCount: number };
+
 /** Produto num card da vitrine. */
 export type ProductCard = {
   id: string;
@@ -46,6 +49,14 @@ export type ProductDetail = Omit<ProductCard, 'image'> & {
 // ----- Admin -----
 
 export type AdminCategory = { id: string; name: string; slug: string; productCount: number };
+
+export type AdminCollection = {
+  id: string;
+  name: string;
+  slug: string;
+  isActive: boolean;
+  productCount: number;
+};
 
 export type AdminVariant = {
   id: string;
@@ -83,6 +94,7 @@ export type AdminProduct = {
   isActive: boolean;
   isFeatured: boolean;
   categoryId: string;
+  collectionIds: string[];
   variants: AdminVariant[];
   images: ProductImage[];
   createdAt: string;

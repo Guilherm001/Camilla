@@ -7,6 +7,7 @@ const tabs: Tab[] = [
   { to: '/admin/pedidos', label: 'Pedidos' },
   { to: '/admin/produtos', label: 'Produtos' },
   { to: '/admin/categorias', label: 'Categorias' },
+  { to: '/admin/colecoes', label: 'Coleções' },
   { to: '/admin/clientes', label: 'Clientes' },
   { to: '/admin/pagina-inicial', label: 'Página inicial' },
   { to: '/admin/configuracoes', label: 'Configurações' },

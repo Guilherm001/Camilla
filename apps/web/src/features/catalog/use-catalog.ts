@@ -13,6 +13,14 @@ export function useCategories() {
   });
 }
 
+export function useCollections() {
+  return useQuery({
+    queryKey: ['catalog', 'collections'],
+    queryFn: catalogApi.listCollections,
+    staleTime,
+  });
+}
+
 export function useProducts(query: ProductListQuery) {
   return useQuery({
     queryKey: ['catalog', 'products', query],

@@ -114,6 +114,7 @@ export const adminProductSelect = {
   isActive: true,
   isFeatured: true,
   categoryId: true,
+  collections: { select: { id: true }, orderBy: { name: 'asc' } },
   createdAt: true,
   updatedAt: true,
   images: { select: imageSelect, orderBy: imageOrder },
@@ -133,6 +134,16 @@ export const adminProductSelect = {
 
 type AdminProductRowFull = Prisma.ProductGetPayload<{ select: typeof adminProductSelect }>;
 
-export function toAdminProduct({ createdAt, updatedAt, ...p }: AdminProductRowFull): AdminProduct {
-  return { ...p, createdAt: createdAt.toISOString(), updatedAt: updatedAt.toISOString() };
+export function toAdminProduct({
+  createdAt,
+  updatedAt,
+  collections,
+  ...p
+}: AdminProductRowFull): AdminProduct {
+  return {
+    ...p,
+    collectionIds: collections.map((c) => c.id),
+    createdAt: createdAt.toISOString(),
+    updatedAt: updatedAt.toISOString(),
+  };
 }

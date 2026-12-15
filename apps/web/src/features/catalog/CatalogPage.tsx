@@ -8,7 +8,7 @@ import { SearchField } from '../../components/ui/SearchField';
 import { SelectField } from '../../components/ui/SelectField';
 import { useDebouncedValue } from '../../lib/use-debounced-value';
 import { ProductGrid, ProductGridSkeleton } from './components/ProductGrid';
-import { useCategories, useProducts } from './use-catalog';
+import { useCategories, useCollections, useProducts } from './use-catalog';
 
 const SORT_LABELS: Record<ProductSort, string> = {
   newest: 'Novidades',
@@ -18,25 +18,30 @@ const SORT_LABELS: Record<ProductSort, string> = {
 };
 const SORT_OPTIONS = PRODUCT_SORTS.map((value) => ({ value, label: SORT_LABELS[value] }));
 
-/** Vitrine: /produtos?busca=anel&categoria=aneis&ordem=price_asc&pagina=2 */
+/** Vitrine: /produtos?busca=anel&categoria=aneis&colecao=natal&ordem=price_asc&pagina=2 */
 export function CatalogPage() {
   const [params, setParams] = useSearchParams();
   const search = params.get('busca') ?? '';
   const category = params.get('categoria') ?? '';
+  const collection = params.get('colecao') ?? '';
   const sortParam = params.get('ordem') as ProductSort | null;
   const sort = sortParam && PRODUCT_SORTS.includes(sortParam) ? sortParam : 'newest';
   const page = Number(params.get('pagina')) || 1;
 
-  /** Muda um filtro na URL. Qualquer filtro novo volta para a página 1. */
-  function setFilter(key: string, value: string, options: { replace?: boolean } = {}) {
+  /** Muda filtros na URL ('' apaga). Qualquer filtro novo volta para a página 1. */
+  function setFilters(changes: Record<string, string>, options: { replace?: boolean } = {}) {
     setParams((current) => {
       const next = new URLSearchParams(current);
-      if (value) next.set(key, value);
-      else next.delete(key);
-      if (key !== 'pagina') next.delete('pagina');
+      for (const [key, value] of Object.entries(changes)) {
+        if (value) next.set(key, value);
+        else next.delete(key);
+      }
+      if (!('pagina' in changes)) next.delete('pagina');
       return next;
     }, options);
   }
+  const setFilter = (key: string, value: string, options?: { replace?: boolean }) =>
+    setFilters({ [key]: value }, options);
 
   // O voltar/avançar do navegador pode mudar a busca na URL: o campo acompanha
   const [searchText, setSearchText] = useState(search);
@@ -53,24 +58,40 @@ export function CatalogPage() {
   }, [debouncedSearch]);
 
   const categories = useCategories();
+  const collections = useCollections();
   const products = useProducts({
     search: search || undefined,
     category: category || undefined,
+    collection: collection || undefined,
     sort,
     page,
   });
 
   const categoryName = categories.data?.find((c) => c.slug === category)?.name;
-  const title = search ? `Busca: “${search}”` : (categoryName ?? 'Todos os produtos');
+  const collectionName = collections.data?.find((c) => c.slug === collection)?.name;
+  // Link antigo de uma campanha que já acabou (coleção desligada ou excluída)
+  const collectionEnded = Boolean(collection) && collections.isSuccess && !collectionName;
+  // Na coleção, a categoria vira um filtro dentro dela: "Natal · Colares"
+  const pageName =
+    [collectionName, categoryName].filter(Boolean).join(' · ') ||
+    (collection ? 'Coleção' : 'Produtos');
+  const title = search
+    ? `Busca: “${search}”`
+    : pageName === 'Produtos'
+      ? 'Todos os produtos'
+      : pageName;
 
   return (
     <div className="mx-auto w-full max-w-6xl px-4 py-8 sm:py-10">
-      <PageTitle title={categoryName ?? 'Produtos'} />
+      <PageTitle title={pageName} />
       <meta
         name="description"
-        content={`${categoryName ?? 'Colares, brincos, pulseiras e anéis'} na Mylla Acessórios.`}
+        content={`${pageName === 'Produtos' ? 'Colares, brincos, pulseiras e anéis' : pageName} na Mylla Acessórios.`}
       />
 
+      {collectionName && (
+        <p className="text-sm font-semibold tracking-wide text-brand-600 uppercase">Coleção</p>
+      )}
       <h1 className="text-2xl font-bold text-stone-900 sm:text-3xl">{title}</h1>
       {products.data && (
         <p className="mt-1 text-sm text-stone-600" aria-live="polite">
@@ -83,9 +104,22 @@ export function CatalogPage() {
         aria-label="Categorias"
         className="-mx-4 mt-6 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none]"
       >
-        <CategoryChip active={!category} onClick={() => setFilter('categoria', '')}>
+        <CategoryChip
+          active={!category && !collection}
+          onClick={() => setFilters({ categoria: '', colecao: '' })}
+        >
           Todos
         </CategoryChip>
+        {/* Coleções ligadas (campanhas) vêm primeiro, com um brilho para se destacar */}
+        {collections.data?.map((c) => (
+          <CategoryChip
+            key={c.id}
+            active={collection === c.slug}
+            onClick={() => setFilters({ colecao: c.slug, categoria: '' })}
+          >
+            {`✨ ${c.name}`}
+          </CategoryChip>
+        ))}
         {categories.data?.map((c) => (
           <CategoryChip
             key={c.id}
@@ -123,7 +157,11 @@ export function CatalogPage() {
         ) : products.data.items.length === 0 ? (
           <div className="rounded-2xl border border-brand-100 bg-white px-4 py-12 text-center">
             <p className="font-script text-4xl text-brand-500">Ops!</p>
-            <p className="mt-2 text-stone-700">Não encontramos produtos com esses filtros.</p>
+            <p className="mt-2 text-stone-700">
+              {collectionEnded
+                ? 'Esta coleção não está mais disponível, mas temos muitas outras peças lindas.'
+                : 'Não encontramos produtos com esses filtros.'}
+            </p>
             <Link
               to="/produtos"
               className="mt-4 inline-block font-semibold text-brand-700 underline"
