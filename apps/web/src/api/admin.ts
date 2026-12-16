@@ -232,11 +232,16 @@ export async function removeBannerImage() {
 // ----- Avisos para a vendedora (WhatsApp) -----
 
 export async function getNotifications() {
-  return api<{ whatsapp: boolean; simulated: boolean }>('/admin/notifications');
+  return api<{ whatsapp: boolean; simulated: boolean; email: boolean }>('/admin/notifications');
 }
 
-export async function sendTestNotification() {
-  return api<{ sent: boolean }>('/admin/notifications/test', { method: 'POST' });
+export type NotificationChannel = 'whatsapp' | 'email';
+
+export async function sendTestNotification(channel: NotificationChannel) {
+  return api<{ sent: boolean }>('/admin/notifications/test', {
+    method: 'POST',
+    body: { channel },
+  });
 }
 
 // ----- Controle da loja: clientes da vendedora, vendas fora do site, compras, despesas -----

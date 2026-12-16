@@ -84,6 +84,18 @@ export const envSchema = z
         .trim()
         .regex(/^[\w-]{4,64}$/, 'Cole só a chave (APIKEY) que o CallMeBot mandou'),
     ),
+    // Reserva do aviso: o mesmo aviso por e-mail (Resend, grátis até 100 por dia).
+    // Sem domínio próprio, o Resend só entrega para o e-mail dono da conta: por isso
+    // SELLER_EMAIL precisa ser o e-mail com que a conta do Resend foi criada.
+    RESEND_API_KEY: optional(
+      z
+        .string()
+        .trim()
+        .regex(/^re_[\w-]{8,}$/, 'Cole a chave do Resend (começa com re_)'),
+    ),
+    SELLER_EMAIL: optional(z.email('SELLER_EMAIL precisa ser um e-mail')),
+    // Remetente. Sem domínio próprio, o Resend exige o endereço de teste dele.
+    MAIL_FROM: z.string().trim().min(3).default('Mylla Acessórios <onboarding@resend.dev>'),
     // CEP de onde as encomendas saem (origem do frete)
     STORE_CEP: optional(
       z
@@ -113,6 +125,16 @@ export const envSchema = z
         code: 'custom',
         path: [missing],
         message: `Informe ${missing} para ligar o aviso no WhatsApp (ou apague a outra)`,
+      });
+    }
+
+    // O aviso por e-mail também precisa dos dois juntos
+    if (Boolean(env.RESEND_API_KEY) !== Boolean(env.SELLER_EMAIL)) {
+      const missing = env.RESEND_API_KEY ? 'SELLER_EMAIL' : 'RESEND_API_KEY';
+      ctx.addIssue({
+        code: 'custom',
+        path: [missing],
+        message: `Informe ${missing} para ligar o aviso por e-mail (ou apague a outra)`,
       });
     }
 

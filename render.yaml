@@ -42,6 +42,10 @@ services:
         sync: false
       - key: CALLMEBOT_API_KEY # a chave que o CallMeBot mandou no WhatsApp dela
         sync: false
+      - key: RESEND_API_KEY # reserva do aviso por e-mail: chave do Resend (re_...)
+        sync: false
+      - key: SELLER_EMAIL # e-mail que recebe os avisos (o mesmo da conta do Resend)
+        sync: false
       - key: SEED_ADMIN_EMAIL
         sync: false
       - key: SEED_ADMIN_PASSWORD

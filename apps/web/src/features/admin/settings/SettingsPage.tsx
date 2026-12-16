@@ -17,7 +17,7 @@ import {
   type SettingsFormValues,
 } from './settings-form';
 import { Card } from './SettingsCard';
-import { WhatsAppAlertsCard } from './WhatsAppAlertsCard';
+import { SellerAlertsCard } from './SellerAlertsCard';
 
 /** /admin/configuracoes — frete grátis, frete fixo e entrega por motoboy/Uber. */
 export function SettingsPage() {
@@ -30,7 +30,7 @@ export function SettingsPage() {
   return (
     <div className="flex flex-col gap-4">
       <SettingsForm settings={settings.data} />
-      <WhatsAppAlertsCard />
+      <SellerAlertsCard />
     </div>
   );
 }

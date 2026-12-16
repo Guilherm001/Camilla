@@ -57,3 +57,9 @@ export function paymentReviewMessage(order: { number: number }, origin: string) 
 
 export const TEST_MESSAGE =
   '✅ Teste da Mylla Acessórios: os avisos de pedidos estão chegando no seu WhatsApp!';
+
+export const TEST_EMAIL_MESSAGE = [
+  '✅ *Teste de aviso por e-mail*',
+  'Os avisos de pedidos também estão chegando no seu e-mail.',
+  'Se o WhatsApp falhar, é por aqui que você fica sabendo dos pedidos novos 💖',
+].join('\n');

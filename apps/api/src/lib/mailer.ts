@@ -46,6 +46,38 @@ export class MemoryMailer implements Mailer {
   }
 }
 
+/**
+ * Produção: Resend (resend.com, grátis até 100 e-mails por dia). Sem domínio próprio, o
+ * Resend só entrega para o e-mail dono da conta — serve para os avisos da vendedora,
+ * mas ainda não para e-mails às clientes (por isso o carteiro geral continua null).
+ */
+export class ResendMailer implements Mailer {
+  constructor(
+    private readonly apiKey: string,
+    private readonly from: string,
+    private readonly fetchFn: typeof fetch = fetch,
+  ) {}
+
+  async send(message: MailMessage) {
+    const res = await this.fetchFn('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${this.apiKey}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: this.from,
+        to: [message.to],
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+      }),
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (!res.ok) {
+      const body = await res.text().catch(() => '');
+      throw new Error(`Resend respondeu ${res.status}: ${body.slice(0, 200)}`);
+    }
+  }
+}
+
 /** Escolhe o carteiro pelo ambiente (exportada para os testes). */
 export function createMailer(nodeEnv: string = env.NODE_ENV): Mailer | null {
   if (nodeEnv === 'test') return new MemoryMailer();

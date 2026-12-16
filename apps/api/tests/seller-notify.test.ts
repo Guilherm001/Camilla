@@ -6,25 +6,35 @@ import { env, envSchema } from '../src/config/env.js';
 import {
   CallMeBotNotifier,
   ConsoleNotifier,
+  createSellerEmail,
   createSellerNotifier,
+  EmailNotifier,
   MemoryNotifier,
   seller,
   type SellerNotifier,
 } from '../src/lib/seller-notifier.js';
-import { newOrderMessage, TEST_MESSAGE } from '../src/modules/notifications/seller-messages.js';
+import { MemoryMailer, ResendMailer } from '../src/lib/mailer.js';
+import {
+  newOrderMessage,
+  TEST_EMAIL_MESSAGE,
+  TEST_MESSAGE,
+} from '../src/modules/notifications/seller-messages.js';
 import { createUser, loggedAgent, prisma, resetDatabase } from './helpers.js';
 
 // Nos testes o aviso vai para uma lista em memória (nunca para o WhatsApp de verdade).
 let memory: MemoryNotifier;
-const original = seller.notifier;
+let emails: MemoryNotifier;
+const original = { ...seller };
 
 beforeEach(async () => {
   await resetDatabase();
   memory = new MemoryNotifier();
+  emails = new MemoryNotifier();
   seller.notifier = memory;
+  seller.email = emails;
 });
 afterEach(() => {
-  seller.notifier = original;
+  Object.assign(seller, original);
   vi.restoreAllMocks();
 });
 afterAll(() => prisma.$disconnect());
@@ -135,6 +145,18 @@ describe('aviso de pedido novo', () => {
     expect(text).toContain('Maria · 2 peças · *R$\u00a0114,80*');
     expect(text).toContain(`${env.WEB_ORIGIN}/admin/pedidos/${res.body.order.number}`);
     expect(text).not.toMatch(/Silva|52998224725|529\.982|Paulista|01310/);
+    // A reserva por e-mail recebe o mesmo aviso
+    expect(emails.sent).toEqual(memory.sent);
+  });
+
+  it('se o WhatsApp falhar, o e-mail chega mesmo assim', async () => {
+    seller.notifier = failing;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const { place } = await setupOrder();
+    await place();
+    await flush();
+    expect(emails.sent).toHaveLength(1);
+    expect(emails.sent[0]).toContain('Novo pedido');
   });
 
   it('se o WhatsApp falhar, o pedido é criado mesmo assim', async () => {
@@ -264,11 +286,33 @@ describe('/api/admin/notifications', () => {
     expect((await agent.get('/api/admin/notifications')).body).toEqual({
       whatsapp: true,
       simulated: false,
+      email: true,
     });
 
     const res = await agent.post('/api/admin/notifications/test');
     expect(res.status).toBe(200);
     expect(memory.sent).toEqual([TEST_MESSAGE]);
+    expect(emails.sent).toEqual([]);
+
+    const email = await agent.post('/api/admin/notifications/test').send({ channel: 'email' });
+    expect(email.status).toBe(200);
+    expect(emails.sent).toEqual([TEST_EMAIL_MESSAGE]);
+    expect(memory.sent).toHaveLength(1);
+  });
+
+  it('e-mail desligado: 409; Resend recusou: 502', async () => {
+    const { agent } = await loggedAgent('admin@exemplo.com', 'ADMIN');
+    seller.email = null;
+    expect((await agent.get('/api/admin/notifications')).body.email).toBe(false);
+    const off = await agent.post('/api/admin/notifications/test').send({ channel: 'email' });
+    expect(off.status).toBe(409);
+    expect(off.body.error.message).toMatch(/e-mail ainda não está configurado/);
+
+    seller.email = failing;
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const broken = await agent.post('/api/admin/notifications/test').send({ channel: 'email' });
+    expect(broken.status).toBe(502);
+    expect(broken.body.error.message).toMatch(/Resend/);
   });
 
   it('desligado: 409; WhatsApp recusou: 502', async () => {
@@ -278,6 +322,7 @@ describe('/api/admin/notifications', () => {
     expect((await agent.get('/api/admin/notifications')).body).toEqual({
       whatsapp: false,
       simulated: false,
+      email: true,
     });
     const off = await agent.post('/api/admin/notifications/test');
     expect(off.status).toBe(409);
@@ -350,5 +395,87 @@ describe('CallMeBot', () => {
     expect(
       envSchema.safeParse({ ...base, SELLER_WHATSAPP: '', CALLMEBOT_API_KEY: '' }).success,
     ).toBe(true);
+  });
+});
+
+// ---------------------------------------------------------------------------
+// E-mail de reserva (Resend)
+// ---------------------------------------------------------------------------
+
+describe('aviso por e-mail', () => {
+  it('assunto é a primeira linha; negrito e links viram HTML', async () => {
+    const mailer = new MemoryMailer();
+    await new EmailNotifier(mailer, 'mylla@exemplo.com').send(
+      '🛍️ *Novo pedido #1042!*\nMaria <b> & cia\n\nVer no painel: https://loja.exemplo/admin/pedidos/1042',
+    );
+    const [mail] = mailer.outbox;
+    expect(mail!.to).toBe('mylla@exemplo.com');
+    expect(mail!.subject).toBe('🛍️ Novo pedido #1042! · Mylla Acessórios');
+    expect(mail!.text).not.toContain('*');
+    expect(mail!.html).toContain('<strong>Novo pedido #1042!</strong>');
+    expect(mail!.html).toContain('Maria &lt;b&gt; &amp; cia');
+    expect(mail!.html).toContain(
+      '<a href="https://loja.exemplo/admin/pedidos/1042" style="color:#c04566">',
+    );
+  });
+
+  it('Resend: chama a API com a chave e avisa quando recusa', async () => {
+    const fetchFn = vi.fn(async () => Response.json({ id: 'abc' }));
+    const mailer = new ResendMailer('re_123456789', 'Loja <onboarding@resend.dev>', fetchFn);
+    await mailer.send({ to: 'a@exemplo.com', subject: 'Oi', text: 'oi', html: '<p>oi</p>' });
+
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('https://api.resend.com/emails');
+    expect((init.headers as Record<string, string>).Authorization).toBe('Bearer re_123456789');
+    expect(JSON.parse(String(init.body))).toEqual({
+      from: 'Loja <onboarding@resend.dev>',
+      to: ['a@exemplo.com'],
+      subject: 'Oi',
+      text: 'oi',
+      html: '<p>oi</p>',
+    });
+
+    const refused = new ResendMailer('re_123456789', 'x', async () =>
+      Response.json(
+        { message: 'You can only send testing emails to your own email' },
+        { status: 403 },
+      ),
+    );
+    await expect(
+      refused.send({ to: 'b@exemplo.com', subject: 'x', text: 'x', html: 'x' }),
+    ).rejects.toThrow(/403.*own email/);
+  });
+
+  it('liga só com a chave e o e-mail juntos', () => {
+    const from = 'Loja <onboarding@resend.dev>';
+    expect(createSellerEmail({ nodeEnv: 'test', from })).toBeInstanceOf(MemoryNotifier);
+    expect(
+      createSellerEmail({
+        nodeEnv: 'production',
+        from,
+        to: 'a@exemplo.com',
+        apiKey: 're_123456789',
+      }),
+    ).toBeInstanceOf(EmailNotifier);
+    expect(createSellerEmail({ nodeEnv: 'production', from })).toBeNull();
+    expect(createSellerEmail({ nodeEnv: 'development', from })).toBeNull();
+
+    const base = {
+      DATABASE_URL: 'postgresql://u:p@localhost:5432/db',
+      JWT_SECRET: 'um-segredo-aleatorio-bem-comprido-com-mais-de-32',
+      WEB_ORIGIN: 'http://localhost:5173',
+    };
+    const ok = envSchema.safeParse({
+      ...base,
+      RESEND_API_KEY: 're_abc12345_xyz',
+      SELLER_EMAIL: 'mylla@exemplo.com',
+    });
+    expect(ok.success && ok.data.MAIL_FROM).toBe('Mylla Acessórios <onboarding@resend.dev>');
+    expect(envSchema.safeParse({ ...base, RESEND_API_KEY: 're_abc12345_xyz' }).success).toBe(false);
+    expect(envSchema.safeParse({ ...base, SELLER_EMAIL: 'mylla@exemplo.com' }).success).toBe(false);
+    expect(
+      envSchema.safeParse({ ...base, RESEND_API_KEY: 'abc', SELLER_EMAIL: 'mylla@exemplo.com' })
+        .success,
+    ).toBe(false);
   });
 });
