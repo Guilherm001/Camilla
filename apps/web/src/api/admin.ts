@@ -1,4 +1,5 @@
 import type {
+  FeaturedProduct,
   AdminCategory,
   AdminCollection,
   AdminCustomer,
@@ -46,6 +47,31 @@ import { api, toQueryString } from './client';
 
 export async function listCategories() {
   return (await api<{ categories: AdminCategory[] }>('/admin/categories')).categories;
+}
+
+/** Nova ordem das categorias na loja (todas, da primeira à última) */
+export async function reorderCategories(ids: string[]) {
+  return (
+    await api<{ categories: AdminCategory[] }>('/admin/categories/order', {
+      method: 'PUT',
+      body: { ids },
+    })
+  ).categories;
+}
+
+// ----- Destaques da página inicial -----
+
+export async function listFeatured() {
+  return (await api<{ products: FeaturedProduct[] }>('/admin/highlights')).products;
+}
+
+export async function reorderFeatured(ids: string[]) {
+  return (
+    await api<{ products: FeaturedProduct[] }>('/admin/highlights/order', {
+      method: 'PUT',
+      body: { ids },
+    })
+  ).products;
 }
 
 export async function saveCategory({ id, ...input }: CategoryInput & { id?: string }) {

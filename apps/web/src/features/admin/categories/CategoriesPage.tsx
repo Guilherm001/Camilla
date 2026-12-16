@@ -11,7 +11,13 @@ import { TextField } from '../../../components/ui/TextField';
 import { ApiRequestError } from '../../../api/client';
 import { showServerErrors } from '../../../lib/form-errors';
 import { AdminHeader } from '../AdminLayout';
-import { useAdminCategories, useDeleteCategory, useSaveCategory } from '../use-admin';
+import { ReorderList } from '../components/ReorderList';
+import {
+  useAdminCategories,
+  useDeleteCategory,
+  useReorderCategories,
+  useSaveCategory,
+} from '../use-admin';
 
 export function CategoriesPage() {
   const { data: categories, isPending, isError } = useAdminCategories();
@@ -66,6 +72,17 @@ export function CategoriesPage() {
             )}
           </div>
         </section>
+
+        {categories && categories.length > 1 && (
+          <section className="rounded-2xl border border-brand-100 bg-white p-5 sm:p-6 lg:col-start-2">
+            <h3 className="font-bold text-stone-900">Ordem na loja</h3>
+            <p className="mt-1 mb-4 text-sm text-stone-600">
+              É a ordem das bolinhas da página inicial, do menu e do filtro da vitrine. Use as setas
+              e toque em “Salvar ordem”.
+            </p>
+            <CategoryOrder categories={categories} />
+          </section>
+        )}
       </div>
 
       <ConfirmDialog
@@ -195,5 +212,26 @@ function CategoryForm({ category, submitLabel, onDone, onCancel }: CategoryFormP
         )}
       </div>
     </form>
+  );
+}
+
+function CategoryOrder({ categories }: { categories: AdminCategory[] }) {
+  const reorder = useReorderCategories();
+  return (
+    <ReorderList
+      items={categories.map((c) => ({
+        id: c.id,
+        label: c.name,
+        detail:
+          c.productCount === 0
+            ? 'Sem produtos (não aparece na loja)'
+            : `${c.productCount} produto${c.productCount > 1 ? 's' : ''}`,
+        muted: c.productCount === 0,
+      }))}
+      onSave={(ids) => reorder.mutate(ids)}
+      isSaving={reorder.isPending}
+      saved={reorder.isSuccess}
+      error={reorder.error?.message}
+    />
   );
 }

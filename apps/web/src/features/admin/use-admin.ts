@@ -15,6 +15,7 @@ import * as adminApi from '../../api/admin';
 // mandar recarregar "tudo de produtos" de uma vez: invalidateQueries(['admin', 'products']).
 export const adminKeys = {
   categories: ['admin', 'categories'] as const,
+  featured: ['admin', 'featured'] as const,
   collections: ['admin', 'collections'] as const,
   coupons: ['admin', 'coupons'] as const,
   notifications: ['admin', 'notifications'] as const,
@@ -61,6 +62,35 @@ export function useDeleteCategory() {
   return useMutation({
     mutationFn: adminApi.deleteCategory,
     onSuccess: () => queryClient.invalidateQueries({ queryKey: adminKeys.categories }),
+  });
+}
+
+export function useReorderCategories() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.reorderCategories,
+    onSuccess: (categories) => {
+      queryClient.setQueryData(adminKeys.categories, categories);
+      // A loja (bolinhas, menu, filtro) passa a mostrar na ordem nova
+      return queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    },
+  });
+}
+
+// ----- Destaques da página inicial -----
+
+export function useFeatured() {
+  return useQuery({ queryKey: adminKeys.featured, queryFn: adminApi.listFeatured });
+}
+
+export function useReorderFeatured() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.reorderFeatured,
+    onSuccess: (products) => {
+      queryClient.setQueryData(adminKeys.featured, products);
+      return queryClient.invalidateQueries({ queryKey: ['catalog', 'home'] });
+    },
   });
 }
 

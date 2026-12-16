@@ -21,6 +21,7 @@ import { TextField } from '../../../components/ui/TextField';
 import { ImageIcon, UploadIcon } from '../../../components/ui/icons';
 import { showServerErrors } from '../../../lib/form-errors';
 import { HomeBannerView } from '../../home/HomeBannerView';
+import { FeaturedOrder } from './FeaturedOrder';
 import {
   useAdminBanner,
   useAdminCategories,
@@ -32,7 +33,7 @@ import {
 
 const CUSTOM_LINK = 'outro';
 
-/** /admin/pagina-inicial — banner de destaque do topo da loja. */
+/** /admin/pagina-inicial — banner de destaque do topo da loja e ordem dos destaques. */
 export function BannerPage() {
   const banner = useAdminBanner();
   const categories = useAdminCategories();
@@ -55,7 +56,12 @@ export function BannerPage() {
       label: `Categoria: ${category.name}`,
     })),
   ];
-  return <BannerEditor banner={banner.data} linkOptions={linkOptions} />;
+  return (
+    <div className="flex flex-col gap-10">
+      <BannerEditor banner={banner.data} linkOptions={linkOptions} />
+      <FeaturedOrder />
+    </div>
+  );
 }
 
 type LinkOption = { value: string; label: string };

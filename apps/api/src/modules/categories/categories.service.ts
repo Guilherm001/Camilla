@@ -20,7 +20,7 @@ export function thumbnailUrl(url: string) {
 /** Vitrine: só categorias que têm produtos ativos, com a contagem e uma foto de capa. */
 export async function listPublicCategories(): Promise<CategorySummary[]> {
   const categories = await prisma.category.findMany({
-    orderBy: { name: 'asc' },
+    orderBy: [{ position: 'asc' }, { name: 'asc' }],
     select: {
       id: true,
       name: true,
@@ -46,7 +46,7 @@ export async function listPublicCategories(): Promise<CategorySummary[]> {
 /** Admin: todas as categorias, com o total de produtos (ativos e inativos). */
 export async function listAdminCategories(): Promise<AdminCategory[]> {
   const categories = await prisma.category.findMany({
-    orderBy: { name: 'asc' },
+    orderBy: [{ position: 'asc' }, { name: 'asc' }],
     select: { id: true, name: true, slug: true, _count: { select: { products: true } } },
   });
   return categories.map(({ _count, ...c }) => ({ ...c, productCount: _count.products }));
@@ -74,8 +74,10 @@ function handleUniqueName(error: unknown): never {
 
 export async function createCategory({ name }: CategoryInput) {
   try {
+    // Categoria nova entra no fim da lista
+    const last = await prisma.category.aggregate({ _max: { position: true } });
     const category = await prisma.category.create({
-      data: { name, slug: await availableSlug(name) },
+      data: { name, slug: await availableSlug(name), position: (last._max.position ?? 0) + 1 },
     });
     return { id: category.id, name: category.name, slug: category.slug, productCount: 0 };
   } catch (error) {
@@ -102,6 +104,23 @@ export async function updateCategory(id: string, { name }: CategoryInput) {
   } catch (error) {
     handleUniqueName(error);
   }
+}
+
+/**
+ * Nova ordem das categorias (a do painel). A lista precisa ter todas, sem faltar
+ * nenhuma: assim duas abas abertas não bagunçam a ordem uma da outra.
+ */
+export async function reorderCategories(ids: string[]) {
+  const all = await prisma.category.findMany({ select: { id: true } });
+  if (all.length !== ids.length || !all.every((c) => ids.includes(c.id))) {
+    throw conflict('A lista de categorias mudou. Atualize a página e tente de novo.');
+  }
+  await prisma.$transaction(
+    ids.map((id, index) =>
+      prisma.category.update({ where: { id }, data: { position: index + 1 } }),
+    ),
+  );
+  return listAdminCategories();
 }
 
 /** Só apaga categoria vazia: produtos não podem ficar sem categoria. */

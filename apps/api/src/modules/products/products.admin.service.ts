@@ -98,6 +98,8 @@ function productFields(data: ProductData) {
     salePriceCents: data.promoPriceCents ?? data.priceCents,
     isActive: data.isActive,
     isFeatured: data.isFeatured,
+    // Tirou dos destaques: perde o lugar na fila (se voltar, entra no fim)
+    ...(!data.isFeatured && { featuredPosition: null }),
     categoryId: data.categoryId,
     weightGrams: data.weightGrams,
   };

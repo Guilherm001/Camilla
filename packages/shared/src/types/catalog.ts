@@ -123,6 +123,9 @@ export type AdminProduct = {
 };
 
 /** GET /api/home: o que a página inicial mostra além da vitrine. */
+/** Painel: um produto da fileira de destaques (inclusive os desativados). */
+export type FeaturedProduct = ProductCard & { isActive: boolean };
+
 export type HomeContent = {
   /** Banner do topo; null quando está desligado ou sem foto (fica o destaque padrão) */
   banner: PublicHomeBanner | null;

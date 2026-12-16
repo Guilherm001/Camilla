@@ -43,12 +43,12 @@ export function ProductCard({ product }: { product: ProductCardData }) {
           </div>
         </div>
         <div className="flex flex-1 flex-col gap-1 p-3 sm:p-4">
-          <p className="text-xs font-semibold tracking-wide text-brand-500 uppercase">
-            {product.category.name}
-          </p>
           <h3 className="line-clamp-2 text-sm font-semibold text-stone-900 sm:text-base">
             {product.name}
           </h3>
+          <p className="line-clamp-1 text-[11px] font-semibold tracking-wide text-brand-500 uppercase">
+            {product.category.name}
+          </p>
           <div className="mt-auto pt-1">
             <PriceTag priceCents={product.priceCents} promoPriceCents={product.promoPriceCents} />
           </div>

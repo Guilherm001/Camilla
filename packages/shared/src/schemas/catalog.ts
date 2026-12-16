@@ -25,6 +25,17 @@ export const categorySchema = z.object({
 
 export type CategoryInput = z.input<typeof categorySchema>;
 
+/** Nova ordem de uma lista (categorias, destaques): os ids do primeiro ao último. */
+export const reorderSchema = z.object({
+  ids: z
+    .array(z.uuid('Item inválido'), { error: 'Envie a lista em ordem' })
+    .min(1, 'Envie a lista em ordem')
+    .max(500)
+    .refine((ids) => new Set(ids).size === ids.length, 'Item repetido na lista'),
+});
+
+export type ReorderInput = z.infer<typeof reorderSchema>;
+
 // ---------------------------------------------------------------------------
 // Admin: coleções (etiquetas de campanha, ex.: "Natal", "Dia das Mães")
 // ---------------------------------------------------------------------------
