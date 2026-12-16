@@ -4,6 +4,7 @@ import { useLogout, useSession } from '../../features/auth/use-session';
 import { useCartCount } from '../../features/cart/use-cart';
 import { useFavoriteIds } from '../../features/favorites/use-favorites';
 import { BagIcon, CloseIcon, HeartIcon, MenuIcon, UserIcon } from '../ui/icons';
+import { CategoriesDropdown, CategoryLinks } from './CategoriesMenu';
 import { Logo } from './Logo';
 
 type NavItem = { to: string; label: string };
@@ -44,6 +45,7 @@ export function Header() {
               {item.label}
             </NavLink>
           ))}
+          <CategoriesDropdown />
           <FavoritesLink />
           <CartLink />
           {user ? (
@@ -85,7 +87,7 @@ export function Header() {
       {menuOpen && (
         <nav
           id="menu-celular"
-          className="border-t border-brand-100 bg-white px-4 pt-2 pb-6 md:hidden"
+          className="max-h-[calc(100dvh-4.5rem)] overflow-y-auto border-t border-brand-100 bg-white px-4 pt-2 pb-6 md:hidden"
           aria-label="Menu principal"
         >
           {user && (
@@ -111,6 +113,12 @@ export function Header() {
               </li>
             ))}
           </ul>
+          <div className="mt-3 border-t border-brand-100 pt-3">
+            <p className="px-4 pb-1 text-xs font-semibold tracking-wide text-stone-500 uppercase">
+              Categorias
+            </p>
+            <CategoryLinks onNavigate={closeMenu} />
+          </div>
           <div className="mt-4 border-t border-brand-100 pt-4">
             {user ? (
               <button

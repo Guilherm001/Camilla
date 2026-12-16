@@ -461,8 +461,34 @@ describe('vitrine (público)', () => {
 
     const res = await request(app).get('/api/categories');
     expect(res.body.categories).toEqual([
-      expect.objectContaining({ name: 'Anéis', productCount: 1 }),
+      expect.objectContaining({ name: 'Anéis', productCount: 1, imageUrl: null }),
     ]);
+  });
+
+  it('categorias públicas: capa é a foto da peça em destaque (ou a mais nova), em miniatura', async () => {
+    const admin = await asAdmin();
+    const aneis = await createCategory(admin, 'Anéis');
+    const old = await createProduct(admin, aneis.id);
+    const newest = await createProduct(admin, aneis.id);
+    const hidden = await createProduct(admin, aneis.id, { isActive: false });
+    const cloud = 'https://res.cloudinary.com/demo/image/upload/v1/produtos';
+    await prisma.productImage.createMany({
+      data: [
+        { productId: old.id, url: `${cloud}/antiga.jpg`, position: 0 },
+        { productId: newest.id, url: `${cloud}/nova-2.jpg`, position: 1 },
+        { productId: newest.id, url: `${cloud}/nova-1.jpg`, position: 0 },
+        { productId: hidden.id, url: `${cloud}/escondida.jpg`, position: 0 },
+      ],
+    });
+    const cover = async () =>
+      (await request(app).get('/api/categories')).body.categories[0].imageUrl;
+
+    expect(await cover()).toBe(
+      'https://res.cloudinary.com/demo/image/upload/c_fill,w_160,h_160,q_auto,f_auto/v1/produtos/nova-1.jpg',
+    );
+    // Marcada como destaque, a antiga vira a capa
+    await prisma.product.update({ where: { id: old.id }, data: { isFeatured: true } });
+    expect(await cover()).toMatch(/antiga\.jpg$/);
   });
 
   it('página do produto: sem estoque exato, sem variações inativas; inativo dá 404', async () => {

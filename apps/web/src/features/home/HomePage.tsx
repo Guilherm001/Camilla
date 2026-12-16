@@ -6,6 +6,7 @@ import { PageTitle } from '../../components/ui/PageTitle';
 import { ProductGrid, ProductGridSkeleton } from '../catalog/components/ProductGrid';
 import { useCategories, useHome, useProducts } from '../catalog/use-catalog';
 import { generalMessage, whatsappUrl } from '../whatsapp/whatsapp';
+import { CategoryCircles } from './CategoryCircles';
 import { HighlightsRow } from './HighlightsRow';
 import { HomeBannerView } from './HomeBannerView';
 
@@ -60,28 +61,9 @@ export function HomePage() {
         <DefaultHero />
       )}
 
-      {/* Categorias */}
+      {/* Categorias: bolinhas com foto numa linha só */}
       {categories.data && categories.data.length > 0 && (
-        <section className="mx-auto w-full max-w-6xl px-4" aria-labelledby="titulo-categorias">
-          <h2 id="titulo-categorias" className="text-xl font-bold text-stone-900 sm:text-2xl">
-            Categorias
-          </h2>
-          <ul className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-            {categories.data.map((category) => (
-              <li key={category.id}>
-                <Link
-                  to={`/produtos?categoria=${category.slug}`}
-                  className="flex flex-col rounded-2xl border border-brand-100 bg-white px-4 py-5 text-center transition-colors hover:border-brand-300 hover:bg-brand-50"
-                >
-                  <span className="font-script text-3xl text-brand-600">{category.name}</span>
-                  <span className="mt-1 text-xs text-stone-500">
-                    {category.productCount === 1 ? '1 peça' : `${category.productCount} peças`}
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </section>
+        <CategoryCircles categories={categories.data} />
       )}
 
       {/* Destaques (ou mais vendidos): some se não houver nenhum */}

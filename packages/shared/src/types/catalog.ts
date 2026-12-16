@@ -12,7 +12,14 @@ export type Paginated<T> = {
 export type ProductImage = { id: string; url: string; alt: string | null };
 
 /** Categoria na vitrine (só conta produtos ativos). */
-export type CategorySummary = { id: string; name: string; slug: string; productCount: number };
+export type CategorySummary = {
+  id: string;
+  name: string;
+  slug: string;
+  productCount: number;
+  /** Foto de capa: a peça em destaque (ou a mais nova) da categoria, em tamanho pequeno */
+  imageUrl: string | null;
+};
 
 /** Coleção na vitrine (só as ligadas e com produtos ativos). */
 export type CollectionSummary = { id: string; name: string; slug: string; productCount: number };

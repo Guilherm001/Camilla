@@ -6,7 +6,18 @@ import { slugify } from '../../lib/slug.js';
 
 const NAME_IN_USE = 'Já existe uma categoria com este nome';
 
-/** Vitrine: só categorias que têm produtos ativos, com a contagem deles. */
+/**
+ * Foto do Cloudinary em tamanho de miniatura (quadrada, 160px, formato e qualidade
+ * automáticos): a bolinha da categoria não precisa baixar a foto inteira.
+ * Fotos de outros lugares (pasta local em desenvolvimento) ficam como estão.
+ */
+export function thumbnailUrl(url: string) {
+  return url.includes('res.cloudinary.com') && url.includes('/upload/')
+    ? url.replace('/upload/', '/upload/c_fill,w_160,h_160,q_auto,f_auto/')
+    : url;
+}
+
+/** Vitrine: só categorias que têm produtos ativos, com a contagem e uma foto de capa. */
 export async function listPublicCategories(): Promise<CategorySummary[]> {
   const categories = await prisma.category.findMany({
     orderBy: { name: 'asc' },
@@ -15,10 +26,20 @@ export async function listPublicCategories(): Promise<CategorySummary[]> {
       name: true,
       slug: true,
       _count: { select: { products: { where: { isActive: true } } } },
+      // Capa: a peça em destaque (ou a mais nova) que tem foto
+      products: {
+        where: { isActive: true, images: { some: {} } },
+        orderBy: [{ isFeatured: 'desc' }, { createdAt: 'desc' }],
+        take: 1,
+        select: { images: { orderBy: { position: 'asc' }, take: 1, select: { url: true } } },
+      },
     },
   });
   return categories
-    .map(({ _count, ...c }) => ({ ...c, productCount: _count.products }))
+    .map(({ _count, products, ...c }) => {
+      const url = products[0]?.images[0]?.url;
+      return { ...c, productCount: _count.products, imageUrl: url ? thumbnailUrl(url) : null };
+    })
     .filter((c) => c.productCount > 0);
 }
 
