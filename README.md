@@ -195,9 +195,12 @@ quem tem conta) e manda um link que vale **1 hora e uma vez só**; no banco fica
 SHA-256 do código, e o código vai depois do `#` no link (não aparece nos logs do servidor).
 `POST /api/auth/reset-password` troca a senha, derruba as outras sessões e já deixa logada.
 Os e-mails passam por `src/lib/mailer.ts`: em desenvolvimento **não são enviados, aparecem no
-terminal da API** (é de lá que se copia o link). Em produção, enquanto não houver um serviço de
-e-mail configurado, `GET /api/auth/options` devolve `passwordReset: false` e o site esconde
-o link (a tela /esqueci-senha manda para o WhatsApp).
+terminal da API** (é de lá que se copia o link). Em produção, eles saem pelo Resend quando
+`RESEND_API_KEY` existe **e** o `MAIL_FROM` é de um domínio verificado no Resend (ex.:
+`Mylla Acessórios <contato@myllaacessorios.com.br>`). Com o remetente de teste
+(`onboarding@resend.dev`), o Resend só entrega ao dono da conta: aí `GET /api/auth/options`
+devolve `passwordReset: false` e o site esconde o link (a tela /esqueci-senha manda para o
+WhatsApp).
 
 ### Minha conta (todas exigem login)
 

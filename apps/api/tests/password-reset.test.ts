@@ -2,7 +2,13 @@ import { createHash } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeEach, describe, expect, it } from 'vitest';
 import { app } from '../src/app.js';
-import { ConsoleMailer, MemoryMailer, createMailer, mail } from '../src/lib/mailer.js';
+import {
+  ConsoleMailer,
+  MemoryMailer,
+  ResendMailer,
+  createMailer,
+  mail,
+} from '../src/lib/mailer.js';
 import { INVALID_RESET_LINK } from '../src/modules/auth/password-reset.service.js';
 import { DEFAULT_PASSWORD, createUser, loggedAgent, prisma, resetDatabase } from './helpers.js';
 
@@ -210,9 +216,28 @@ describe('POST /api/auth/reset-password', () => {
 });
 
 describe('createMailer', () => {
-  it('produção fica sem e-mail (recuperação de senha escondida) até configurarmos um serviço', () => {
-    expect(createMailer('production')).toBeNull();
+  const RESEND_KEY = 're_123456789';
+  const OWN_DOMAIN = 'Mylla Acessórios <contato@myllaacessorios.com.br>';
+
+  it('desenvolvimento escreve no terminal e os testes guardam na memória', () => {
     expect(createMailer('development')).toBeInstanceOf(ConsoleMailer);
     expect(createMailer('test')).toBeInstanceOf(MemoryMailer);
+  });
+
+  it('produção sem Resend fica sem e-mail (recuperação de senha escondida)', () => {
+    expect(createMailer('production', { MAIL_FROM: OWN_DOMAIN })).toBeNull();
+  });
+
+  it('produção com o remetente de teste do Resend continua sem e-mail às clientes', () => {
+    const config = {
+      RESEND_API_KEY: RESEND_KEY,
+      MAIL_FROM: 'Mylla Acessórios <onboarding@resend.dev>',
+    };
+    expect(createMailer('production', config)).toBeNull();
+  });
+
+  it('produção com Resend e remetente do domínio próprio envia às clientes', () => {
+    const config = { RESEND_API_KEY: RESEND_KEY, MAIL_FROM: OWN_DOMAIN };
+    expect(createMailer('production', config)).toBeInstanceOf(ResendMailer);
   });
 });

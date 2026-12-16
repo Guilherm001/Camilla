@@ -94,7 +94,8 @@ export const envSchema = z
         .regex(/^re_[\w-]{8,}$/, 'Cole a chave do Resend (começa com re_)'),
     ),
     SELLER_EMAIL: optional(z.email('SELLER_EMAIL precisa ser um e-mail')),
-    // Remetente. Sem domínio próprio, o Resend exige o endereço de teste dele.
+    // Remetente. Sem domínio próprio, o Resend exige o endereço de teste dele; com o
+    // domínio verificado lá, um endereço do domínio liga também os e-mails às clientes.
     MAIL_FROM: z.string().trim().min(3).default('Mylla Acessórios <onboarding@resend.dev>'),
     // CEP de onde as encomendas saem (origem do frete)
     STORE_CEP: optional(

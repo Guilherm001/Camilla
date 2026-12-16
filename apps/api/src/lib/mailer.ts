@@ -49,7 +49,8 @@ export class MemoryMailer implements Mailer {
 /**
  * Produção: Resend (resend.com, grátis até 100 e-mails por dia). Sem domínio próprio, o
  * Resend só entrega para o e-mail dono da conta — serve para os avisos da vendedora,
- * mas ainda não para e-mails às clientes (por isso o carteiro geral continua null).
+ * mas não para e-mails às clientes. Com o domínio verificado lá e o MAIL_FROM nele,
+ * o carteiro geral liga e as clientes passam a receber (ex.: "Esqueci minha senha").
  */
 export class ResendMailer implements Mailer {
   constructor(
@@ -78,10 +79,21 @@ export class ResendMailer implements Mailer {
   }
 }
 
+/** O remetente de teste do Resend só entrega para o dono da conta, nunca às clientes. */
+export const isResendTestSender = (from: string) => /@resend\.dev>?\s*$/i.test(from);
+
+type MailConfig = { RESEND_API_KEY?: string; MAIL_FROM: string };
+
 /** Escolhe o carteiro pelo ambiente (exportada para os testes). */
-export function createMailer(nodeEnv: string = env.NODE_ENV): Mailer | null {
+export function createMailer(
+  nodeEnv: string = env.NODE_ENV,
+  config: MailConfig = env,
+): Mailer | null {
   if (nodeEnv === 'test') return new MemoryMailer();
   if (nodeEnv === 'development') return new ConsoleMailer();
+  if (config.RESEND_API_KEY && !isResendTestSender(config.MAIL_FROM)) {
+    return new ResendMailer(config.RESEND_API_KEY, config.MAIL_FROM);
+  }
   return null;
 }
 
