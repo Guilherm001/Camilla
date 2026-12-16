@@ -1,6 +1,5 @@
 import { useState, type ComponentType, type ReactNode } from 'react';
-import { NavLink, Outlet, useLocation } from 'react-router';
-import { TabNav } from '../../components/ui/TabNav';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import {
   BagIcon,
   ChartIcon,
@@ -59,16 +58,48 @@ export function AdminLayout() {
       </p>
       <h1 className="mt-1 text-2xl font-bold text-stone-900">Painel da loja</h1>
 
-      {/* Computador: abas. Celular: botão com a seção atual que abre a grade de seções. */}
-      <div className="mt-6 hidden md:block">
-        <TabNav tabs={sections} label="Seções do painel" />
-      </div>
+      {/* Computador: botões que quebram linha. Celular: botão que abre a grade de seções. */}
+      <DesktopSectionNav />
       <MobileSectionMenu />
 
       <div className="mt-6">
         <Outlet />
       </div>
     </div>
+  );
+}
+
+/**
+ * Computador: todas as seções à vista, em botões com ícone que quebram linha
+ * (12 seções não cabem numa linha só; antes as últimas ficavam cortadas).
+ */
+function DesktopSectionNav() {
+  const { pathname } = useLocation();
+  const current = currentSection(pathname);
+  return (
+    <nav
+      aria-label="Seções do painel"
+      className="mt-6 hidden flex-wrap gap-2 border-b border-brand-100 pb-4 md:flex"
+    >
+      {sections.map((section) => {
+        const active = section === current;
+        return (
+          <Link
+            key={section.to}
+            to={section.to}
+            aria-current={active ? 'page' : undefined}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-sm font-semibold whitespace-nowrap transition-colors ${
+              active
+                ? 'border-brand-600 bg-brand-600 text-white'
+                : 'border-brand-100 bg-white text-stone-600 hover:border-brand-300 hover:text-brand-700'
+            }`}
+          >
+            <section.Icon className="size-4 shrink-0" />
+            {section.label}
+          </Link>
+        );
+      })}
+    </nav>
   );
 }
 
