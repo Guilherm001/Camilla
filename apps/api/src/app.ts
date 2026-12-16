@@ -5,6 +5,7 @@ import cors from 'cors';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler.js';
+import { redirectToCanonicalHost } from './middlewares/canonical-host.js';
 import { noStore, sameOriginOnly } from './middlewares/security.js';
 import { accountRouter } from './modules/account/account.routes.js';
 import { adminRouter } from './modules/admin/admin.routes.js';
@@ -26,6 +27,9 @@ export const app = express();
 // Atrás de um proxy (hospedagem), usa o IP real do visitante que o proxy informa.
 // Fica em 0 (desligado) em desenvolvimento: confiar sem proxy deixaria qualquer um forjar o IP.
 app.set('trust proxy', env.TRUST_PROXY);
+
+// Quem abre pelo endereço antigo do Render vai para o domínio oficial.
+app.use(redirectToCanonicalHost);
 
 // Cabeçalhos HTTP de segurança. A CSP diz de onde o site pode carregar coisas: além do
 // próprio endereço, o ViaCEP (preenche o endereço pelo CEP) e as fotos do Cloudinary.

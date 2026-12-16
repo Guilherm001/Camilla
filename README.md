@@ -539,6 +539,8 @@ fotos no **Cloudinary**, todos no plano grátis. A configuração do Render est�
 
 O endereço do site vem do Render (`RENDER_EXTERNAL_URL`) e vira o `WEB_ORIGIN`/`API_PUBLIC_URL`
 automaticamente. Com um domínio próprio, preencha `WEB_ORIGIN` e `API_PUBLIC_URL` com ele.
+Aí quem abrir o endereço antigo (`*.onrender.com`) é redirecionado para o domínio, na mesma
+página (a API em `/api` continua respondendo nos dois).
 
 ## Colocando em produção (checklist)
 
