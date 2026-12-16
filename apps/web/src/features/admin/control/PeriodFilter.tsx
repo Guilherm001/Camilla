@@ -23,6 +23,7 @@ export function usePeriod(fallback: PeriodPreset) {
         }
         next.delete('pagina'); // período novo volta para a página 1
         next.delete('registrada');
+        next.delete('venda');
         return next;
       },
       { replace: true },

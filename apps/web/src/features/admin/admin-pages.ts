@@ -15,6 +15,7 @@ export { SettingsPage } from './settings/SettingsPage';
 export { BannerPage } from './banner/BannerPage';
 export { CashPage } from './control/CashPage';
 export { CustomerHistoryPage } from './control/CustomerHistoryPage';
+export { ReceiptPage } from './receipts/ReceiptPage';
 export { ManualSaleFormPage } from './control/ManualSaleFormPage';
 export { ManualSalesPage } from './control/ManualSalesPage';
 export { PurchaseFormPage } from './control/PurchaseFormPage';

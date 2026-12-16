@@ -28,6 +28,7 @@ export const adminKeys = {
   purchases: (query: PeriodListQuery) => ['admin', 'control', 'purchases', query] as const,
   expenses: (query: PeriodListQuery) => ['admin', 'control', 'expenses', query] as const,
   salesReport: (query: SalesReportQuery) => ['admin', 'control', 'report', query] as const,
+  receipt: (kind: string, ref: string) => ['admin', 'control', 'receipt', kind, ref] as const,
   customerHistory: (query: CustomerHistoryQuery) =>
     ['admin', 'control', 'customer-history', query] as const,
   products: ['admin', 'products'] as const,
@@ -399,6 +400,14 @@ export function useSalesReport(query: SalesReportQuery) {
     queryKey: adminKeys.salesReport(query),
     queryFn: () => adminApi.getSalesReport(query),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function useReceipt(kind: adminApi.ReceiptKind, ref: string) {
+  return useQuery({
+    queryKey: adminKeys.receipt(kind, ref),
+    queryFn: () => adminApi.getReceipt(kind, ref),
+    retry: false,
   });
 }
 

@@ -90,6 +90,7 @@ export const router = createBrowserRouter([
                 path: 'clientes/historico/:kind/:id',
                 lazy: adminPage('CustomerHistoryPage'),
               },
+              { path: 'comprovante/:kind/:ref', lazy: adminPage('ReceiptPage') },
               { path: 'relatorios', lazy: adminPage('ReportsPage') },
               { path: 'vendas', lazy: adminPage('ManualSalesPage') },
               { path: 'vendas/nova', lazy: adminPage('ManualSaleFormPage') },

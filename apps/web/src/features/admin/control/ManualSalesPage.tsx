@@ -19,6 +19,7 @@ export function ManualSalesPage() {
   const period = usePeriod('mes');
   const page = Number(period.params.get('pagina')) || 1;
   const registered = period.params.get('registrada');
+  const registeredId = period.params.get('venda');
   const sales = useManualSales({ from: period.from, to: period.to, page });
   const [toDelete, setToDelete] = useState<ManualSaleView | null>(null);
   const remove = useDeleteManualSale();
@@ -40,6 +41,17 @@ export function ManualSalesPage() {
         <div className="mb-4">
           <Alert variant="success">
             Venda nº {registered} registrada! As peças do catálogo já saíram do estoque.
+            {registeredId && (
+              <>
+                {' '}
+                <Link
+                  to={`/admin/comprovante/venda/${registeredId}`}
+                  className="font-semibold underline"
+                >
+                  Enviar comprovante
+                </Link>
+              </>
+            )}
           </Alert>
         </div>
       )}
@@ -167,6 +179,12 @@ function SaleCard({ sale, onDelete }: { sale: ManualSaleView; onDelete: () => vo
                 Compras desta cliente
               </Link>
             )}
+            <Link
+              to={`/admin/comprovante/venda/${sale.id}`}
+              className="rounded-full px-3 py-1.5 text-brand-700 hover:bg-brand-50"
+            >
+              Comprovante
+            </Link>
             <button
               type="button"
               onClick={onDelete}

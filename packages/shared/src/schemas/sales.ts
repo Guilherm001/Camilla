@@ -427,3 +427,52 @@ export type CustomerHistory = {
     detail: string;
   }[];
 };
+
+// ---------------------------------------------------------------------------
+// Comprovante (pedido do site ou venda fora do site), para enviar à cliente
+// ---------------------------------------------------------------------------
+
+export type ReceiptStatus = 'paid' | 'pending' | 'canceled';
+
+export type Receipt = {
+  kind: 'order' | 'sale';
+  /** "Pedido #1001" ou "Venda nº 3" */
+  title: string;
+  number: number;
+  /** Dia da compra, AAAA-MM-DD (Brasília) */
+  date: string;
+  status: { tone: ReceiptStatus; label: string };
+  /** Dia do pagamento (pedidos do site pagos), AAAA-MM-DD */
+  paidOn: string | null;
+  /** Ex.: "Pix", "Cartão de crédito"; null quando não se sabe */
+  paymentMethod: string | null;
+  /** Onde comprou: "Site", "Instagram"... */
+  channel: string;
+  customer: {
+    name: string;
+    phone: string | null;
+    email: string | null;
+    cpfMasked: string | null;
+    instagram: string | null;
+  } | null;
+  /** Endereço de entrega já em linhas (pedidos do site) */
+  address: string[] | null;
+  items: {
+    name: string;
+    variantLabel: string | null;
+    quantity: number;
+    unitPriceCents: number;
+    totalCents: number;
+  }[];
+  subtotalCents: number;
+  discountCents: number;
+  /** Ex.: "Cupom NATAL10" ou "Desconto" */
+  discountLabel: string | null;
+  shippingCents: number;
+  /** Ex.: "Correios PAC", "Motoboy / Uber", "Entrega" */
+  shippingLabel: string | null;
+  /** Motoboy com o valor ainda a combinar */
+  shippingPending: boolean;
+  totalCents: number;
+  trackingCode: string | null;
+};

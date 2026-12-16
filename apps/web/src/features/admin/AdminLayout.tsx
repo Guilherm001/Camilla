@@ -40,7 +40,11 @@ const sections: Section[] = [
 ];
 
 /** A seção em que a pessoa está (inclui as páginas de dentro, ex.: /admin/produtos/123). */
-function currentSection(pathname: string) {
+function currentSection(path: string) {
+  // O comprovante fica dentro da seção de onde ele veio (pedidos ou vendas por fora)
+  const pathname = path
+    .replace(/^\/admin\/comprovante\/pedido/, '/admin/pedidos')
+    .replace(/^\/admin\/comprovante\/venda/, '/admin/vendas');
   return (
     sections.find((s) => (s.end ? pathname === s.to : pathname.startsWith(s.to))) ?? sections[0]!
   );

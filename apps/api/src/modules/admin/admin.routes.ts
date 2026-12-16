@@ -9,6 +9,7 @@ import { adminBannerRouter } from '../banner/banner.routes.js';
 import { adminCollectionsRouter } from '../collections/collections.routes.js';
 import { adminCouponsRouter } from '../coupons/coupons.routes.js';
 import { adminNotificationsRouter } from '../notifications/notifications.routes.js';
+import { adminReceiptsRouter } from '../receipts/receipts.routes.js';
 import {
   adminExpensesRouter,
   adminManualSalesRouter,
@@ -40,3 +41,4 @@ adminRouter.use('/manual-sales', adminManualSalesRouter);
 adminRouter.use('/purchases', adminPurchasesRouter);
 adminRouter.use('/expenses', adminExpensesRouter);
 adminRouter.use('/reports', adminReportsRouter);
+adminRouter.use('/receipts', adminReceiptsRouter);

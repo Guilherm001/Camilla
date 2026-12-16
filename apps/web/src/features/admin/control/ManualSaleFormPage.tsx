@@ -62,7 +62,7 @@ export function ManualSaleFormPage() {
     }
     setErrors(emptyErrors);
     create.mutate(result.input, {
-      onSuccess: (sale) => navigate(`/admin/vendas?registrada=${sale.number}`),
+      onSuccess: (sale) => navigate(`/admin/vendas?registrada=${sale.number}&venda=${sale.id}`),
     });
   }
 

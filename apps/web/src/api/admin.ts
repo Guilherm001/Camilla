@@ -33,6 +33,7 @@ import type {
   PeriodPage,
   PurchaseInput,
   PurchaseView,
+  Receipt,
   SalesReport,
   SalesReportQuery,
   StoreCustomerInput,
@@ -307,6 +308,16 @@ export function deleteExpense(id: string) {
 
 export async function getSalesReport(query: SalesReportQuery) {
   return (await api<{ report: SalesReport }>(`/admin/reports/sales${toQueryString(query)}`)).report;
+}
+
+// ----- Comprovantes -----
+
+export type ReceiptKind = 'order' | 'sale';
+
+/** Comprovante de um pedido do site (pelo número) ou de uma venda por fora (pelo id) */
+export async function getReceipt(kind: ReceiptKind, ref: string) {
+  return (await api<{ receipt: Receipt }>(`/admin/receipts/${kind}/${encodeURIComponent(ref)}`))
+    .receipt;
 }
 
 export async function getCustomerHistory(query: CustomerHistoryQuery) {

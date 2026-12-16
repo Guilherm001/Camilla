@@ -4,7 +4,8 @@ import { ApiRequestError } from '../../../api/client';
 import { Alert } from '../../../components/ui/Alert';
 import { PageTitle } from '../../../components/ui/PageTitle';
 import { PageSpinner } from '../../../components/ui/Spinner';
-import { ArrowLeftIcon } from '../../../components/ui/icons';
+import { ButtonLink } from '../../../components/ui/Button';
+import { ArrowLeftIcon, ReceiptIcon } from '../../../components/ui/icons';
 import { formatPhone } from '../../../lib/format';
 import { OrderDetailView, orderDateFormat } from '../../orders/components/OrderDetailView';
 import { OrderStatusBadge } from '../../orders/components/OrderStatusBadge';
@@ -62,6 +63,13 @@ export function OrderPage() {
         <p className="mt-1 text-sm text-stone-600">
           Feito em {orderDateFormat.format(new Date(data.createdAt))}
         </p>
+        <ButtonLink
+          to={`/admin/comprovante/pedido/${data.number}`}
+          variant="secondary"
+          className="mt-3"
+        >
+          <ReceiptIcon className="size-5" /> Comprovante
+        </ButtonLink>
       </div>
 
       {isWaitingShipping(data) && <SetShippingCard order={data} />}
