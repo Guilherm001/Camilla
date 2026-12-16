@@ -40,8 +40,9 @@ describe('checkCpf', () => {
     expect(checkCpf('52998224725')).toEqual({ cpf: '52998224725' });
   });
 
-  it('explica o que falta', () => {
-    expect(checkCpf('')).toEqual({ error: 'Informe seu CPF para emitirmos a nota fiscal' });
+  it('é opcional: em branco passa sem CPF; preenchido precisa ser válido', () => {
+    expect(checkCpf('')).toEqual({ cpf: undefined });
+    expect(checkCpf('   ')).toEqual({ cpf: undefined });
     expect(checkCpf('111.111.111-11')).toEqual({ error: 'CPF inválido' });
     expect(checkCpf('529.982')).toEqual({ error: 'CPF inválido' });
   });

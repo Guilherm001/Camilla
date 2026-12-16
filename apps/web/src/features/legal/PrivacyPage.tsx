@@ -48,9 +48,10 @@ export function PrivacyPage() {
               entrega.
             </li>
             <li>
-              <strong>Ao fazer um pedido:</strong> CPF (obrigatório para emitir a nota fiscal),
-              endereço de entrega, forma de entrega escolhida e os produtos comprados. O pedido
-              guarda uma cópia desses dados como estavam no momento da compra.
+              <strong>Ao fazer um pedido:</strong> CPF (opcional; se você informar, fica salvo no
+              perfil e vai junto para o pagamento), endereço de entrega, forma de entrega escolhida
+              e os produtos comprados. O pedido guarda uma cópia desses dados como estavam no
+              momento da compra.
             </li>
             <li>
               <strong>Dados técnicos:</strong> o endereço IP de quem acessa o site pode aparecer por

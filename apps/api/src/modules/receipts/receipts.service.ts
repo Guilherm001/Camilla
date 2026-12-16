@@ -67,7 +67,7 @@ export async function orderReceipt(number: number): Promise<Receipt> {
       name: order.customerName,
       phone: order.customerPhone,
       email: order.customerEmail,
-      cpfMasked: maskCpf(order.customerCpf),
+      cpfMasked: order.customerCpf ? maskCpf(order.customerCpf) : null,
       instagram: null,
     },
     address,

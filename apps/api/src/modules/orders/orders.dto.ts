@@ -103,7 +103,7 @@ export function toOrderDetail(o: DetailRow): OrderDetail {
     customer: {
       name: o.customerName,
       email: o.customerEmail,
-      cpfMasked: maskCpf(o.customerCpf),
+      cpfMasked: o.customerCpf ? maskCpf(o.customerCpf) : null,
       phone: o.customerPhone,
     },
     shippingAddress: {

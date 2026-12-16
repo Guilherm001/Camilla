@@ -9,7 +9,7 @@ import { cpfSchema } from './profile.js';
 export const checkoutSchema = z.object({
   items: cartSchema.shape.items.min(1, 'Sua sacola está vazia'),
   addressId: z.uuid('Escolha o endereço de entrega'),
-  /** Só é exigido se o cliente ainda não tem CPF no perfil (fica salvo nele). */
+  /** Opcional. Se a cliente ainda não tem CPF no perfil e informar agora, fica salvo nele. */
   cpf: cpfSchema.optional(),
   /**
    * A opção de frete escolhida (id de POST /api/shipping/quote, ex.: "me-1").

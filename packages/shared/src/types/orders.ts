@@ -55,7 +55,8 @@ export type OrderDetail = Omit<OrderSummary, 'imageUrl' | 'itemCount'> & {
   /** Histórico de situações, do mais antigo para o mais novo */
   events: OrderEventView[];
   items: OrderItemView[];
-  customer: { name: string; email: string; cpfMasked: string; phone: string | null };
+  /** cpfMasked: null quando a cliente não informou o CPF (é opcional) */
+  customer: { name: string; email: string; cpfMasked: string | null; phone: string | null };
   shippingAddress: {
     cep: string;
     street: string;

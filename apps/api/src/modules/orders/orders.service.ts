@@ -28,7 +28,6 @@ type ListQuery = z.output<typeof orderListQuerySchema>;
 export const CART_CHANGED =
   'Alguns itens da sua sacola mudaram (preço ou estoque). Confira a sacola e tente de novo.';
 const CPF_IN_USE = 'Este CPF já está cadastrado em outra conta';
-const CPF_REQUIRED = 'Informe seu CPF para emitirmos a nota fiscal';
 /** Até quando dá para pagar um pedido feito (ou com o frete informado) agora. */
 export const paymentDeadline = () =>
   new Date(Date.now() + env.ORDER_PAYMENT_WINDOW_HOURS * 60 * 60 * 1000);
@@ -64,7 +63,7 @@ async function chooseShipping(
 
 /**
  * Cria o pedido. Tudo acontece numa TRANSAÇÃO: ou dá tudo certo (estoque baixado,
- * pedido criado, CPF salvo), ou nada é gravado. Se a sacola mudou desde que o cliente
+ * pedido criado, CPF salvo se informado), ou nada é gravado. Se a sacola mudou desde que o cliente
  * a viu (preço, estoque), o pedido é recusado e ele confere de novo.
  */
 export async function createOrder(userId: string, data: CheckoutData): Promise<OrderDetail> {
@@ -73,10 +72,11 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
     select: { name: true, email: true, phone: true, cpf: true },
   });
 
-  // CPF: o do perfil vale; se ainda não tem, o informado agora é salvo no perfil.
-  const cpf = user.cpf ?? data.cpf;
-  if (!cpf) throw badRequest(CPF_REQUIRED, { cpf: [CPF_REQUIRED] });
-  if (!user.cpf) {
+  // CPF é OPCIONAL (a loja não emite nota fiscal e muita gente prefere não informar).
+  // O do perfil vale; se ainda não tem e a cliente informou agora, fica salvo no perfil.
+  const cpf = user.cpf ?? data.cpf ?? null;
+  const saveCpf = !user.cpf && cpf !== null;
+  if (saveCpf) {
     const owner = await prisma.user.findUnique({ where: { cpf }, select: { id: true } });
     if (owner && owner.id !== userId) throw conflict(CPF_IN_USE, { cpf: [CPF_IN_USE] });
   }
@@ -119,7 +119,7 @@ export async function createOrder(userId: string, data: CheckoutData): Promise<O
         if (count === 0) throw conflict(CART_CHANGED);
       }
 
-      if (!user.cpf) await tx.user.update({ where: { id: userId }, data: { cpf } });
+      if (saveCpf) await tx.user.update({ where: { id: userId }, data: { cpf } });
 
       // 3. O pedido, com a cópia dos dados deste momento
       const order = await tx.order.create({

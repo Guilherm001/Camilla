@@ -25,7 +25,7 @@ export type PreferenceInput = {
     pictureUrl?: string;
   }[];
   shippingCents: number;
-  payer: { name: string; email: string; cpf: string };
+  payer: { name: string; email: string; cpf: string | null };
   /** Até quando o link vale (o prazo do pedido) */
   expiresAt: Date;
   /** Para onde a cliente volta depois de pagar (omitido em localhost: o Mercado Pago não aceita) */
@@ -60,7 +60,8 @@ export function buildPreferenceBody(input: PreferenceInput) {
     payer: {
       name: input.payer.name,
       email: input.payer.email,
-      identification: { type: 'CPF', number: input.payer.cpf },
+      // Sem CPF no pedido, o próprio Mercado Pago pede na hora, se precisar
+      ...(input.payer.cpf && { identification: { type: 'CPF', number: input.payer.cpf } }),
     },
     // Só Pix e cartão: boleto leva dias para compensar, mais do que o prazo do pedido
     payment_methods: {

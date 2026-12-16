@@ -91,7 +91,11 @@ export function OrderPage() {
           </Info>
           <Info label="Telefone">{customer.phone ? formatPhone(customer.phone) : '—'}</Info>
           <Info label="CPF">
-            <span className="font-mono text-xs">{customer.cpfMasked}</span>
+            {customer.cpfMasked ? (
+              <span className="font-mono text-xs">{customer.cpfMasked}</span>
+            ) : (
+              'Não informado'
+            )}
           </Info>
         </dl>
         <p className="mt-3 text-xs text-stone-500">

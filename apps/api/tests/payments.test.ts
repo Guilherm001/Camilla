@@ -94,6 +94,18 @@ describe('POST /api/orders/:number/payment', () => {
     expect((await request(app).post('/api/orders/1001/payment')).status).toBe(401);
   });
 
+  it('pedido sem CPF: o Mercado Pago não recebe identificação (pede na hora, se precisar)', async () => {
+    const fetchMock = mockMercadoPago();
+    const { agent, order } = await setup();
+    await prisma.order.update({ where: { id: order.id }, data: { customerCpf: null } });
+
+    expect((await agent.post(`/api/orders/${order.number}/payment`)).status).toBe(200);
+    expect(sentTo(fetchMock).body.payer).toEqual({
+      name: 'Maria Silva',
+      email: 'maria@exemplo.com',
+    });
+  });
+
   it('cria o link no Mercado Pago com os dados do pedido e guarda para reaproveitar', async () => {
     const fetchMock = mockMercadoPago();
     const { agent, order } = await setup();

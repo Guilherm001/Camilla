@@ -22,7 +22,7 @@ Projeto de portfólio construído em etapas.
 - Sacola (guardada no navegador) com preços e estoque conferidos pela API e "Calcular frete" pelo
   CEP (PAC e SEDEX dos Correios pelo Melhor Envio, ou o frete fixo enquanto ele não está ligado),
   mais "Motoboy / Uber — a combinar" nas cidades atendidas pela loja
-- Checkout: escolha do endereço e da forma de entrega, CPF para a nota fiscal, pedido com número a
+- Checkout: escolha do endereço e da forma de entrega, CPF opcional (a loja não emite nota fiscal), pedido com número a
   partir de #1001
 - Meus pedidos: lista e detalhe de cada pedido (com a etiqueta "Frete a definir" e um aviso
   enquanto a loja ainda vai informar o frete do motoboy)
@@ -296,7 +296,7 @@ chamada). O token é um segredo: só no `.env`, nunca no GitHub.
 
 Regras do checkout:
 
-- **CPF obrigatório** (para a nota fiscal). Se o perfil ainda não tem, ele vem no corpo e é salvo
+- **CPF opcional** (a loja não emite nota fiscal). Se o perfil ainda não tem e a cliente informa, ele vem no corpo e é salvo
   no perfil. CPF de outra conta é recusado (409).
 - O **endereço** precisa ser do próprio cliente. O pedido guarda uma **cópia** do endereço, do
   nome, do e-mail e dos itens (nome, variação, preço): apagar o endereço ou mudar o preço depois
@@ -498,7 +498,7 @@ interface `StorageService` — para usar Cloudinary/S3 no deploy, basta outra im
 cliente vê, corrige e exclui os próprios dados em "Minha conta". O admin vê os clientes só para
 consulta, com CPF mascarado e sem endereço completo. A vitrine nunca mostra o estoque exato.
 
-O CPF passa a ser obrigatório só na hora da compra (para a nota fiscal). Cada pedido guarda uma
+O CPF é opcional também na compra (a loja não emite nota fiscal). Cada pedido guarda uma
 cópia do nome, CPF e endereço; ao excluir a conta, o cadastro é apagado, mas os pedidos ficam
 registrados pelo prazo da legislação fiscal (base legal: cumprimento de obrigação legal). A tela de
 exclusão de conta e a política de privacidade avisam isso.

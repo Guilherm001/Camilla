@@ -13,11 +13,14 @@ export function pickAddress(addresses: Address[], chosenId: string | null) {
   );
 }
 
-/** Confere o CPF digitado. Devolve só os números, ou a mensagem de erro. */
-export function checkCpf(value: string): { cpf: string } | { error: string } {
+/**
+ * Confere o CPF digitado. O CPF é OPCIONAL: em branco segue sem ele (cpf undefined).
+ * Preenchido, precisa ser válido. Devolve só os números, ou a mensagem de erro.
+ */
+export function checkCpf(value: string): { cpf: string | undefined } | { error: string } {
+  if (!value.trim()) return { cpf: undefined };
   const parsed = cpfSchema.safeParse(value);
-  if (parsed.success) return { cpf: parsed.data };
-  return { error: value.trim() ? 'CPF inválido' : 'Informe seu CPF para emitirmos a nota fiscal' };
+  return parsed.success ? { cpf: parsed.data } : { error: 'CPF inválido' };
 }
 
 /** O que a tela faz quando a API recusa o pedido. */

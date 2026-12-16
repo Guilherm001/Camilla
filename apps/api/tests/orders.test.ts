@@ -113,14 +113,23 @@ describe('POST /api/orders (checkout)', () => {
     expect(saved.cpf).toBe(VALID_CPF);
   });
 
-  it('pede o CPF se o perfil ainda não tem', async () => {
+  it('CPF é opcional: sem ele o pedido sai sem CPF e o perfil continua sem', async () => {
+    const { dourado } = await createCatalog();
+    const { agent, addressId, user } = await customer('maria@exemplo.com');
+    const body = { items: [{ variantId: dourado, quantity: 1 }], addressId };
+
+    const res = await agent.post('/api/orders').send({ ...body, expectedTotalCents: 6490 });
+    expect(res.status).toBe(201);
+    expect(res.body.order.customer.cpfMasked).toBeNull();
+    const order = await prisma.order.findFirstOrThrow();
+    expect(order.customerCpf).toBeNull();
+    expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).cpf).toBeNull();
+  });
+
+  it('CPF informado precisa ser válido', async () => {
     const { dourado } = await createCatalog();
     const { agent, addressId } = await customer('maria@exemplo.com');
     const body = { items: [{ variantId: dourado, quantity: 1 }], addressId };
-
-    const missing = await agent.post('/api/orders').send({ ...body, expectedTotalCents: 6490 });
-    expect(missing.status).toBe(400);
-    expect(missing.body.error.fields.cpf).toBeDefined();
 
     const invalid = await agent
       .post('/api/orders')

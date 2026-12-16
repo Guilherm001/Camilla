@@ -32,7 +32,7 @@ import { checkCpf, describeCheckoutError, pickAddress } from './checkout-rules';
 
 /**
  * /finalizar — só para quem está logado.
- * A pessoa escolhe o endereço, informa o CPF (se ainda não tem no perfil) e confirma.
+ * A pessoa escolhe o endereço, pode informar o CPF (opcional, se ainda não tem no perfil) e confirma.
  * Quem decide preço, frete e estoque é a API: aqui só mostramos e conferimos.
  */
 export function CheckoutPage() {
@@ -235,12 +235,12 @@ export function CheckoutPage() {
           )}
 
           {needsCpf && (
-            <Step number={steps.cpf} title="CPF">
+            <Step number={steps.cpf} title="CPF (opcional)">
               <TextField
-                label="CPF"
+                label="CPF (opcional)"
                 inputMode="numeric"
                 placeholder="000.000.000-00"
-                hint="Usado só para emitir a nota fiscal. Fica salvo no seu perfil."
+                hint="Se preferir, deixe em branco. Se informar, fica salvo no seu perfil e o Mercado Pago não pede de novo na hora de pagar."
                 value={cpf}
                 error={cpfError}
                 onChange={(event) => {

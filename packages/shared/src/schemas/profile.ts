@@ -25,7 +25,6 @@ export const updateProfileSchema = z.object({
   name: nameSchema,
   phone: phoneSchema,
   // CPF e nascimento são opcionais (LGPD: só pedimos o necessário).
-  // O CPF é exigido apenas no checkout (para a nota fiscal).
   cpf: z.string().nullish().transform(emptyToNull).pipe(cpfSchema.nullable()),
   birthDate: z.string().nullish().transform(emptyToNull).pipe(birthDateSchema.nullable()),
 });

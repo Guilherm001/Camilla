@@ -234,7 +234,7 @@ model Order {
   // Cópia dos dados do cliente (exigidos para emitir a nota fiscal)
   customerName        String
   customerEmail       String
-  customerCpf         String       @db.Char(11)
+  customerCpf         String?      @db.Char(11) // opcional: a cliente pode não informar
   customerPhone       String?
   // Cópia do endereço de entrega
   shipCep             String       @db.Char(8)
