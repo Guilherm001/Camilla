@@ -509,8 +509,9 @@ describe('relatório de vendas', () => {
     expect(res.status).toBe(200);
     const r = res.body.report;
 
-    const site = 11480 + 9500;
-    const manual = 16000 + 3000 + 5790 + 4990;
+    // Só o valor das peças (com desconto): o frete fica de fora
+    const site = 9980 + 8000;
+    const manual = 16000 + 3000 + 4990 + 4990;
     expect(r.totals).toEqual({
       salesCount: 6,
       itemsCount: 2 + 1 + 2 + 1 + 1 + 1,
@@ -541,7 +542,7 @@ describe('relatório de vendas', () => {
         kind: 'site',
         id: maria.id,
         salesCount: 3,
-        totalCents: site + 5790,
+        totalCents: site + 4990,
         lastPurchaseOn: '2026-12-09',
       }),
       expect.objectContaining({
@@ -566,12 +567,12 @@ describe('relatório de vendas', () => {
       'Feira / evento',
     ]);
     expect(r.byPaymentMethod).toEqual([
-      { method: 'PIX', salesCount: 2, totalCents: 16000 + 5790 },
+      { method: 'PIX', salesCount: 2, totalCents: 16000 + 4990 },
       { method: 'CREDIT_CARD', salesCount: 1, totalCents: 4990 },
       { method: 'CASH', salesCount: 1, totalCents: 3000 },
     ]);
 
-    // Caixa: entrou tudo, saiu compra + despesa
+    // Caixa: entrou o valor das peças (o frete vai para quem entrega), saiu compra + despesa
     expect(r.cash).toEqual({
       inCents: site + manual,
       purchasesCents: 10500,
@@ -583,8 +584,8 @@ describe('relatório de vendas', () => {
     // Um ponto por dia, com o dia 8 no lugar certo (horário de Brasília)
     expect(r.series.grouping).toBe('day');
     expect(r.series.points).toHaveLength(10);
-    expect(r.series.points[7]).toEqual({ key: '2026-12-08', siteCents: 9500, manualCents: 0 });
-    expect(r.series.points[8]).toEqual({ key: '2026-12-09', siteCents: 0, manualCents: 8790 });
+    expect(r.series.points[7]).toEqual({ key: '2026-12-08', siteCents: 8000, manualCents: 0 });
+    expect(r.series.points[8]).toEqual({ key: '2026-12-09', siteCents: 0, manualCents: 7990 });
   });
 
   it('filtra por origem e agrupa por mês em períodos longos', async () => {
@@ -597,14 +598,14 @@ describe('relatório de vendas', () => {
     expect(manual.totals.salesCount).toBe(4);
     expect(manual.byChannel.some((ch: { key: string }) => ch.key === 'SITE')).toBe(false);
     // O caixa continua considerando tudo
-    expect(manual.cash.inCents).toBe(11480 + 9500 + 29780);
+    expect(manual.cash.inCents).toBe(9980 + 8000 + 28980);
 
     const year = (
       await agent.get('/api/admin/reports/sales?from=2026-01-01&to=2026-12-31&source=site')
     ).body.report;
     expect(year.series.grouping).toBe('month');
     expect(year.series.points).toHaveLength(12);
-    expect(year.series.points[10]).toEqual({ key: '2026-11', siteCents: 6490, manualCents: 0 });
+    expect(year.series.points[10]).toEqual({ key: '2026-11', siteCents: 4990, manualCents: 0 });
     expect(year.totals.salesCount).toBe(3);
   });
 
@@ -628,7 +629,7 @@ describe('relatório de vendas', () => {
     expect(res.body.history).toMatchObject({
       name: 'Usuária Teste',
       salesCount: 4, // 3 pedidos pagos (inclui novembro) + 1 pelo WhatsApp
-      totalSpentCents: 11480 + 9500 + 6490 + 5790,
+      totalSpentCents: 9980 + 8000 + 4990 + 4990, // só as peças, sem o frete
       firstPurchaseOn: '2026-11-20',
       lastPurchaseOn: '2026-12-09',
       favoriteProducts: [
@@ -639,7 +640,7 @@ describe('relatório de vendas', () => {
     expect(res.body.history.purchases[0]).toMatchObject({
       type: 'manual',
       detail: 'WhatsApp',
-      totalCents: 5790,
+      totalCents: 4990,
     });
 
     const store = await agent.get(`/api/admin/reports/customer?kind=store&id=${joana.id}`);

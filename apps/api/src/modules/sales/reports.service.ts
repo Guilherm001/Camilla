@@ -19,6 +19,8 @@ import { STORE_CUSTOMER_NOT_FOUND } from './store-customers.service.js';
 
 // ---------------------------------------------------------------------------
 // Relatório de vendas: junta os pedidos PAGOS do site e as vendas fora do site.
+// Os valores são o das PEÇAS (já com desconto): o frete cobrado da cliente vai para
+// quem entrega, não é da loja. Ele aparece à parte (shippingCents), só para consulta.
 // A loja é pequena, então buscamos as vendas do período e somamos aqui no código
 // (mais simples de entender e de testar do que um SQL gigante).
 // ---------------------------------------------------------------------------
@@ -163,7 +165,7 @@ async function loadSales(from: string, to: string): Promise<Sale[]> {
 }
 
 export function totalsOf(sales: Sale[]): SalesTotals {
-  const revenueCents = sales.reduce((sum, s) => sum + s.totalCents, 0);
+  const revenueCents = sales.reduce((sum, s) => sum + s.productsCents, 0);
   return {
     salesCount: sales.length,
     itemsCount: sales.reduce((sum, s) => sum + s.items.reduce((n, i) => n + i.quantity, 0), 0),
@@ -239,7 +241,7 @@ function topCustomers(sales: Sale[]) {
     }),
     (acc, s) => {
       acc.salesCount += 1;
-      acc.totalCents += s.totalCents;
+      acc.totalCents += s.productsCents;
       acc.value = acc.totalCents;
       if (s.date >= acc.last) {
         acc.last = s.date;
@@ -280,7 +282,7 @@ function byChannel(sales: Sale[]) {
     }),
     (acc, s) => {
       acc.salesCount += 1;
-      acc.totalCents += s.totalCents;
+      acc.totalCents += s.productsCents;
       acc.value = acc.totalCents * 100 - order.indexOf(acc.key); // empate: ordem fixa
     },
   ).map(({ value: _value, ...row }) => row);
@@ -293,7 +295,7 @@ function byPaymentMethod(sales: Sale[]) {
     (s) => ({ value: 0, method: s.paymentMethod!, salesCount: 0, totalCents: 0 }),
     (acc, s) => {
       acc.salesCount += 1;
-      acc.totalCents += s.totalCents;
+      acc.totalCents += s.productsCents;
       acc.value = acc.totalCents;
     },
   ).map(({ value: _value, ...row }) => row);
@@ -311,8 +313,8 @@ export function seriesOf(sales: Sale[], from: string, to: string): SalesReport['
   for (const sale of sales) {
     const point = points.get(keyOf(dayOf(sale.date)));
     if (!point) continue;
-    if (sale.source === 'site') point.siteCents += sale.totalCents;
-    else point.manualCents += sale.totalCents;
+    if (sale.source === 'site') point.siteCents += sale.productsCents;
+    else point.manualCents += sale.productsCents;
   }
   return { grouping, points: [...points.values()] };
 }
@@ -347,8 +349,9 @@ export async function buildSalesReport(query: {
   const sales = bySource(all, source);
   const siteSales = all.filter((s) => s.source === 'site');
   const manualSales = all.filter((s) => s.source === 'manual');
-  // O caixa considera TODAS as vendas (o filtro de origem é só para analisar as vendas)
-  const inCents = all.reduce((sum, s) => sum + s.totalCents, 0);
+  // O caixa considera TODAS as vendas (o filtro de origem é só para analisar as vendas),
+  // sem o frete: ele é repassado a quem entrega
+  const inCents = all.reduce((sum, s) => sum + s.productsCents, 0);
   const outCents = out.purchasesCents + out.expensesCents;
 
   return {
@@ -399,7 +402,8 @@ export async function customerHistory(
             status: true,
             paidAt: true,
             createdAt: true,
-            totalCents: true,
+            subtotalCents: true,
+            discountCents: true,
             items: { select: { productName: true, quantity: true } },
           },
         })
@@ -410,7 +414,8 @@ export async function customerHistory(
         number: true,
         channel: true,
         soldAt: true,
-        totalCents: true,
+        subtotalCents: true,
+        discountCents: true,
         items: { select: { productName: true, quantity: true } },
       },
     }),
@@ -422,7 +427,7 @@ export async function customerHistory(
       number: o.number,
       at: o.paidAt ?? o.createdAt,
       items: o.items,
-      totalCents: o.totalCents,
+      totalCents: o.subtotalCents - o.discountCents, // sem o frete, como no relatório
       detail: `Site · ${ORDER_STATUS_LABELS[o.status]}`,
     })),
     ...manual.map((s) => ({
@@ -430,7 +435,7 @@ export async function customerHistory(
       number: s.number,
       at: s.soldAt,
       items: s.items,
-      totalCents: s.totalCents,
+      totalCents: s.subtotalCents - s.discountCents,
       detail: SALE_CHANNEL_LABELS[s.channel],
     })),
   ].sort((a, b) => b.at.getTime() - a.at.getTime());

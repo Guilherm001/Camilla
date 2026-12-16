@@ -105,8 +105,10 @@ function Report({ report }: { report: SalesReport }) {
         />
       </div>
       <p className="-mt-1 text-xs text-stone-500">
-        Comparado com o período anterior do mesmo tamanho ({formatPeriod(previous)}). O faturamento
-        inclui a entrega cobrada ({formatMoney(totals.shippingCents)} no período).
+        Comparado com o período anterior do mesmo tamanho ({formatPeriod(previous)}). Os valores são
+        só das peças (já com desconto): o frete cobrado das clientes vai para quem entrega e não
+        entra
+        {totals.shippingCents > 0 && <> ({formatMoney(totals.shippingCents)} no período)</>}.
       </p>
 
       {/* Caixa */}
@@ -133,8 +135,8 @@ function Report({ report }: { report: SalesReport }) {
           />
         </div>
         <p className="mt-3 text-xs text-stone-500">
-          Considera todas as vendas do período (site e fora do site), as compras de mercadoria e os
-          gastos que você registrou.
+          Considera todas as vendas do período (site e fora do site), sem o frete, as compras de
+          mercadoria e os gastos que você registrou.
         </p>
       </Card>
 
