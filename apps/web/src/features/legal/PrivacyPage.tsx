@@ -5,7 +5,15 @@ import { WHATSAPP_DISPLAY, generalMessage, whatsappUrl } from '../whatsapp/whats
 // Política de privacidade. Mantenha o texto IGUAL ao que o site faz: ao ligar um
 // serviço novo (ex.: e-mails, Mercado Pago, estatísticas de visitas), atualize esta
 // página e a data abaixo. Uma revisão por um profissional de direito é recomendada.
-const LAST_UPDATE = '15 de dezembro de 2026';
+const LAST_UPDATE = '16 de dezembro de 2026';
+
+// Quem responde pela loja. Sem CNPJ, a responsável é a vendedora (pessoa física);
+// o CPF aparece mascarado. Quando ela abrir o MEI, troque pelo CNPJ.
+const SELLER = {
+  name: 'Camilla Santos de Castro Souza',
+  document: 'CPF ***.636.44*-**',
+  city: 'São Caetano do Sul (SP)',
+};
 
 export function PrivacyPage() {
   const whatsapp = (
@@ -31,9 +39,10 @@ export function PrivacyPage() {
       <div className="mt-8 flex flex-col gap-8 leading-relaxed">
         <Section title="Quem cuida dos seus dados">
           <p>
-            A Mylla Acessórios é a responsável (controladora) pelos dados pessoais tratados nesta
-            loja. Para qualquer dúvida ou pedido sobre os seus dados, fale com a gente pelo{' '}
-            {whatsapp}.
+            A Mylla Acessórios é uma loja de {SELLER.name}, {SELLER.document}, em {SELLER.city}. Ela
+            é a responsável (controladora) pelos dados pessoais tratados nesta loja e também quem
+            atende os pedidos sobre eles. Para qualquer dúvida ou pedido sobre os seus dados, fale
+            com a gente pelo {whatsapp}.
           </p>
         </Section>
 
@@ -68,7 +77,7 @@ export function PrivacyPage() {
               necessário para cumprir a compra que você fez (execução de contrato).
             </li>
             <li>
-              <strong>Emitir documentos fiscais e guardar os pedidos:</strong> obrigação legal.
+              <strong>Guardar o registro das vendas:</strong> obrigação legal.
             </li>
             <li>
               <strong>Proteger o site e a sua conta contra fraudes e invasões:</strong> legítimo
@@ -102,8 +111,15 @@ export function PrivacyPage() {
             </li>
             <li>
               <strong>Pagamento online (Mercado Pago), quando disponível:</strong> recebe o seu
-              nome, e-mail, CPF e os itens do pedido. Os dados do cartão você digita direto no site
-              do Mercado Pago: eles nunca passam pela nossa loja.
+              nome, e-mail, CPF (se você informou) e os itens do pedido. Os dados do cartão você
+              digita direto no site do Mercado Pago: eles nunca passam pela nossa loja.
+            </li>
+            <li>
+              <strong>Aviso de pedido para a loja (CallMeBot e Resend):</strong> quando chega um
+              pedido ou um pagamento, a loja recebe um aviso no WhatsApp e por e-mail com o número
+              do pedido, o seu primeiro nome, a quantidade de peças, o valor, a forma de entrega e o
+              cupom, se houver. Nenhum outro dado seu (como CPF, endereço ou telefone) vai nesse
+              aviso.
             </li>
             <li>
               <strong>Hospedagem:</strong> o site, o banco de dados e as fotos dos produtos ficam em
@@ -128,8 +144,9 @@ export function PrivacyPage() {
 
         <Section title="E-mails">
           <p>
-            Enviamos e-mails só sobre a sua conta e os seus pedidos, por exemplo o link para criar
-            uma senha nova quando você pede. Não enviamos propaganda sem a sua autorização.
+            Quando enviamos e-mails, eles são só sobre a sua conta e os seus pedidos, por exemplo o
+            link para criar uma senha nova quando você pede. Não enviamos propaganda sem a sua
+            autorização.
           </p>
         </Section>
 
