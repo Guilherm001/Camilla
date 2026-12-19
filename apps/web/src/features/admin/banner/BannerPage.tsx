@@ -1,7 +1,7 @@
 import { useId, useState, type ReactNode } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import {
   ACCEPTED_IMAGE_TYPES,
   BANNER_LIMITS,
@@ -34,8 +34,55 @@ import {
 
 const CUSTOM_LINK = 'outro';
 
-/** /admin/pagina-inicial — banner de destaque do topo da loja e ordem dos destaques. */
+/** As partes da página inicial que a vendedora edita, uma por aba (?parte=...). */
+const PARTS = [
+  { key: 'banner', label: 'Banner' },
+  { key: 'destaques', label: 'Destaques' },
+  { key: 'novidades', label: 'Novidades' },
+] as const;
+
+type PartKey = (typeof PARTS)[number]['key'];
+
+/**
+ * /admin/pagina-inicial — o que aparece na página inicial da loja: banner, ordem dos
+ * destaques e novidades. Uma aba por parte, para não precisar rolar até achar.
+ */
 export function BannerPage() {
+  const [params, setParams] = useSearchParams();
+  const part: PartKey = PARTS.find((p) => p.key === params.get('parte'))?.key ?? 'banner';
+
+  return (
+    <div className="flex flex-col gap-6">
+      <nav
+        aria-label="Partes da página inicial"
+        className="flex gap-1 rounded-full bg-brand-50 p-1 self-start max-w-full overflow-x-auto"
+      >
+        {PARTS.map((p) => (
+          <button
+            key={p.key}
+            type="button"
+            aria-current={part === p.key ? 'page' : undefined}
+            onClick={() => setParams(p.key === 'banner' ? {} : { parte: p.key }, { replace: true })}
+            className={`shrink-0 rounded-full px-4 py-2 text-sm font-semibold whitespace-nowrap transition-colors ${
+              part === p.key
+                ? 'bg-white text-brand-700 shadow-sm'
+                : 'text-stone-600 hover:text-brand-700'
+            }`}
+          >
+            {p.label}
+          </button>
+        ))}
+      </nav>
+
+      {part === 'banner' && <BannerSection />}
+      {part === 'destaques' && <FeaturedOrder />}
+      {part === 'novidades' && <NewArrivalsEditor />}
+    </div>
+  );
+}
+
+/** Aba "Banner": espera as listas que alimentam os atalhos do link. */
+function BannerSection() {
   const banner = useAdminBanner();
   const categories = useAdminCategories();
   const collections = useAdminCollections();
@@ -57,13 +104,7 @@ export function BannerPage() {
       label: `Categoria: ${category.name}`,
     })),
   ];
-  return (
-    <div className="flex flex-col gap-10">
-      <BannerEditor banner={banner.data} linkOptions={linkOptions} />
-      <FeaturedOrder />
-      <NewArrivalsEditor />
-    </div>
-  );
+  return <BannerEditor banner={banner.data} linkOptions={linkOptions} />;
 }
 
 type LinkOption = { value: string; label: string };
