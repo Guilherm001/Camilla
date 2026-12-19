@@ -11,7 +11,9 @@ Projeto de portfólio construído em etapas.
 - Links bonitos no WhatsApp/Instagram: em produção a API escreve no `index.html` o título, o
   preço, a descrição e a foto de cada produto (Open Graph, ver `apps/api/src/page-meta.ts`)
 - Página inicial: banner de destaque editável no painel (foto, textos e link só para páginas da
-  loja) e fileira de destaques (marcados no produto; sem nenhum, os mais vendidos)
+  loja) e fileira de destaques (marcados no produto; sem nenhum, os mais vendidos).
+  Seção "Novidades" montada no painel: peça nova entra no topo sozinha; a vendedora tira
+  (ex.: as esgotadas), põe e ordena
 - Google: `/sitemap.xml` (produtos e categorias), `/robots.txt`, dados estruturados de produto
   (preço e estoque, schema.org), `noindex` nas páginas pessoais, 404 para produto que saiu e a
   tag do Search Console pela variável `GOOGLE_SITE_VERIFICATION` (ver `apps/api/src/seo.ts`)

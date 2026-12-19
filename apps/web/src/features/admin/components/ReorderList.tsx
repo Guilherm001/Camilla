@@ -104,7 +104,7 @@ export function ReorderList({
   );
 }
 
-function ArrowButton({
+export function ArrowButton({
   label,
   disabled,
   onClick,

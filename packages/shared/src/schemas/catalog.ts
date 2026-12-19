@@ -36,6 +36,22 @@ export const reorderSchema = z.object({
 
 export type ReorderInput = z.infer<typeof reorderSchema>;
 
+/** Quantas peças a seção "Novidades" da página inicial mostra. */
+export const NEW_ARRIVALS_LIMIT = 8;
+
+/**
+ * A lista inteira da seção "Novidades", do primeiro ao último. Quem não está na
+ * lista sai da seção; lista vazia esconde a seção.
+ */
+export const newArrivalsSchema = z.object({
+  ids: z
+    .array(z.uuid('Item inválido'), { error: 'Envie a lista de peças' })
+    .max(50, 'No máximo 50 peças')
+    .refine((ids) => new Set(ids).size === ids.length, 'Peça repetida na lista'),
+});
+
+export type NewArrivalsInput = z.infer<typeof newArrivalsSchema>;
+
 // ---------------------------------------------------------------------------
 // Admin: coleções (etiquetas de campanha, ex.: "Natal", "Dia das Mães")
 // ---------------------------------------------------------------------------

@@ -16,6 +16,7 @@ import * as adminApi from '../../api/admin';
 export const adminKeys = {
   categories: ['admin', 'categories'] as const,
   featured: ['admin', 'featured'] as const,
+  newArrivals: ['admin', 'new-arrivals'] as const,
   collections: ['admin', 'collections'] as const,
   coupons: ['admin', 'coupons'] as const,
   notifications: ['admin', 'notifications'] as const,
@@ -73,6 +74,23 @@ export function useReorderCategories() {
       queryClient.setQueryData(adminKeys.categories, categories);
       // A loja (bolinhas, menu, filtro) passa a mostrar na ordem nova
       return queryClient.invalidateQueries({ queryKey: ['catalog'] });
+    },
+  });
+}
+
+// ----- Novidades da página inicial -----
+
+export function useNewArrivals() {
+  return useQuery({ queryKey: adminKeys.newArrivals, queryFn: adminApi.listNewArrivals });
+}
+
+export function useSaveNewArrivals() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: adminApi.saveNewArrivals,
+    onSuccess: (products) => {
+      queryClient.setQueryData(adminKeys.newArrivals, products);
+      return queryClient.invalidateQueries({ queryKey: ['catalog', 'home'] });
     },
   });
 }

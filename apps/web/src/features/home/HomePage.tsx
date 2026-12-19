@@ -4,7 +4,7 @@ import { ButtonLink } from '../../components/ui/Button';
 import { HeartIcon, ShieldIcon, SparkleIcon, WhatsAppIcon } from '../../components/ui/icons';
 import { PageTitle } from '../../components/ui/PageTitle';
 import { ProductGrid, ProductGridSkeleton } from '../catalog/components/ProductGrid';
-import { useCategories, useHome, useProducts } from '../catalog/use-catalog';
+import { useCategories, useHome } from '../catalog/use-catalog';
 import { generalMessage, whatsappUrl } from '../whatsapp/whatsapp';
 import { CategoryCircles } from './CategoryCircles';
 import { HighlightsRow } from './HighlightsRow';
@@ -30,11 +30,13 @@ const highlights = [
 
 export function HomePage() {
   const categories = useCategories();
-  const newest = useProducts({ sort: 'newest', pageSize: 8 });
   const home = useHome();
   const location = useLocation();
   // Loja ainda sem peças na vitrine: no lugar da grade vazia, um aviso simpático
-  const noProducts = newest.isSuccess && newest.data.items.length === 0;
+  const noProducts = home.isSuccess && !home.data.hasProducts;
+  // Novidades: a lista que a vendedora monta no painel (vazia = a seção some)
+  const newArrivals = home.data?.newArrivals ?? [];
+  const showNewArrivals = home.isPending || home.isError || noProducts || newArrivals.length > 0;
   const accountDeleted = (location.state as { accountDeleted?: boolean } | null)?.accountDeleted;
 
   return (
@@ -70,29 +72,31 @@ export function HomePage() {
       {home.data && <HighlightsRow highlights={home.data.highlights} />}
 
       {/* Novidades */}
-      <section className="mx-auto mt-12 w-full max-w-6xl px-4" aria-labelledby="titulo-novidades">
-        <div className="flex items-end justify-between gap-4">
-          <h2 id="titulo-novidades" className="text-xl font-bold text-stone-900 sm:text-2xl">
-            Novidades
-          </h2>
-          {!noProducts && (
-            <Link to="/produtos" className="text-sm font-semibold text-brand-700 hover:underline">
-              Ver tudo
-            </Link>
-          )}
-        </div>
-        <div className="mt-4">
-          {newest.isPending ? (
-            <ProductGridSkeleton count={4} />
-          ) : newest.isError ? (
-            <Alert>Não foi possível carregar os produtos. Tente novamente.</Alert>
-          ) : noProducts ? (
-            <ComingSoon />
-          ) : (
-            <ProductGrid products={newest.data.items} />
-          )}
-        </div>
-      </section>
+      {showNewArrivals && (
+        <section className="mx-auto mt-12 w-full max-w-6xl px-4" aria-labelledby="titulo-novidades">
+          <div className="flex items-end justify-between gap-4">
+            <h2 id="titulo-novidades" className="text-xl font-bold text-stone-900 sm:text-2xl">
+              Novidades
+            </h2>
+            {!noProducts && (
+              <Link to="/produtos" className="text-sm font-semibold text-brand-700 hover:underline">
+                Ver tudo
+              </Link>
+            )}
+          </div>
+          <div className="mt-4">
+            {home.isPending ? (
+              <ProductGridSkeleton count={4} />
+            ) : home.isError ? (
+              <Alert>Não foi possível carregar os produtos. Tente novamente.</Alert>
+            ) : noProducts ? (
+              <ComingSoon />
+            ) : (
+              <ProductGrid products={newArrivals} />
+            )}
+          </div>
+        </section>
+      )}
 
       {/* Diferenciais */}
       <section className="mx-auto my-12 grid w-full max-w-6xl gap-4 px-4 sm:grid-cols-3">

@@ -10,7 +10,7 @@ import { adminCollectionsRouter } from '../collections/collections.routes.js';
 import { adminCouponsRouter } from '../coupons/coupons.routes.js';
 import { adminNotificationsRouter } from '../notifications/notifications.routes.js';
 import { adminReceiptsRouter } from '../receipts/receipts.routes.js';
-import { adminHighlightsRouter } from '../home/home.routes.js';
+import { adminHighlightsRouter, adminNewArrivalsRouter } from '../home/home.routes.js';
 import {
   adminExpensesRouter,
   adminManualSalesRouter,
@@ -37,6 +37,7 @@ adminRouter.use('/orders', adminOrdersRouter);
 adminRouter.use('/settings', adminSettingsRouter);
 adminRouter.use('/banner', adminBannerRouter);
 adminRouter.use('/highlights', adminHighlightsRouter);
+adminRouter.use('/new-arrivals', adminNewArrivalsRouter);
 // Controle da loja: vendas fora do site, compras, despesas e relatórios
 adminRouter.use('/store-customers', adminStoreCustomersRouter);
 adminRouter.use('/manual-sales', adminManualSalesRouter);

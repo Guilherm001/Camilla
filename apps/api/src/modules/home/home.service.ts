@@ -1,6 +1,11 @@
-import type { FeaturedProduct, HomeContent, OrderStatus } from '@loja/shared';
+import {
+  NEW_ARRIVALS_LIMIT,
+  type FeaturedProduct,
+  type HomeContent,
+  type OrderStatus,
+} from '@loja/shared';
 import type { Prisma } from '../../generated/prisma/client.js';
-import { conflict } from '../../lib/errors.js';
+import { badRequest, conflict } from '../../lib/errors.js';
 import { prisma } from '../../lib/prisma.js';
 import { getPublicBanner } from '../banner/banner.service.js';
 import { cardSelect, toProductCard } from '../products/products.dto.js';
@@ -77,7 +82,66 @@ export async function reorderFeatured(ids: string[]) {
   return listFeatured();
 }
 
+// ---------------------------------------------------------------------------
+// Novidades: lista montada pela vendedora (produto novo entra no topo sozinho)
+// ---------------------------------------------------------------------------
+
+const NEW_ARRIVALS_ORDER = [
+  { newArrivalPosition: 'asc' },
+  { id: 'asc' },
+] satisfies Prisma.ProductOrderByWithRelationInput[];
+
+/** Loja: as novidades ativas, na ordem escolhida. */
+export async function getNewArrivals() {
+  const products = await prisma.product.findMany({
+    where: { isActive: true, newArrivalPosition: { not: null } },
+    select: cardSelect,
+    orderBy: NEW_ARRIVALS_ORDER,
+    take: NEW_ARRIVALS_LIMIT,
+  });
+  return products.map(toProductCard);
+}
+
+/** Painel: a lista inteira (inclusive as desativadas, que não aparecem na loja). */
+export async function listNewArrivals(): Promise<FeaturedProduct[]> {
+  const products = await prisma.product.findMany({
+    where: { newArrivalPosition: { not: null } },
+    select: { ...cardSelect, isActive: true },
+    orderBy: NEW_ARRIVALS_ORDER,
+  });
+  return products.map(({ isActive, ...p }) => ({ ...toProductCard(p), isActive }));
+}
+
+/** Troca a lista inteira: quem está em `ids` fica nessa ordem; o resto sai. */
+export async function setNewArrivals(ids: string[]) {
+  const found = await prisma.product.count({ where: { id: { in: ids } } });
+  if (found !== ids.length) {
+    throw badRequest('Alguma peça da lista não existe mais. Atualize a página e tente de novo.');
+  }
+  await prisma.$transaction([
+    prisma.product.updateMany({
+      where: { newArrivalPosition: { not: null }, id: { notIn: ids } },
+      data: { newArrivalPosition: null },
+    }),
+    ...ids.map((id, index) =>
+      prisma.product.update({ where: { id }, data: { newArrivalPosition: index + 1 } }),
+    ),
+  ]);
+  return listNewArrivals();
+}
+
+/** Lugar de uma peça recém-cadastrada: o topo das novidades (acima da primeira). */
+export async function topNewArrivalPosition() {
+  const first = await prisma.product.aggregate({ _min: { newArrivalPosition: true } });
+  return (first._min.newArrivalPosition ?? 1) - 1;
+}
+
 export async function getHomeContent(): Promise<HomeContent> {
-  const [banner, highlights] = await Promise.all([getPublicBanner(), getHighlights()]);
-  return { banner, highlights };
+  const [banner, highlights, newArrivals, anyProduct] = await Promise.all([
+    getPublicBanner(),
+    getHighlights(),
+    getNewArrivals(),
+    prisma.product.findFirst({ where: { isActive: true }, select: { id: true } }),
+  ]);
+  return { banner, highlights, newArrivals, hasProducts: anyProduct !== null };
 }

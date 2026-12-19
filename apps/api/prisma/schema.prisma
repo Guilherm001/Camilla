@@ -92,36 +92,39 @@ model Collection {
 }
 
 model Product {
-  id               String           @id @default(uuid())
-  name             String
-  slug             String           @unique
-  description      String
+  id                 String           @id @default(uuid())
+  name               String
+  slug               String           @unique
+  description        String
   // Dinheiro sempre em centavos (inteiro): R$ 49,90 => 4990
-  priceCents       Int
-  promoPriceCents  Int? // precisa ser menor que priceCents (validado na API)
+  priceCents         Int
+  promoPriceCents    Int? // precisa ser menor que priceCents (validado na API)
   // Preço que o cliente paga de fato: promoPriceCents ?? priceCents.
   // Guardado (e não calculado na hora) para o banco conseguir ORDENAR por ele.
   // Sempre atualizado pela API junto com os outros preços.
-  salePriceCents   Int
+  salePriceCents     Int
   // Peso de uma unidade, em gramas, para calcular o frete (bijuteria costuma pesar pouco)
-  weightGrams      Int              @default(50)
-  isActive         Boolean          @default(true)
+  weightGrams        Int              @default(50)
+  isActive           Boolean          @default(true)
   // Aparece na fileira "Destaques" da página inicial (marcado pela loja no painel)
-  isFeatured       Boolean          @default(false)
+  isFeatured         Boolean          @default(false)
   // Ordem na fileira de destaques (null = ainda não organizado: vai para o fim)
-  featuredPosition Int?
-  categoryId       String
+  featuredPosition   Int?
+  // Lugar na seção "Novidades" da página inicial (null = não aparece lá).
+  // Produto novo entra no topo; a vendedora tira, põe e ordena pelo painel.
+  newArrivalPosition Int?
+  categoryId         String
   // Coleções (etiquetas de campanha: "Natal", "Dia das Mães"); um produto pode estar em várias
-  collections      Collection[]
+  collections        Collection[]
   // Restrict: não deixa apagar uma categoria que ainda tem produtos
-  category         Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
-  variants         ProductVariant[]
-  images           ProductImage[]
-  orderItems       OrderItem[]
-  manualSaleItems  ManualSaleItem[]
-  purchaseItems    PurchaseItem[]
-  createdAt        DateTime         @default(now())
-  updatedAt        DateTime         @updatedAt
+  category           Category         @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  variants           ProductVariant[]
+  images             ProductImage[]
+  orderItems         OrderItem[]
+  manualSaleItems    ManualSaleItem[]
+  purchaseItems      PurchaseItem[]
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
 
   @@index([categoryId, isActive])
   @@index([isActive, salePriceCents])

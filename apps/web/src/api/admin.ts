@@ -59,6 +59,21 @@ export async function reorderCategories(ids: string[]) {
   ).categories;
 }
 
+// ----- Novidades da página inicial -----
+
+export async function listNewArrivals() {
+  return (await api<{ products: FeaturedProduct[] }>('/admin/new-arrivals')).products;
+}
+
+export async function saveNewArrivals(ids: string[]) {
+  return (
+    await api<{ products: FeaturedProduct[] }>('/admin/new-arrivals', {
+      method: 'PUT',
+      body: { ids },
+    })
+  ).products;
+}
+
 // ----- Destaques da página inicial -----
 
 export async function listFeatured() {

@@ -22,6 +22,7 @@ import { ImageIcon, UploadIcon } from '../../../components/ui/icons';
 import { showServerErrors } from '../../../lib/form-errors';
 import { HomeBannerView } from '../../home/HomeBannerView';
 import { FeaturedOrder } from './FeaturedOrder';
+import { NewArrivalsEditor } from './NewArrivalsEditor';
 import {
   useAdminBanner,
   useAdminCategories,
@@ -60,6 +61,7 @@ export function BannerPage() {
     <div className="flex flex-col gap-10">
       <BannerEditor banner={banner.data} linkOptions={linkOptions} />
       <FeaturedOrder />
+      <NewArrivalsEditor />
     </div>
   );
 }

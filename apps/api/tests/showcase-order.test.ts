@@ -155,3 +155,75 @@ describe('ordem dos destaques', () => {
     ).toBeNull();
   });
 });
+
+describe('novidades', () => {
+  const ids = (list: { id: string }[]) => list.map((p) => p.id);
+
+  it('peça nova entra no topo; a vendedora tira, põe e ordena', async () => {
+    const category = await prisma.category.create({ data: { name: 'Anéis', slug: 'aneis' } });
+    const agent = await admin();
+    const create = (name: string) =>
+      agent.post('/api/admin/products').send({
+        name,
+        description: 'Peça.',
+        priceCents: 4990,
+        promoPriceCents: null,
+        categoryId: category.id,
+        isActive: true,
+        variants: [{ color: 'Dourado', stock: 5 }],
+      });
+    const a = (await create('Alfa')).body.product;
+    const b = (await create('Beta')).body.product;
+    const c = (await create('Gama')).body.product;
+
+    // Sem mexer: a mais nova primeiro
+    let home = (await request(app).get('/api/home')).body;
+    expect(ids(home.newArrivals)).toEqual([c.id, b.id, a.id]);
+    expect(home.hasProducts).toBe(true);
+
+    // Tira a Beta (esgotou) e põe a Alfa na frente
+    const res = await agent.put('/api/admin/new-arrivals').send({ ids: [a.id, c.id] });
+    expect(res.status).toBe(200);
+    expect(ids(res.body.products)).toEqual([a.id, c.id]);
+    home = (await request(app).get('/api/home')).body;
+    expect(ids(home.newArrivals)).toEqual([a.id, c.id]);
+
+    // Peça cadastrada depois continua entrando no topo
+    const d = (await create('Delta')).body.product;
+    home = (await request(app).get('/api/home')).body;
+    expect(ids(home.newArrivals)).toEqual([d.id, a.id, c.id]);
+
+    // Põe a Beta de volta, no fim
+    await agent.put('/api/admin/new-arrivals').send({ ids: [d.id, a.id, c.id, b.id] });
+    const panel = await agent.get('/api/admin/new-arrivals');
+    expect(ids(panel.body.products)).toEqual([d.id, a.id, c.id, b.id]);
+
+    // Lista vazia: a seção some, mas a loja ainda tem peças
+    await agent.put('/api/admin/new-arrivals').send({ ids: [] });
+    home = (await request(app).get('/api/home')).body;
+    expect(home.newArrivals).toEqual([]);
+    expect(home.hasProducts).toBe(true);
+  });
+
+  it('desativada fica na lista do painel, mas some da loja; e só para admin', async () => {
+    const category = await prisma.category.create({ data: { name: 'Anéis', slug: 'aneis' } });
+    const a = await product('Alfa', category.id, false);
+    const b = await product('Beta', category.id, false);
+    await prisma.product.update({ where: { id: b.id }, data: { isActive: false } });
+    const agent = await admin();
+
+    await agent.put('/api/admin/new-arrivals').send({ ids: [b.id, a.id] });
+    expect(ids((await request(app).get('/api/home')).body.newArrivals)).toEqual([a.id]);
+    const panel = (await agent.get('/api/admin/new-arrivals')).body.products;
+    expect(panel.map((p: { isActive: boolean }) => p.isActive)).toEqual([false, true]);
+
+    // Repetida, inexistente ou sem ser admin
+    expect((await agent.put('/api/admin/new-arrivals').send({ ids: [a.id, a.id] })).status).toBe(
+      400,
+    );
+    const ghost = '00000000-0000-4000-8000-000000000000';
+    expect((await agent.put('/api/admin/new-arrivals').send({ ids: [ghost] })).status).toBe(400);
+    const customer = (await loggedAgent('maria@exemplo.com')).agent;
+    expect((await customer.put('/api/admin/new-arrivals').send({ ids: [] })).status).toBe(403);
+  });
+});

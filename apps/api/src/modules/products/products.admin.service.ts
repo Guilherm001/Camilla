@@ -23,6 +23,7 @@ import {
 } from './products.dto.js';
 import { buildProductFilter, paginate } from './products.service.js';
 import { assertCollectionsExist } from '../collections/collections.service.js';
+import { topNewArrivalPosition } from '../home/home.service.js';
 
 type AdminListQuery = z.output<typeof adminProductListQuerySchema>;
 type VariantData = ProductData['variants'][number];
@@ -190,12 +191,15 @@ export async function createProduct(data: ProductData) {
     Boolean(await prisma.product.findUnique({ where: { slug: candidate }, select: { id: true } })),
   );
   const variants = await assignSkus(slug, data.variants);
+  // Peça nova entra no topo da seção "Novidades" (a vendedora tira pelo painel se quiser)
+  const newArrivalPosition = await topNewArrivalPosition();
 
   try {
     const product = await prisma.product.create({
       data: {
         ...productFields(data),
         slug,
+        newArrivalPosition,
         collections: { connect: data.collectionIds.map((id) => ({ id })) },
         variants: {
           create: variants.map(({ id: _id, ...variant }, index) => ({

@@ -122,9 +122,10 @@ export type AdminProduct = {
   updatedAt: string;
 };
 
-/** GET /api/home: o que a página inicial mostra além da vitrine. */
-/** Painel: um produto da fileira de destaques (inclusive os desativados). */
+/** Painel: um produto da fileira de destaques ou das novidades (inclusive os desativados). */
 export type FeaturedProduct = ProductCard & { isActive: boolean };
+
+/** GET /api/home: o que a página inicial mostra além da vitrine. */
 
 export type HomeContent = {
   /** Banner do topo; null quando está desligado ou sem foto (fica o destaque padrão) */
@@ -134,4 +135,8 @@ export type HomeContent = {
    * os mais vendidos. Lista vazia: a fileira não aparece.
    */
   highlights: { title: 'Destaques' | 'Mais vendidos'; products: ProductCard[] };
+  /** Seção "Novidades", na ordem escolhida pela loja (só as ativas). Vazia: a seção some. */
+  newArrivals: ProductCard[];
+  /** A loja tem alguma peça à venda? (sem nenhuma, a página mostra "Novidades a caminho") */
+  hasProducts: boolean;
 };
